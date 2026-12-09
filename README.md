@@ -176,3 +176,6 @@ Nuevo Start-IntegrationReview.ps1 correlaciona expediente de gestión, pruebas f
 
 ### Preview 0.9.17 — panel central
 Inicio integra navegación, consulta de diarios y auditoría integral con resultados y bloqueos. No ejecuta cambios productivos. CI pendiente.
+
+### Preview 0.9.18 — integración automatizada
+Job CI independiente de auditoría de extremo a extremo con evidencias sintéticas, casos negativos y worker de escritorio; distribución condicionada a sus resultados. Sin ejecución real de XProtect. CI pendiente.

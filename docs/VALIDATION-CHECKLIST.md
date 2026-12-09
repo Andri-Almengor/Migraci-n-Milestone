@@ -88,3 +88,6 @@ Usar solo evidencias del mismo sitio y laboratorio, tras completar el coordinado
 - [ ] Verificar navegación, selección local e invalidación de resultados al cambiar campos.
 - [ ] Consultar diarios vacíos, válidos e inválidos; distinguir consulta de auditoría.
 - [ ] Ejecutar auditoría con expedientes completos del mismo laboratorio y con discrepancias; revisar informe, hash y bloqueos.
+
+## 11C — integración sintética automatizada
+CI ejecuta `tests/Test-IntegratedEvidence.ps1` en Windows PowerShell 5.1. Usa archivos ficticios no ejecutables, cadenas de diario simuladas y validadores reales de lectura. Cubre expediente completo, worker gráfico, interrupción, discrepancias de sitio/topología y alteraciones de hashes. La distribución exige aprobar este job. Consulte artifact integration-test-diagnostics. Los datos no son evidencia de cliente; no usar para certificar producción. Los pasos reales de SQL, instalación, corte A/B, SDK/REST y reproducción requieren laboratorio independiente.

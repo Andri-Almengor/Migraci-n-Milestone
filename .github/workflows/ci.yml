@@ -68,9 +68,32 @@ jobs:
         run: |
           powershell.exe -NoProfile -NonInteractive -STA -File .\Start-Desktop.ps1 -InteractionTest
           if ($LASTEXITCODE -ne 0) { throw 'Desktop interaction test failed.' }
+  integration:
+    name: Synthetic cross-stage evidence integration
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exercise full evidence chain and desktop audit worker
+        shell: powershell
+        timeout-minutes: 7
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $null = New-Item -ItemType Directory -Path ci-diagnostics -Force
+          Start-Transcript -Path ci-diagnostics/integration.txt -Force | Out-Null
+          try { & .\tests\Test-IntegratedEvidence.ps1 }
+          finally { Stop-Transcript | Out-Null }
+      - name: Upload integration diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-diagnostics
+          path: ci-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7
   distribution:
     name: Build and verify distribution
-    needs: [unit, smoke]
+    needs: [unit, smoke, integration]
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
@@ -88,7 +111,7 @@ jobs:
       - name: Upload verified preview distribution
         uses: actions/upload-artifact@v4
         with:
-          name: DMS-XProtect-Migration-Manager-0.9.17-preview
+          name: DMS-XProtect-Migration-Manager-0.9.18-preview
           path: artifacts/
           if-no-files-found: error
           retention-days: 14

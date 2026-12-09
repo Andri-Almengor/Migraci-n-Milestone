@@ -36,7 +36,7 @@ try {
         $file = Get-Item -LiteralPath (Join-Path $stage $relative)
         [pscustomobject]@{ path=$relative; bytes=$file.Length; sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash }
     })
-    $manifest = [pscustomobject]@{ schemaVersion=1; channel='preview'; version='0.9.17'; productionApproved=$false; files=$files }
+    $manifest = [pscustomobject]@{ schemaVersion=1; channel='preview'; version='0.9.18'; productionApproved=$false; files=$files }
     [IO.File]::WriteAllText((Join-Path $stage 'payload-manifest.json'),(ConvertTo-Json -InputObject $manifest -Depth 6),(New-Object Text.UTF8Encoding($false)))
     & (Join-Path $PSScriptRoot 'Test-PortablePayload.ps1') -Folder $stage
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -ErrorAction Stop

@@ -120,3 +120,6 @@ Auditoría integral de evidencias existentes mediante Start-IntegrationReview.ps
 
 ### 11B — 0.9.17
 Panel central en Inicio: accesos a módulos, selección de expedientes, consulta independiente de diarios y auditoría integral mediante worker, tabla de etapas y bloqueos con ruta y SHA-256. Cambios de campos invalidan resultados visibles. CI y ensayo real pendientes; no certifica producción.
+
+### 11C — 0.9.18
+CI independiente de integración sintética, ejecuta el punto de entrada de auditoría y worker con manifiesto, coordinador, resultados funcionales, referencia previa, lote y revisión posterior. Casos negativos: intención sin resultado, sitio diferente, topología obsoleta, hash incorrecto, evidencia y paquete alterados. Distribución depende de integration además de unit y smoke. Los fixtures no ejecutan adaptadores, no contienen backups válidos ni certifican laboratorio. CI propio pendiente.
