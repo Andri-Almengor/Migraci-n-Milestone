@@ -22,3 +22,5 @@
 - No deducir argumentos de instalacion por nombre; obtenerlos del binario oficial exacto y revisar el esquema. No almacenar valores XML sensibles en reportes. Verificar que informes de ensayo corresponden al manifiesto y a todas las bases.
 
 - Nunca reutilizar XML de instalacion nueva para modificar parametros durante una actualizacion. No registrar valores XML ni secretos. Un codigo de salida exitoso o rol detectado no prueba funcionamiento; conservar intencion y reconciliar antes de reintentar.
+
+- REPLACE solo se admite en el adaptador de laboratorio desechable con respaldo previo verificado e identidad local comprobada. No forzar sesiones, no iniciar servicios sin revision de recuperacion y no convertir coincidencia de GUID en aprobacion funcional.

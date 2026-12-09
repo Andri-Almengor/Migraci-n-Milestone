@@ -54,3 +54,6 @@ obj/
 **/lab-install-observation-*.json
 **/Arguments.xml
 **/Arguments-reviewed.xml
+
+**/management-restore-*.json
+**/management-validation.json

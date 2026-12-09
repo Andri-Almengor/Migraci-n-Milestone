@@ -52,3 +52,6 @@ Integration correlaciona salidas de módulos existentes mediante hashes y cobert
 
 ## Instalación fase 09B
 InstallerConfiguration valida estructura y claves únicas del XML oficial, con rechazo de credenciales detectadas. InstallerLab solo contempla instalación nueva en host de laboratorio limpio, con aprobación del operador, firma y hashes; registra intención y consume descubrimiento antes de ejecutar. Observación posterior no equivale a validación funcional. No se habilita actualización ni producción; aislamiento, snapshot y valores reales son requisitos humanos.
+
+## Restauración fase 09C
+ManagementRestoreLab limita la sobrescritura al laboratorio separado, recién instalado, con instancia local confirmada y base Surveillance de dos archivos. Exige respaldo previo, evidencia de instalación y controles de identidad, sesiones y servicios. No fuerza desconexiones, no inicia servicios ni restaura CNF. ManagementValidation compara topología observada y conserva validaciones funcionales pendientes. Las operaciones son de ensayo no certificadas.

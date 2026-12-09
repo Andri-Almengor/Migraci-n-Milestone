@@ -346,3 +346,44 @@ Assert-True ($installArgs -ceq '--quiet --arguments="C:\Lab Folder\reviewed.xml"
 Assert-Throws { New-LabInstallationArguments -ArgumentsPath 'C:\Lab" --quiet.xml' -LicensePath 'C:\Lab\trial.lic' } 'Argument injection must fail.'
 Assert-Throws { New-LabInstallationArguments -ArgumentsPath 'C:\Lab\a.xml' -LicensePath '\\server\share\trial.lic' } 'Remote license path must fail.'
 Write-Host 'All installation configuration assertions passed.'
+
+# Phase 09C: pure file mapping, registered versions and topology comparison.
+Import-Module (Join-Path $root 'src/ManagementRestoreLab.psm1')
+Import-Module (Join-Path $root 'src/ManagementValidation.psm1')
+$sourceFiles = @(
+    [pscustomobject]@{ LogicalName = 'OriginalData'; Type = 'D'; Size = 1024; IsPresent = $true },
+    [pscustomobject]@{ LogicalName = 'OriginalLog'; Type = 'L'; Size = 1024; IsPresent = $true }
+)
+$targetFiles = @(
+    [pscustomobject]@{ type = 'D'; physicalPath = 'C:\Lab\Surveillance.mdf' },
+    [pscustomobject]@{ type = 'L'; physicalPath = 'C:\Lab\Surveillance.ldf' }
+)
+$map = @(New-ManagementRestoreMapping -SourceFiles $sourceFiles -TargetFiles $targetFiles)
+Assert-True ($map.Count -eq 2 -and $map[0].logicalName -eq 'OriginalData' -and $map[0].targetPath -eq $targetFiles[0].physicalPath) 'Lab mapping must retain only target paths.'
+Assert-Throws { New-ManagementRestoreMapping -SourceFiles @($sourceFiles[0]) -TargetFiles $targetFiles } 'Unsupported file count must fail.'
+$sourceFiles[0].IsPresent = $false
+Assert-Throws { New-ManagementRestoreMapping -SourceFiles $sourceFiles -TargetFiles $targetFiles } 'Absent file must fail.'
+$sourceFiles[0].IsPresent = $true
+$targetFiles[0].physicalPath = '\\server\share\data.mdf'
+Assert-Throws { New-ManagementRestoreMapping -SourceFiles $sourceFiles -TargetFiles $targetFiles } 'Remote path must fail.'
+$versionProfile = {
+    param([string]$Version)
+    [pscustomobject]@{ probes = @([pscustomobject]@{ name = 'products'; status = 'ok'; data = @([pscustomobject]@{ DisplayName = 'Milestone XProtect Management Server'; DisplayVersion = $Version }) }) }
+}
+$originalVersion = & $versionProfile '24.2.1'
+$matchingVersion = & $versionProfile '24.2.1'
+$differentVersion = & $versionProfile '25.1.0'
+Assert-True ((Assert-RegisteredManagementVersion -Origin $originalVersion -Lab $matchingVersion) -eq '24.2.1') 'Matching version expected.'
+Assert-Throws { Assert-RegisteredManagementVersion -Origin $originalVersion -Lab $differentVersion } 'Different registered version must fail.'
+$afterManagement = New-FixtureRoleProfile -HostName 'FIX-LAB' -Role Destination -Recorders @((New-FixtureRecorder -Id $oldRecorder -Units @($unit)),(New-FixtureRecorder -Id $otherRecorder))
+$restoreEvidence = [pscustomobject]@{
+    schemaVersion = 1; status = 'lab-configuration-sql-restored'; productionApproved = $false
+    checkDb = 'passed'; manifestSha256 = ('D' * 64); host = 'FIX-LAB'
+}
+$validation = New-ManagementValidationReport -Origin $beforeRole -After $afterManagement -RestoreReport $restoreEvidence -ExpectedManifestHash ('D' * 64)
+Assert-True ($validation.status -eq 'observed-configuration-matches-review-required' -and -not $validation.upgradeApproved) 'Matching topology cannot authorize upgrade.'
+$afterMissing = New-FixtureRoleProfile -HostName 'FIX-LAB' -Role Destination -Recorders @((New-FixtureRecorder -Id $oldRecorder),(New-FixtureRecorder -Id $otherRecorder))
+$validation = New-ManagementValidationReport -Origin $beforeRole -After $afterMissing -RestoreReport $restoreEvidence -ExpectedManifestHash ('D' * 64)
+Assert-True ($validation.status -eq 'configuration-differences-detected' -and $validation.issues.Count -eq 2) 'Missing hardware and camera must be reported.'
+Assert-Throws { New-ManagementValidationReport -Origin $beforeRole -After $afterManagement -RestoreReport $restoreEvidence -ExpectedManifestHash ('E' * 64) } 'Wrong package hash must fail.'
+Write-Host 'All management restore planning assertions passed.'

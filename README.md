@@ -2,7 +2,7 @@
 
 Herramienta interna de DMS para preparar migraciones y actualizaciones de Milestone XProtect en Windows Server.
 
-**Estado: fase 09B — integración de evidencias, revisión de argumentos e instalación nueva de ensayo en laboratorio. Producción bloqueada.**
+**Estado: fase 09C — instalación de ensayo, restauración de configuración SQL y comparación posterior en laboratorio. Producción bloqueada.**
 
 ## Interfaz gráfica (previsualización)
 
@@ -68,8 +68,12 @@ Opción 12 reúne el paquete validado, perfil B, instaladores y ensayo SQL en un
 
 Opciones 14–16: comparación de XML, instalación nueva en VM de laboratorio desechable y observación posterior. Requieren instalador, licencia y argumentos autorizados; no usar en A/B. Ver [instalación de ensayo](docs/INSTALLATION.md).
 
+Opciones 17–18: restauración de Surveillance exclusivamente en Management Server de laboratorio desechable y comparación de topología posterior. Incluye respaldo previo de la base de laboratorio. Ver [restauración de gestión](docs/MANAGEMENT-RESTORE.md). No utilizar en A/B.
+
 ## Estructura
 
+- `src/ManagementRestoreLab.psm1`: restauración SQL restringida a laboratorio.
+- `src/ManagementValidation.psm1`: comparación de configuración recuperada.
 - `src/InstallerConfiguration.psm1`: comparación estructural de argumentos.
 - `src/InstallerLab.psm1`: ejecución de ensayo y observación posterior.
 - `src/Integration.psm1`: correlación de informes y manifiesto.
@@ -102,6 +106,6 @@ Opciones 14–16: comparación de XML, instalación nueva en VM de laboratorio d
 
 ## Seguridad
 
-No se recopilan contraseñas, claves privadas ni vídeo. El diagnóstico avanzado puede recopilar nombres, IDs y metadatos de cámaras y servidores. No se copian grabaciones, no se modifican servicios y no se ejecutan instaladores. La firma Authenticode y los hashes son evidencia preliminar, no certificación de compatibilidad. Un perfil parcial nunca autoriza una migración. Mantener la carpeta de trabajo en almacenamiento protegido con ACL restrictivas; no subirla a GitHub. El repositorio no debe contener datos de clientes, instaladores ni licencias.
+No se recopilan contraseñas, claves privadas ni vídeo. El diagnóstico avanzado puede recopilar nombres, IDs y metadatos de cámaras y servidores. No se copian grabaciones ni se modifican servicios automáticamente. Los instaladores y la restauración con REPLACE solo se ejecutan en laboratorios desechables autorizados. La firma Authenticode y los hashes son evidencia preliminar, no certificación de compatibilidad. Un perfil parcial nunca autoriza una migración. Mantener la carpeta de trabajo en almacenamiento protegido con ACL restrictivas; no subirla a GitHub. El repositorio no debe contener datos de clientes, instaladores ni licencias.
 
 Consultar [arquitectura](docs/ARCHITECTURE.md), [hoja de ruta](docs/ROADMAP.md) y [guía inicial](docs/USAGE.md).

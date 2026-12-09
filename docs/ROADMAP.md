@@ -45,3 +45,6 @@ Correlación de evidencias del paquete, destino, instaladores y ensayo SQL; gene
 
 ### Fase 09B — avance
 Implementados comparación de XML generado y revisado sin exportar valores, ensayo de instalación nueva con EXE firmado y hashes, registro previo, consumo del descubrimiento y observación posterior al reinicio. Pendientes: validar binarios y formatos de 2024 R2, equivalencia de componentes, credenciales y cuentas de servicio, aislamiento de laboratorio, comprobación funcional y adaptación por versión. No se ha ejecutado una instalación real ni certificado producción.
+
+### Fase 09C — avance
+Adaptador de restauración de Surveillance sobre instalación nueva desechable, con validación de versión registrada, SQL local, servicios detenidos, respaldo previo y CHECKDB. Comparación de topología por GUID después del ensayo. Pendientes: ejecutar pruebas con SQL/XProtect reales, comprobar edición/build, contraseña, registro de servicios, permisos, reglas y alarmas, cutover A/B, pruebas funcionales y nuevo respaldo antes del upgrade. No se ha certificado producción.

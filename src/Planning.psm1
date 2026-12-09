@@ -64,7 +64,7 @@ function New-MigrationPlan {
         'SQL topology and backup/restore test not verified.',
         'System configuration password, license and certificates require operator verification.',
         'Camera inventory, media retention and recording history preservation not verified.',
-        'No production execution adapter is implemented in phase 07.'
+        'Production execution adapters are not certified or enabled.'
     )
     if ($Origin.status -ne 'collected' -or $Destination.status -ne 'collected') {
         $blockers += 'One or both inventories are partial.'

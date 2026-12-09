@@ -24,3 +24,5 @@ En Desktop Experience ejecutar Start-Desktop.cmd. Seleccionar carpeta local prot
 Opciones 12 y 13: expediente integrado y descubrimiento de argumentos en laboratorio. Ver [INTEGRATION.md](INTEGRATION.md). Usar el menú CLI; no se certifica una migración real.
 
 Opciones 14–16: comparar copia XML, instalar en VM desechable y observar estado tras posible reinicio. Ver [INSTALLATION.md](INSTALLATION.md). Nunca ejecutar opción 15 en A/B.
+
+Opciones 17–18: restauración de configuración SQL y comparación posterior en laboratorio. Ver [MANAGEMENT-RESTORE.md](MANAGEMENT-RESTORE.md). No usar opción 17 en A/B.
