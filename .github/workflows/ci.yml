@@ -1,0 +1,117 @@
+name: Windows preview checks and distribution
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-preview-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  unit:
+    name: PowerShell syntax and unit tests
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse PowerShell files
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-ChildItem -Recurse -File -Include *.ps1,*.psm1 | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count -gt 0) {
+              foreach ($parseError in $errors) {
+                Write-Host ("{0}:{1}:{2}: {3}" -f $_.FullName, $parseError.Extent.StartLineNumber, $parseError.Extent.StartColumnNumber, $parseError.Message)
+              }
+              throw ("PowerShell parse failed: " + $_.FullName)
+            }
+          }
+      - name: Run unit tests with phase diagnostics
+        shell: powershell
+        timeout-minutes: 8
+        run: |
+          powershell.exe -NoProfile -NonInteractive -File .\tests\Invoke-CiUnitTests.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Synthetic tests failed.' }
+      - name: Upload synthetic unit test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-diagnostics
+          path: ci-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7
+  smoke:
+    name: Desktop and CLI startup
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load CLI imports
+        shell: powershell
+        timeout-minutes: 3
+        run: |
+          powershell.exe -NoProfile -NonInteractive -File .\Start-Migration.ps1 -Mode SelfTest
+          if ($LASTEXITCODE -ne 0) { throw 'CLI smoke test failed.' }
+      - name: Load WPF desktop controls
+        shell: powershell
+        timeout-minutes: 3
+        run: |
+          powershell.exe -NoProfile -NonInteractive -STA -File .\Start-Desktop.ps1 -SmokeTest
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop smoke test failed.' }
+      - name: Exercise synthetic WPF interactions
+        shell: powershell
+        timeout-minutes: 5
+        run: |
+          powershell.exe -NoProfile -NonInteractive -STA -File .\Start-Desktop.ps1 -InteractionTest
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop interaction test failed.' }
+  integration:
+    name: Synthetic cross-stage evidence integration
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exercise full evidence chain and desktop audit worker
+        shell: powershell
+        timeout-minutes: 7
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $null = New-Item -ItemType Directory -Path ci-diagnostics -Force
+          Start-Transcript -Path ci-diagnostics/integration.txt -Force | Out-Null
+          try { & .\tests\Test-IntegratedEvidence.ps1 }
+          finally { Stop-Transcript | Out-Null }
+      - name: Upload integration diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-diagnostics
+          path: ci-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7
+  distribution:
+    name: Build and verify distribution
+    needs: [unit, smoke, integration]
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build portable preview
+        shell: powershell
+        run: .\build\New-PortablePackage.ps1
+      - name: Build EXE installer
+        shell: powershell
+        run: .\build\New-InstallerPackage.ps1
+      - name: Test portable and installed distribution
+        shell: powershell
+        timeout-minutes: 8
+        run: .\tests\Test-Distribution.ps1 -OutputDirectory (Join-Path $PWD 'artifacts')
+      - name: Upload verified preview distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: DMS-XProtect-Migration-Manager-0.9.25-preview
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14

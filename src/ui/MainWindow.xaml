@@ -1,0 +1,492 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DMS | XProtect Migration Manager" Width="1120" Height="790"
+        MinWidth="820" MinHeight="640" WindowStartupLocation="CenterScreen"
+        Background="#F1F5F9" Foreground="#182538" FontFamily="Segoe UI" FontSize="14">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Padding" Value="13,8"/>
+      <Setter Property="Margin" Value="0,4,8,4"/>
+      <Setter Property="Background" Value="#E2E8F0"/>
+      <Setter Property="Foreground" Value="#182538"/>
+      <Setter Property="BorderBrush" Value="#CBD5E1"/>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="#1760C4"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="BorderBrush" Value="#1760C4"/>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Padding" Value="7"/>
+      <Setter Property="Margin" Value="0,4,0,8"/>
+      <Setter Property="BorderBrush" Value="#CBD5E1"/>
+    </Style>
+    <Style TargetType="ComboBox">
+      <Setter Property="Margin" Value="0,4,0,10"/>
+      <Setter Property="Padding" Value="7"/>
+    </Style>
+    <Style TargetType="TabItem">
+      <Setter Property="Padding" Value="12,9"/>
+    </Style>
+  </Window.Resources>
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <Border Background="#172638" Padding="22,16">
+      <DockPanel>
+        <Border DockPanel.Dock="Right" Background="#FDE68A" CornerRadius="4" Padding="10,5" VerticalAlignment="Center">
+          <TextBlock Foreground="#78350F" FontWeight="SemiBold" Text="PREVISUALIZACIÓN · NO PRODUCCIÓN"/>
+        </Border>
+        <StackPanel>
+          <TextBlock Foreground="#A9C9F2" FontSize="12" Text="DMS  /  HERRAMIENTAS TÉCNICAS"/>
+          <TextBlock Foreground="White" FontWeight="SemiBold" FontSize="23" Text="XProtect Migration Manager"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Border Grid.Row="1" Margin="16,12,16,8" Background="White" Padding="12" CornerRadius="5">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBlock VerticalAlignment="Center" Margin="0,0,12,0" Text="Carpeta de trabajo protegida"/>
+        <TextBox Grid.Column="1" x:Name="Workspace" Margin="0" VerticalContentAlignment="Center" ToolTip="Carpeta existente con permisos restringidos"/>
+        <Button Grid.Column="2" x:Name="BrowseWorkspace" Margin="8,0,0,0" Content="Examinar"/>
+      </Grid>
+    </Border>
+    <Grid Grid.Row="2" Margin="16,0,16,8">
+      <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="150"/></Grid.RowDefinitions>
+      <TabControl x:Name="Pages" Background="White" BorderBrush="#CBD5E1">
+        <TabItem Header="Inicio">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="20">
+              <TextBlock FontSize="25" FontWeight="SemiBold" Text="Preparar una migración"/>
+              <TextBlock Margin="0,8,0,16" TextWrapping="Wrap" Text="Seleccione la carpeta de trabajo y avance por las pestañas. Los informes son evidencias, no autorización de producción."/>
+              <UniformGrid Columns="2">
+                <Border Margin="0,0,8,8" Padding="14" Background="#EAF2FF" CornerRadius="5">
+                  <StackPanel><TextBlock FontWeight="SemiBold" FontSize="18" Text="Servidor A · Origen"/><TextBlock TextWrapping="Wrap" Text="Inventario y respaldo de la configuración original."/></StackPanel>
+                </Border>
+                <Border Margin="0,0,0,8" Padding="14" Background="#E6F5EE" CornerRadius="5">
+                  <StackPanel><TextBlock FontWeight="SemiBold" FontSize="18" Text="Servidor B · Destino"/><TextBlock TextWrapping="Wrap" Text="Comparación, preparación e instalación equivalente pendiente."/></StackPanel>
+                </Border>
+              </UniformGrid>
+              <TextBlock Margin="0,12,0,4" FontWeight="SemiBold" Text="Módulos disponibles"/>
+              <TextBlock TextWrapping="Wrap" Text="1. Inventario → 2. Plan → 3. Respaldos y paquete → 4. Preparación → 5. Seguimiento → 6. Compatibilidad e intercambio."/>
+              <TextBlock Margin="0,12,0,0" Foreground="#92400E" TextWrapping="Wrap" Text="No se ejecutan instalaciones, cambios de rol, movimientos de cámaras ni restauraciones de producción."/>
+              <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,16,0,4" Text="Panel central de migración"/>
+              <TextBlock TextWrapping="Wrap" Text="Acceda a los módulos y consulte los diarios. Las rutas seleccionadas no demuestran progreso."/>
+              <WrapPanel><Button x:Name="DashInventory" Content="Inventario"/><Button x:Name="DashPlan" Content="Plan"/><Button x:Name="DashBackup" Content="Respaldos"/><Button x:Name="DashPrepare" Content="Preparación"/><Button x:Name="DashWorkflow" Content="Seguimiento"/><Button x:Name="DashLabNav" Content="Laboratorio"/><Button x:Name="DashFunctionalNav" Content="Validación funcional"/><Button x:Name="DashMoveNav" Content="Traslado e histórico"/><Button x:Name="DashCutNav" Content="Corte A/B"/></WrapPanel>
+              <GroupBox Header="Expedientes del mismo ensayo" Margin="0,8"><StackPanel Margin="8">
+                <Button x:Name="DashCopy" HorizontalAlignment="Left" Content="Copiar rutas de las pestañas"/>
+                <TextBlock TextWrapping="Wrap" Text="Revise las rutas copiadas; seleccione resultados finales guardados, no plantillas."/>
+                <Label Content="Coordinador de gestión"/><DockPanel><Button x:Name="BrowseDashLab" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashLab"/></DockPanel>
+                <Label Content="Resultados funcionales (JSON)"/><DockPanel><Button x:Name="BrowseDashFunctional" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashFunctional"/></DockPanel>
+                <Label Content="Evidencias funcionales"/><DockPanel><Button x:Name="BrowseDashFunctionalEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashFunctionalEvidence"/></DockPanel>
+                <Label Content="Diario de traslado"/><DockPanel><Button x:Name="BrowseDashMove" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashMove"/></DockPanel>
+                <Label Content="SHA-256 original del plan"/><TextBox x:Name="DashHash"/>
+                <Label Content="Perfil Destination actual (JSON)"/><DockPanel><Button x:Name="BrowseDashProfile" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashProfile"/></DockPanel>
+                <Label Content="Resultados históricos posteriores (JSON)"/><DockPanel><Button x:Name="BrowseDashHistory" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashHistory"/></DockPanel>
+                <Label Content="Evidencias históricas"/><DockPanel><Button x:Name="BrowseDashHistoryEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashHistoryEvidence"/></DockPanel>
+                <WrapPanel><Button x:Name="DashRefresh" Content="Consultar progreso de diarios"/><Button x:Name="DashAudit" Style="{StaticResource Primary}" Content="Generar auditoría integral"/></WrapPanel>
+              </StackPanel></GroupBox>
+              <TextBlock x:Name="DashStatus" Text="Sin consulta. Producción bloqueada." FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8"/>
+              <DataGrid x:Name="DashRows" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="220"><DataGrid.Columns>
+                <DataGridTextColumn Header="Etapa" Binding="{Binding stage}" Width="*"/><DataGridTextColumn Header="Estado" Binding="{Binding status}" Width="*"/><DataGridTextColumn Header="Detalle" Binding="{Binding detail}" Width="2*"/>
+              </DataGrid.Columns></DataGrid>
+              <TextBlock x:Name="DashBlockers" TextWrapping="Wrap" Foreground="#92400E" Margin="0,8"/>
+              <TextBlock x:Name="DashReport" TextWrapping="Wrap"/>
+              <TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Resultado de una consulta puntual; actualice tras cambios externos. No autoriza ejecución, actualización ni retiro."/>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Inventario">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Diagnóstico local"/>
+            <TextBlock Margin="0,8,0,6" TextWrapping="Wrap" Text="El rol identifica la intención del operador. El inventario no cambia servicios."/>
+            <Label Content="Rol del equipo actual" Target="{Binding ElementName=InventoryRole}"/>
+            <ComboBox x:Name="InventoryRole" SelectedIndex="0"><ComboBoxItem Content="Servidor A · Origen" Tag="Origin"/><ComboBoxItem Content="Servidor B · Destino" Tag="Destination"/></ComboBox>
+            <Label Content="Instancia SQL (opcional, autenticación Windows y TLS)" Target="{Binding ElementName=InventorySql}"/>
+            <TextBox x:Name="InventorySql"/>
+            <Label Content="API Gateway HTTPS (opcional)" Target="{Binding ElementName=InventoryGateway}"/>
+            <TextBox x:Name="InventoryGateway" ToolTip="https://servidor o https://servidor/api/rest/v1"/>
+            <Label Content="Token de acceso (solo para la consulta HTTPS)" Target="{Binding ElementName=InventoryToken}"/>
+            <PasswordBox x:Name="InventoryToken" Padding="7" Margin="0,4,0,8"/>
+            <WrapPanel><Button x:Name="RunInventory" Style="{StaticResource Primary}" Content="Generar inventario"/><Button x:Name="AdvancedConsole" Content="Abrir consola avanzada"/></WrapPanel>
+            <TextBlock TextWrapping="Wrap" Text="SQL y HTTPS son opcionales. El token se utiliza solo en memoria y se limpia al iniciar la consulta. No se guarda en informes ni parámetros de consola."/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+        <TabItem Header="Plan">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Plan e instaladores"/>
+            <Label Content="Operación" Target="{Binding ElementName=Operation}"/>
+            <ComboBox x:Name="Operation" SelectedIndex="0">
+              <ComboBoxItem Content="Migrar misma versión" Tag="Migrate"/><ComboBoxItem Content="Migrar y actualizar" Tag="MigrateAndUpgrade"/>
+              <ComboBoxItem Content="Intercambiar funciones" Tag="Swap"/><ComboBoxItem Content="Intercambiar y actualizar" Tag="SwapAndUpgrade"/>
+            </ComboBox>
+            <Label Content="Perfil A (JSON)" Target="{Binding ElementName=OriginProfile}"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseOrigin" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="OriginProfile"/></DockPanel>
+            <Label Content="Perfil B (JSON)" Target="{Binding ElementName=DestinationProfile}"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseDestination" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="DestinationProfile"/></DockPanel>
+            <Label Content="Instalador original" Target="{Binding ElementName=SourceInstaller}"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseSource" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="SourceInstaller"/></DockPanel>
+            <Label Content="Instalador objetivo (solo si se actualiza)" Target="{Binding ElementName=TargetInstaller}"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseTarget" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="TargetInstaller"/></DockPanel>
+            <Button x:Name="RunPlan" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Generar plan bloqueado"/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+        <TabItem Header="Respaldos">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Paquete de migración"/>
+            <TextBlock Margin="0,8" TextWrapping="Wrap" Text="Respaldo SQL COPY_ONLY con checksum. No incluye vídeo histórico. Use únicamente un laboratorio dedicado para restaurar."/>
+            <GroupBox Header="Crear respaldo en el servidor SQL original" Margin="0,8"><StackPanel Margin="8">
+              <TextBlock TextWrapping="Wrap" Text="Ejecute en el equipo físico de SQL, sin clúster ni HADR. Use una carpeta local protegida con acceso para el servicio SQL. Compruebe espacio y autorización. Reutiliza el perfil A de Plan."/>
+              <Label Content="Instancia SQL local"/><TextBox x:Name="BackupSql"/>
+              <Button x:Name="LoadBackupDatabases" HorizontalAlignment="Left" Content="Consultar bases de datos"/>
+              <TextBlock x:Name="BackupSqlIdentity" TextWrapping="Wrap" Text="Sin instancia consultada."/>
+              <Label Content="Bases elegibles (selección múltiple; Ctrl o Mayús)"/>
+              <ListBox x:Name="BackupDatabases" SelectionMode="Extended" Height="135" DisplayMemberPath="name" IsEnabled="False"/>
+              <TextBlock x:Name="BackupExcluded" TextWrapping="Wrap" Foreground="#92400E"/>
+              <Label Content="Configuración CNF exportada manualmente desde Milestone"/>
+              <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseBackupCnf" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="BackupCnf"/></DockPanel>
+              <Button x:Name="ReviewBackupInputs" HorizontalAlignment="Left" Content="Revisar perfil A y CNF"/>
+              <TextBlock x:Name="BackupInputStatus" TextWrapping="Wrap" Text="Sin archivos revisados."/>
+              <Label Content="Confirmación: CREAR RESPALDO SQL"/><TextBox x:Name="BackupConfirmation"/>
+              <Button x:Name="CreateBackup" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Crear paquete SQL + CNF" IsEnabled="False"/>
+              <TextBlock x:Name="BackupProgress" TextWrapping="Wrap" Text="Sin operación activa."/>
+            </StackPanel></GroupBox>
+            <WrapPanel><Button x:Name="BackupConsole" Content="Crear respaldo (consola)"/><Button x:Name="LabConsole" Content="Ensayo SQL (consola)"/></WrapPanel>
+            <Label Content="Carpeta del paquete transferido" Target="{Binding ElementName=PackageFolder}"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowsePackage" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="PackageFolder"/></DockPanel>
+            <Button x:Name="VerifyPackage" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Verificar integridad SHA-256"/>
+            <TextBlock TextWrapping="Wrap" Text="La verificación de archivos no sustituye una restauración de prueba ni autentica su origen."/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+        <TabItem Header="Preparación">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Preparación del destino"/>
+            <TextBlock Margin="0,8" TextWrapping="Wrap" Text="Utiliza el paquete de Respaldos y el perfil B e instalador original indicados en Plan."/>
+            <Button x:Name="PrepareDestination" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Comparar configuración de destino"/>
+            <TextBlock Margin="0,12,0,4" FontWeight="SemiBold" Text="Evaluaciones especializadas"/>
+            <WrapPanel><Button x:Name="UpgradeConsole" Content="Compatibilidad de versiones (consola)"/><Button x:Name="SwapConsole" Content="Intercambio A/B e histórico (consola)"/></WrapPanel>
+            <TextBlock TextWrapping="Wrap" Text="Las operaciones de instalación se limitan al ensayo aislado. El retiro del grabador B permanece bloqueado."/>
+            <Separator Margin="0,12"/>
+            <TextBlock FontSize="20" FontWeight="SemiBold" Text="Compatibilidad de versiones"/>
+            <TextBlock TextWrapping="Wrap" Text="Reutiliza los instaladores de Plan, si fueron indicados. El catálogo no contiene rutas confirmadas; esta evaluación no autoriza actualizar."/>
+            <Label Content="Edición exacta"/><TextBox x:Name="UpgradeEdition" Text="Professional+"/>
+            <Label Content="Release original (ej. 2024 R2)"/><TextBox x:Name="UpgradeFrom"/>
+            <Label Content="Release objetivo"/><TextBox x:Name="UpgradeTo"/>
+            <Label Content="Año de Windows Server (opcional)"/><TextBox x:Name="UpgradeWindows"/>
+            <Label Content="Año de SQL Server (opcional)"/><TextBox x:Name="UpgradeSql"/>
+            <Label Content="Versiones principales .NET, separadas por coma (opcional)"/><TextBox x:Name="UpgradeRuntimes"/>
+            <Label Content="Perfil avanzado Destination previo a actualizar (opcional)"/><DockPanel><Button x:Name="BrowseUpgradeProfile" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpgradeProfile"/></DockPanel>
+            <Label Content="Build instalado original (ej. 24.2.0.0; verificar en registro)"/><TextBox x:Name="UpgradeSourceBuild"/>
+            <Label Content="Build objetivo exacto (verificar con fabricante)"/><TextBox x:Name="UpgradeTargetBuild"/>
+            <Button x:Name="AssessUpgrade" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Evaluar compatibilidad y componentes"/>
+            <TextBlock x:Name="UpgradeReviewState" TextWrapping="Wrap" Foreground="#92400E" Text="Sin revisión de componentes."/>
+            <DataGrid x:Name="UpgradeComponents" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="200">
+              <DataGrid.Columns><DataGridTextColumn Header="Orden" Binding="{Binding order}" Width="60"/><DataGridTextColumn Header="Componente" Binding="{Binding component}" Width="*"/><DataGridTextColumn Header="Identidad" Binding="{Binding identity}" Width="*"/><DataGridTextColumn Header="Revisión requerida" Binding="{Binding action}" Width="3*"/></DataGrid.Columns>
+            </DataGrid>
+            <TextBlock x:Name="UpgradeReviewIssues" TextWrapping="Wrap" Foreground="#92400E"/>
+            <TextBlock x:Name="UpgradeReviewHash" TextWrapping="Wrap"/>
+            <GroupBox Header="Validación posterior y recuperación"><StackPanel Margin="8">
+            <TextBlock TextWrapping="Wrap" Text="Use el informe previo y su perfil conservado en la misma carpeta. Seleccione perfil posterior del mismo Management. No reintente ni revierta por una observación de versión."/>
+            <Label Content="Informe previo upgrade-component-review.json"/><DockPanel><Button x:Name="BrowseUpPostFile" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpPostFile"/></DockPanel>
+            <Label Content="SHA-256 independiente de la revisión previa"/><TextBox x:Name="UpPostHash"/>
+            <Label Content="Perfil Destination posterior"/><DockPanel><Button x:Name="BrowseUpPostAfter" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpPostAfter"/></DockPanel>
+            <Label Content="Resultados posteriores (copia de plantilla JSON)"/><DockPanel><Button x:Name="BrowseUpPostResults" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpPostResults"/></DockPanel>
+            <Label Content="Carpeta local de evidencias"/><DockPanel><Button x:Name="BrowseUpPostEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpPostEvidence"/></DockPanel>
+            <Label Content="Confirmación: REGISTRAR REVISION DE ACTUALIZACION"/><TextBox x:Name="UpPostConfirm"/>
+            <WrapPanel><Button x:Name="UpPostObserve" Content="Comparar y generar plantilla"/><Button x:Name="UpPostAssess" Content="Evaluar evidencias posteriores"/></WrapPanel>
+            <TextBlock x:Name="UpPostStatus" TextWrapping="Wrap" Foreground="#92400E" Text="Sin observación posterior."/>
+            <DataGrid x:Name="UpPostRows" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="160"><DataGrid.Columns>
+            <DataGridTextColumn Header="Grabador GUID" Binding="{Binding recorderId}" Width="2*"/><DataGridTextColumn Header="Versión antes" Binding="{Binding beforeVersion}" Width="*"/><DataGridTextColumn Header="Versión después" Binding="{Binding afterVersion}" Width="*"/>
+            </DataGrid.Columns></DataGrid>
+            <TextBlock x:Name="UpPostIssues" TextWrapping="Wrap"/>
+            </StackPanel></GroupBox>
+            <Separator Margin="0,12"/>
+            <TextBlock FontSize="20" FontWeight="SemiBold" Text="Intercambio de grabadores A/B"/>
+            <TextBlock TextWrapping="Wrap" Text="Usa los perfiles A y B originales indicados en Plan. Seleccione grabadores observados; compruebe su identidad física en Management Client."/>
+            <Label Content="Perfil posterior B (opcional, con topología avanzada)"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseSwapAfter" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="SwapAfter"/></DockPanel>
+            <Button x:Name="LoadSwapRecorders" HorizontalAlignment="Left" Content="Cargar grabadores desde perfiles"/>
+            <Label Content="Grabador original B"/><ComboBox x:Name="SwapOld" IsEnabled="False"/>
+            <Label Content="Grabador nuevo A (si hay perfil posterior)"/><ComboBox x:Name="SwapNew" IsEnabled="False"/>
+            <Label Content="Estrategia propuesta de histórico"/>
+            <ComboBox x:Name="SwapHistory" SelectedIndex="0"><ComboBoxItem Content="Sin decidir" Tag="Undecided"/><ComboBoxItem Content="Mantener grabador B" Tag="KeepOldRecorder"/><ComboBoxItem Content="Exportación verificada" Tag="VerifiedExport"/><ComboBoxItem Content="Retención vencida" Tag="RetentionExpired"/></ComboBox>
+            <Label Content="Confirmación: IDENTIDADES REVISADAS"/><TextBox x:Name="SwapConfirmation"/>
+            <Button x:Name="AssessSwap" Style="{StaticResource Primary}" HorizontalAlignment="Left" IsEnabled="False" Content="Evaluar intercambio e histórico"/>
+            <TextBlock Foreground="#92400E" TextWrapping="Wrap" Text="Solo evaluación. No se mueve hardware, elimina vídeo ni retira ningún grabador."/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+        <TabItem Header="Seguimiento">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Coordinador persistente"/>
+            <Label Content="Plan JSON para crear flujo" Target="{Binding ElementName=PlanFile}"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowsePlan" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="PlanFile"/></DockPanel>
+            <ComboBox x:Name="WorkflowMode" SelectedIndex="0"><ComboBoxItem Content="Preparación real (producción bloqueada)" Tag="Preparation"/><ComboBoxItem Content="Simulación (sin acciones externas)" Tag="Simulation"/></ComboBox>
+            <Button x:Name="CreateWorkflow" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Crear flujo"/>
+            <Label Content="Carpeta del flujo existente" Target="{Binding ElementName=WorkflowFolder}"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseWorkflow" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="WorkflowFolder"/></DockPanel>
+            <WrapPanel><Button x:Name="LoadWorkflow" Content="Consultar / reabrir flujo"/><Button x:Name="WorkflowConsole" Content="Consola alternativa"/></WrapPanel>
+            <ProgressBar x:Name="WorkflowProgress" Height="12" Minimum="0" Maximum="100" Value="0" Margin="0,8"/>
+            <TextBlock x:Name="WorkflowStatus" TextWrapping="Wrap" Text="Sin flujo consultado."/>
+            <DataGrid x:Name="WorkflowSteps" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" Height="205" Margin="0,10,0,8" HeadersVisibility="Column">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Etapa" Binding="{Binding title}" Width="*"/>
+                <DataGridTextColumn Header="Estado" Binding="{Binding status}" Width="150"/>
+                <DataGridTextColumn Header="Intentos" Binding="{Binding attempts}" Width="65"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <Label Content="Acción sobre la siguiente etapa" Target="{Binding ElementName=WorkflowAction}"/>
+            <ComboBox x:Name="WorkflowAction" IsEnabled="False"/>
+            <TextBlock TextWrapping="Wrap" Text="En preparación, aprobar o reconciliar exige revisar la evidencia y escribir REVISADO. La simulación no ejecuta cambios externos."/>
+            <Label Content="Archivo de evidencia revisado (sin secretos)" Target="{Binding ElementName=WorkflowEvidence}"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseWorkflowEvidence" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="WorkflowEvidence"/></DockPanel>
+            <Label Content="Confirmación de revisión (REVISADO)" Target="{Binding ElementName=WorkflowConfirmation}"/>
+            <TextBox x:Name="WorkflowConfirmation"/>
+            <Button x:Name="ApplyWorkflowAction" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Registrar acción" IsEnabled="False"/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+        <TabItem Header="Laboratorio">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Asistente de migración de ensayo"/>
+            <TextBlock Margin="0,8" Foreground="#92400E" TextWrapping="Wrap" Text="Solo VM desechable y aislada de producción, distinta de A/B. Instala y restaura únicamente en laboratorio. No es simulación."/>
+            <TextBlock TextWrapping="Wrap" Text="Para crear un ensayo reutilice el paquete de Respaldos, el perfil B original y el EXE original de Plan. El hash debe proceder de un canal confiable."/>
+            <Label Content="SHA-256 del manifiesto original"/><TextBox x:Name="LabManifestHash"/>
+            <Label Content="SHA-256 del instalador original"/><TextBox x:Name="LabInstallerHash"/>
+            <Label Content="Confirmación de aislamiento y snapshot: ENSAYO AISLADO"/><TextBox x:Name="LabCreateConfirmation"/>
+            <Button x:Name="CreateLabCoordinator" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Crear ensayo aislado"/>
+            <Button x:Name="LabCoordinatorConsole" HorizontalAlignment="Left" Content="Abrir consola de operaciones de laboratorio"/>
+            <Label Content="Carpeta del coordinador existente" Target="{Binding ElementName=LabCoordinatorFolder}"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabCoordinator" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabCoordinatorFolder"/></DockPanel>
+            <Button x:Name="LoadLabCoordinator" HorizontalAlignment="Left" Content="Consultar estado"/>
+            <ProgressBar x:Name="LabCoordinatorProgress" Height="12" Minimum="0" Maximum="100" Value="0" Margin="0,8"/>
+            <TextBlock x:Name="LabCoordinatorStatus" TextWrapping="Wrap" Text="Sin ensayo consultado."/>
+            <DataGrid x:Name="LabSteps" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" Height="170" Margin="0,10,0,8">
+              <DataGrid.Columns><DataGridTextColumn Header="Etapa" Binding="{Binding title}" Width="*"/><DataGridTextColumn Header="Estado" Binding="{Binding status}" Width="160"/></DataGrid.Columns>
+            </DataGrid>
+            <TextBlock x:Name="LabNextInfo" TextWrapping="Wrap" Foreground="#92400E"/>
+            <GroupBox Header="Instalación de ensayo" Margin="0,8"><StackPanel Margin="8">
+              <TextBlock TextWrapping="Wrap" Text="Descubrimiento genera Arguments.xml. Revise una copia completa, use únicamente SQL/cuentas de laboratorio y una licencia autorizada. No incluya contraseñas en XML."/>
+              <TextBlock x:Name="LabTemplateInfo" TextWrapping="Wrap"/>
+              <Button x:Name="LabDiscover" IsEnabled="False" HorizontalAlignment="Left" Content="Generar argumentos oficiales"/>
+              <Label Content="Copia XML revisada"/><DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabArguments" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabArguments"/></DockPanel>
+              <Label Content="SHA-256 del XML revisado"/><TextBox x:Name="LabArgumentsHash"/>
+              <Label Content="Archivo LIC autorizado para el ensayo"/><DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabLicense" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabLicense"/></DockPanel>
+              <Button x:Name="LabInstall" IsEnabled="False" HorizontalAlignment="Left" Content="Instalar versión original (solo VM)"/>
+            </StackPanel></GroupBox>
+            <GroupBox Header="Comprobación previa SQL (sin restaurar)" Margin="0,8"><StackPanel Margin="8">
+              <TextBlock TextWrapping="Wrap" Text="Detenga manualmente servicios XProtect e IIS del laboratorio. Verifique que SQL pertenece a la instalación desechable. La comprobación no reemplaza la base ni crea respaldo preventivo. La restauración siguiente reemplaza Surveillance únicamente en VM desechable, con revisión explícita."/>
+              <Label Content="Endpoint SQL local"/><TextBox x:Name="LabSql"/>
+              <Label Content="Nombre exacto de la instancia SQL"/><TextBox x:Name="LabSqlName"/>
+              <Button x:Name="LabRestorePreflight" IsEnabled="False" HorizontalAlignment="Left" Content="Comprobar restauración sin ejecutarla"/>
+              <Label Content="Informe previo SQL revisado"/><DockPanel><Button x:Name="BrowseLabPreflight" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabPreflight"/></DockPanel>
+              <Label Content="SHA-256 del informe previo"/><TextBox x:Name="LabPreflightHash"/>
+              <Label Content="Atestación separada de vinculación SQL, snapshot y autorización"/><DockPanel><Button x:Name="BrowseLabBinding" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabBinding"/></DockPanel>
+              <Label Content="SHA-256 de atestación revisada"/><TextBox x:Name="LabBindingHash"/>
+              <TextBlock Foreground="#92400E" TextWrapping="Wrap" Text="Verifique manualmente la instancia que utiliza Management Server. La herramienta no certifica dicha vinculación. RESTAURAR LABORATORIO reemplaza la base desechable después de un respaldo preventivo; nunca ejecutar en A/B."/>
+              <Button x:Name="LabRestore" IsEnabled="False" HorizontalAlignment="Left" Content="Restaurar Surveillance (solo VM aislada)"/>
+            </StackPanel></GroupBox>
+            <Label Content="Perfil avanzado posterior del laboratorio (validación)"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabAfter" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabAfter"/></DockPanel>
+            <Label Content="Archivo local de evidencia revisada o reconciliación"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabEvidence" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabEvidence"/></DockPanel>
+            <Label Content="Confirmación: EJECUTAR ENSAYO / GENERAR ARGUMENTOS / INSTALAR LABORATORIO / COMPROBAR SQL / RESTAURAR LABORATORIO / REVISADO / ABANDONAR"/>
+            <TextBox x:Name="LabActionConfirmation"/>
+            <WrapPanel><Button x:Name="RunLabSafeStep" IsEnabled="False" Content="Ejecutar preparación / validación"/><Button x:Name="ReviewLabStep" IsEnabled="False" Content="Registrar revisión"/><Button x:Name="AbandonLab" IsEnabled="False" Content="Abandonar ensayo"/></WrapPanel>
+            <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Text="El progreso cuenta etapas revisadas. Si una etapa se interrumpe, revise los diarios y el estado real; no repita automáticamente."/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+        <TabItem Header="Validación funcional">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Pruebas funcionales de laboratorio"/>
+            <TextBlock TextWrapping="Wrap" Margin="0,8" Text="Requiere las cinco etapas revisadas del ensayo seleccionado en Laboratorio. Guarde antes de cambiar carpeta, expediente o cerrar. No certifica vídeo histórico de producción."/>
+            <TextBlock x:Name="FunctionalContext" TextWrapping="Wrap" Text="Sin expediente cargado."/>
+            <Label Content="Carpeta local protegida de evidencias"/>
+            <DockPanel><Button x:Name="BrowseFunctionalEvidence" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="FunctionalEvidenceFolder"/></DockPanel>
+            <Label Content="Borrador guardado (opcional para continuar)"/>
+            <DockPanel><Button x:Name="BrowseFunctionalDraft" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="FunctionalDraftFile"/></DockPanel>
+            <Button x:Name="LoadFunctional" HorizontalAlignment="Left" Content="Cargar / reabrir comprobaciones"/>
+            <Label Content="Responsable de las pruebas"/><TextBox x:Name="FunctionalOperator" IsEnabled="False"/>
+            <TextBlock x:Name="FunctionalCounts" Text="Sin comprobaciones." TextWrapping="Wrap"/>
+            <DataGrid x:Name="FunctionalChecks" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" Height="230" Margin="0,8">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Comprobación" Binding="{Binding id}" Width="2*"/>
+                <DataGridTextColumn Header="Resultado" Binding="{Binding result}" Width="120"/>
+                <DataGridTextColumn Header="Evidencia" Binding="{Binding evidenceFile}" Width="*"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock x:Name="FunctionalInstruction" TextWrapping="Wrap" Text="Seleccione una comprobación."/>
+            <Label Content="Resultado de la comprobación seleccionada"/>
+            <ComboBox x:Name="FunctionalResult" SelectedIndex="0" IsEnabled="False">
+              <ComboBoxItem Tag="not-tested" Content="Pendiente"/><ComboBoxItem Tag="passed" Content="Aprobada por operador"/><ComboBoxItem Tag="failed" Content="Fallida"/>
+            </ComboBox>
+            <Label Content="Archivo de evidencia dentro de la carpeta indicada"/>
+            <DockPanel><Button x:Name="BrowseFunctionalFile" DockPanel.Dock="Right" Content="Examinar" IsEnabled="False" Margin="8,4,0,8"/><TextBox x:Name="FunctionalFile" IsReadOnly="True"/></DockPanel>
+            <TextBlock x:Name="FunctionalHash" TextWrapping="Wrap"/>
+            <Button x:Name="ApplyFunctional" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar resultado seleccionado"/>
+            <Label Content="Confirmación: REGISTRAR EVIDENCIAS"/><TextBox x:Name="FunctionalConfirmation"/>
+            <Button x:Name="SaveFunctional" Style="{StaticResource Primary}" HorizontalAlignment="Left" IsEnabled="False" Content="Guardar borrador e informe"/>
+            <TextBlock Foreground="#92400E" TextWrapping="Wrap" Text="Guardar permite continuar después con el JSON generado. Los hashes solo verifican archivos. No habilita producción, actualización ni retiro de grabadores."/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+        <TabItem Header="Traslado por lotes">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Ensayo de traslado de hardware A/B"/>
+            <TextBlock TextWrapping="Wrap" Margin="0,8" Foreground="#92400E" Text="Solo laboratorio aislado y autorizado. El diario manual no mueve hardware; el piloto API experimental puede enviar un traslado real. Conserve B y sus medios."/>
+            <Label Content="Perfil avanzado Destination (B): baseline, antes o después según acción"/>
+            <DockPanel><Button x:Name="BrowseMoveProfile" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveProfile"/></DockPanel>
+            <Label Content="GUID del grabador original B"/><TextBox x:Name="MoveSource"/>
+            <Label Content="GUID del nuevo grabador A"/><TextBox x:Name="MoveTarget"/>
+            <Label Content="Hardware por lote (1–50; piloto siempre de uno)"/><TextBox x:Name="MoveBatchSize" Text="5"/>
+            <Button x:Name="MovePlan" HorizontalAlignment="Left" Content="Crear diario (ENSAYO AISLADO)"/>
+            <Label Content="Carpeta del diario (local protegida)"/>
+            <DockPanel><Button x:Name="BrowseMoveFolder" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveFolder"/></DockPanel>
+            <Label Content="SHA-256 original del plan (guardar copia independiente)"/><TextBox x:Name="MoveHash"/>
+            <Button x:Name="MoveStatus" HorizontalAlignment="Left" Content="Consultar / reabrir diario"/>
+            <ProgressBar x:Name="MoveProgress" Height="12" Minimum="0" Maximum="100" Margin="0,8"/>
+            <TextBlock x:Name="MoveState" TextWrapping="Wrap" Text="Consulte el diario antes de registrar acciones."/>
+            <TextBlock x:Name="MoveHardware" TextWrapping="Wrap" Margin="0,8"/>
+            <Button x:Name="MoveReconcile" HorizontalAlignment="Left" IsEnabled="False" Content="Reconciliar tras interrupción"/>
+            <TextBlock TextWrapping="Wrap" Margin="0,4" Text="Seleccione un perfil Destination recién capturado. Diagnóstico de topología; no reenvía ni revierte movimientos."/>
+            <TextBlock x:Name="MoveReconcileState" TextWrapping="Wrap" Foreground="#92400E"/>
+            <DataGrid x:Name="MoveReconcileRows" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="150" Margin="0,4">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Hardware GUID" Binding="{Binding hardwareId}" Width="2*"/>
+                <DataGridTextColumn Header="Ubicación" Binding="{Binding location}" Width="*"/>
+                <DataGridTextColumn Header="Grabador GUID" Binding="{Binding recorderId}" Width="2*"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <Label Content="Confirmación exacta según acción: ENSAYO AISLADO / REGISTRAR LOTE DE ENSAYO / REGISTRAR RESULTADO DE ENSAYO"/>
+            <TextBox x:Name="MoveConfirmation"/>
+            <Button x:Name="MoveBegin" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar intención del lote"/>
+            <Button x:Name="MoveTemplate" HorizontalAlignment="Left" IsEnabled="False" Content="Exportar plantilla del lote abierto"/>
+            <TextBlock x:Name="MoveTemplatePath" TextWrapping="Wrap"/>
+            <TextBlock TextWrapping="Wrap" Margin="0,8" Text="Elija traslado manual oficial O piloto API, nunca ambos para el mismo hardware. Complete las comprobaciones y use un perfil posterior nuevo. No repita una operación incierta."/>
+            <Label Content="JSON de revisión completado"/>
+            <DockPanel><Button x:Name="BrowseMoveReview" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveReview"/></DockPanel>
+            <Label Content="Carpeta local de evidencias"/>
+            <DockPanel><Button x:Name="BrowseMoveEvidence" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveEvidence"/></DockPanel>
+            <GroupBox Header="Piloto API experimental — solo laboratorio" Margin="0,12"><StackPanel Margin="8">
+              <TextBlock Foreground="#92400E" TextWrapping="Wrap" Text="Puede mover un hardware real. Requiere coordinador revisado en este host aislado, histórico previo, primer lote abierto y ocho comprobaciones con evidencias. No usar producción ni repetir tras error."/>
+              <Label Content="Coordinador de laboratorio (pestaña Laboratorio)"/>
+              <TextBlock TextWrapping="Wrap" Text="{Binding ElementName=LabCoordinatorFolder,Path=Text}"/>
+              <Label Content="Gateway HTTPS local"/><TextBox x:Name="PilotGateway"/>
+              <Label Content="Preflight revisado (JSON)"/>
+              <DockPanel><Button x:Name="PilotBrowse" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="PilotFile"/></DockPanel>
+              <Button x:Name="PilotLoad" Content="Cargar ocho comprobaciones en el editor inferior" HorizontalAlignment="Left" IsEnabled="False"/>
+              <TextBlock x:Name="PilotSavedHash" TextWrapping="Wrap"/>
+              <Label Content="SHA-256 del preflight conservado independientemente"/><TextBox x:Name="PilotHash"/>
+              <Label Content="Token temporal (solo memoria)"/><PasswordBox x:Name="PilotToken" Padding="7" Margin="0,4,0,8"/>
+              <TextBlock TextWrapping="Wrap" Text="Confirmación exacta: EJECUTAR UN PILOTO API AISLADO o CONSULTAR PILOTO API"/>
+              <TextBox x:Name="PilotConfirmation"/>
+              <WrapPanel><Button x:Name="PilotSubmit" Content="Enviar único piloto real" IsEnabled="False"/><Button x:Name="PilotObserve" Content="Consultar tarea registrada" IsEnabled="False"/></WrapPanel>
+              <TextBlock x:Name="PilotState" TextWrapping="Wrap" FontWeight="SemiBold" Text="Consulte el diario."/>
+              <ProgressBar x:Name="PilotProgress" Minimum="0" Maximum="100" Height="12" Margin="0,8"/>
+              <TextBlock x:Name="PilotDetail" TextWrapping="Wrap"/>
+              <TextBlock TextWrapping="Wrap" Text="Si falta recibo o hay incertidumbre, detenga el ensayo y concilie con herramientas oficiales. Success no verifica vídeo ni histórico. La consulta es manual; no se reenvía."/>
+            </StackPanel></GroupBox>
+            <TextBlock FontSize="18" FontWeight="SemiBold" Margin="0,12,0,4" Text="Validación histórica y comprobaciones"/>
+            <TextBlock TextWrapping="Wrap" Text="Antes del primer lote: registre muestras UTC. Tras el último lote: repita esos mismos intervalos y compruebe las grabaciones nuevas. Use el perfil actual y una carpeta protegida de evidencias."/>
+            <Button x:Name="MoveHistoryPreLoad" HorizontalAlignment="Left" IsEnabled="False" Content="Cargar revisión histórica previa"/>
+            <Button x:Name="MoveHistoryPostLoad" HorizontalAlignment="Left" IsEnabled="False" Content="Cargar revisión histórica posterior"/>
+            <TextBlock x:Name="MoveHistoryState" TextWrapping="Wrap" Foreground="#92400E"/>
+            <DataGrid x:Name="MoveHistoryComparison" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="140" Margin="0,4">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Comprobación" Binding="{Binding checkId}" Width="2*"/>
+                <DataGridTextColumn Header="Antes" Binding="{Binding beforeResult}" Width="*"/>
+                <DataGridTextColumn Header="Después" Binding="{Binding afterResult}" Width="*"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <Button x:Name="MoveLoadReview" HorizontalAlignment="Left" IsEnabled="False" Content="Cargar comprobaciones / reabrir borrador"/>
+            <TextBlock TextWrapping="Wrap" Text="Guarde el borrador antes de cambiar de diario, lote o carpeta. Deje vacío el JSON de revisión para empezar desde la plantilla del lote abierto."/>
+            <Label Content="Responsable de las pruebas"/><TextBox x:Name="MoveOperator" IsEnabled="False"/>
+            <TextBlock x:Name="MoveReviewCounts" Text="Sin comprobaciones." TextWrapping="Wrap"/>
+            <DataGrid x:Name="MoveChecks" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" Height="230" Margin="0,8">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Comprobación" Binding="{Binding id}" Width="2*"/>
+                <DataGridTextColumn Header="Resultado" Binding="{Binding result}" Width="120"/>
+                <DataGridTextColumn Header="Evidencia" Binding="{Binding evidenceFile}" Width="*"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock x:Name="MoveInstruction" TextWrapping="Wrap" Text="Seleccione una comprobación."/>
+            <ComboBox x:Name="MoveCheckResult" SelectedIndex="0" IsEnabled="False">
+              <ComboBoxItem Tag="not-tested" Content="Pendiente"/><ComboBoxItem Tag="passed" Content="Aprobada por operador"/><ComboBoxItem Tag="failed" Content="Fallida"/>
+            </ComboBox>
+            <DockPanel><Button x:Name="MoveAttach" DockPanel.Dock="Right" Content="Adjuntar evidencia" IsEnabled="False" Margin="8,4,0,8"/><TextBox x:Name="MoveAttachment" IsReadOnly="True"/></DockPanel>
+            <TextBlock x:Name="MoveAttachmentHash" TextWrapping="Wrap"/>
+            <Button x:Name="MoveApplyCheck" IsEnabled="False" HorizontalAlignment="Left" Content="Registrar comprobación seleccionada"/>
+            <Label Content="Confirmación de guardado: GUARDAR REVISION DE LOTE"/><TextBox x:Name="MoveSaveConfirmation"/>
+            <Button x:Name="MoveSaveReview" IsEnabled="False" HorizontalAlignment="Left" Content="Guardar borrador de revisión"/>
+            <TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Guardar un borrador no cierra el lote. Registrar resultado es definitivo: los fallos o pendientes bloquean el diario; no se permite repetir. Revise el borrador y el perfil posterior antes de registrar."/>
+            <TextBlock TextWrapping="Wrap" Text="Para registrar histórico use la confirmación superior: REGISTRAR HISTORICO PREVIO o REGISTRAR MUESTREO HISTORICO. El guardado de borrador no registra el expediente."/>
+            <Button x:Name="MoveHistoryPreAssess" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar histórico previo"/>
+            <Button x:Name="MoveHistoryPostAssess" HorizontalAlignment="Left" IsEnabled="False" Content="Evaluar histórico posterior"/>
+            <Button x:Name="MoveRecord" Style="{StaticResource Primary}" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar resultado y verificar lote"/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Corte A/B">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Cambio de roles A/B"/>
+            <TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Solo ensayo aislado. El diario no detiene servicios, cambia SQL, registra grabadores ni ejecuta rollback. Conserve B y su histórico. Nunca active ambos Management con la misma configuración."/>
+            <GroupBox Header="1. Base original y plan"><StackPanel Margin="8">
+            <Button x:Name="CutCopy" Content="Copiar perfiles y paquete de las pestañas" HorizontalAlignment="Left"/>
+            <Label Content="Perfil actual A (Origin)"/><DockPanel><Button x:Name="BrowseCutA" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutA"/></DockPanel>
+            <Label Content="Perfil actual B (Destination)"/><DockPanel><Button x:Name="BrowseCutB" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutB"/></DockPanel>
+            <Label Content="Paquete de respaldo original"/><DockPanel><Button x:Name="BrowseCutPackage" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutPackage"/></DockPanel>
+            <Label Content="SHA-256 original del manifiesto"/><TextBox x:Name="CutManifest"/>
+            <Label Content="Nombre exacto del servicio Management"/><TextBox x:Name="CutManagement"/>
+            <Label Content="Nombre exacto del servicio Recording"/><TextBox x:Name="CutRecording"/>
+            <Label Content="GUID grabador original B"/><TextBox x:Name="CutOld"/>
+            <TextBlock TextWrapping="Wrap" Text="Use el perfil A exacto del paquete para Plan; después seleccione perfiles recientes de ambos hosts. Nombres de servicio exactos, no nombres supuestos."/>
+            <Button x:Name="CutPlan" Content="Crear plan de corte" HorizontalAlignment="Left"/>
+            </StackPanel></GroupBox>
+            <GroupBox Header="2. Diario y reconciliación"><StackPanel Margin="8">
+            <Label Content="Diario de corte A/B"/><DockPanel><Button x:Name="BrowseCutFolder" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutFolder"/></DockPanel>
+            <Label Content="SHA-256 original del plan A/B"/><TextBox x:Name="CutHash"/>
+            <Label Content="GUID nuevo grabador A (solo después de registrarlo)"/><TextBox x:Name="CutNew"/>
+            <Label Content="Confirmación exacta según acción"/><TextBox x:Name="CutConfirmation"/>
+            <TextBlock TextWrapping="Wrap" Text="PLANIFICAR CORTE AISLADO / REGISTRAR CORTE AISLADO / REGISTRAR RESULTADO DE CORTE"/>
+            <WrapPanel><Button x:Name="CutStatus" Content="Consultar diario"/><Button x:Name="CutBegin" IsEnabled="False" Content="Registrar intención"/><Button x:Name="CutObserve" IsEnabled="False" Content="Observar / reconciliar"/></WrapPanel>
+            <TextBlock x:Name="CutState" FontWeight="SemiBold" TextWrapping="Wrap" Text="Sin diario verificado."/>
+            <TextBlock x:Name="CutObservation" TextWrapping="Wrap"/>
+            <TextBlock x:Name="CutIssues" TextWrapping="Wrap" Foreground="#92400E"/>
+            </StackPanel></GroupBox>
+            <GroupBox Header="3. Comprobaciones y evidencias"><StackPanel Margin="8">
+            <Label Content="Revisión guardada (JSON)"/><DockPanel><Button x:Name="BrowseCutReview" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutReview"/></DockPanel>
+            <Label Content="Carpeta local de evidencias"/><DockPanel><Button x:Name="BrowseCutEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutEvidence"/></DockPanel>
+            <WrapPanel><Button x:Name="CutTemplate" IsEnabled="False" Content="Exportar plantilla"/><Button x:Name="CutLoad" IsEnabled="False" Content="Cargar comprobaciones"/></WrapPanel>
+            <TextBlock x:Name="CutTemplatePath" TextWrapping="Wrap"/>
+            <Label Content="Responsable"/><TextBox x:Name="CutOperator" IsEnabled="False"/>
+            <TextBlock x:Name="CutCounts" Text="Sin comprobaciones."/>
+            <DataGrid x:Name="CutChecks" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" Height="220">
+              <DataGrid.Columns><DataGridTextColumn Header="Comprobación" Binding="{Binding id}" Width="2*"/><DataGridTextColumn Header="Resultado" Binding="{Binding result}" Width="*"/><DataGridTextColumn Header="Evidencia" Binding="{Binding evidenceFile}" Width="2*"/></DataGrid.Columns>
+            </DataGrid>
+            <TextBlock x:Name="CutInstruction" TextWrapping="Wrap"/>
+            <ComboBox x:Name="CutCheckResult" SelectedIndex="0" IsEnabled="False"><ComboBoxItem Tag="not-tested" Content="Pendiente"/><ComboBoxItem Tag="passed" Content="Aprobada por operador"/><ComboBoxItem Tag="failed" Content="Fallida"/></ComboBox>
+            <Button x:Name="CutAttach" IsEnabled="False" Content="Adjuntar evidencia" HorizontalAlignment="Left"/>
+            <TextBlock x:Name="CutAttachment" TextWrapping="Wrap"/>
+            <Button x:Name="CutApply" IsEnabled="False" Content="Registrar comprobación seleccionada" HorizontalAlignment="Left"/>
+            <Label Content="Confirmación de borrador: GUARDAR REVISION DE CORTE"/><TextBox x:Name="CutSaveConfirmation"/>
+            <Button x:Name="CutSave" IsEnabled="False" Content="Guardar borrador" HorizontalAlignment="Left"/>
+            <TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Guardar no cierra el diario. Registrar resultado es definitivo: los fallos o pendientes bloquean el corte. Use perfiles recientes; no autoriza producción ni traslado."/>
+            <Button x:Name="CutRecord" IsEnabled="False" Style="{StaticResource Primary}" Content="Registrar resultado de corte" HorizontalAlignment="Left"/>
+            </StackPanel></GroupBox>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+      </TabControl>
+      <Border Grid.Row="1" Background="#172638" Margin="0,8,0,0" CornerRadius="5" Padding="10">
+        <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <DockPanel><Button DockPanel.Dock="Right" x:Name="OpenReport" Content="Abrir carpeta del resultado" IsEnabled="False" Margin="0,0,0,4"/><TextBlock Foreground="#C8D9ED" FontWeight="SemiBold" VerticalAlignment="Center" Text="RESULTADO DE LA OPERACIÓN"/></DockPanel>
+          <TextBox Grid.Row="1" x:Name="Output" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="#172638" Foreground="White" BorderThickness="0" FontFamily="Consolas" FontSize="12" Margin="0" Text="Listo. Seleccione una operación."/>
+        </Grid>
+      </Border>
+    </Grid>
+    <DockPanel Grid.Row="3" Margin="16,0,16,12">
+      <ProgressBar x:Name="Busy" DockPanel.Dock="Right" Width="130" Height="10" IsIndeterminate="False"/>
+      <TextBlock x:Name="Status" Text="Listo · ejecución productiva bloqueada" TextWrapping="Wrap"/>
+    </DockPanel>
+  </Grid>
+</Window>

@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "reviewedOn": "2026-12-09",
+  "scope": "Windows Server major release and SQL major version only; no build or laboratory certification",
+  "releases": [
+    {
+      "id": "2024 R2",
+      "edition": "Professional+",
+      "windowsServerYears": [
+        2016,
+        2019,
+        2022
+      ],
+      "sqlServerYears": [
+        2016,
+        2017,
+        2019,
+        2022
+      ],
+      "dotNetMajor": 8,
+      "source": "https://www.milestonesys.com/ja/support/help-and-documentation/system-requirements/xprotect-professionalplus-2024-r2/"
+    },
+    {
+      "id": "2025 R2",
+      "edition": "Professional+",
+      "windowsServerYears": [
+        2016,
+        2019,
+        2022,
+        2025
+      ],
+      "sqlServerYears": [
+        2016,
+        2017,
+        2019,
+        2022
+      ],
+      "dotNetMajor": 8,
+      "source": "https://www.milestonesys.com/system-requirements/xprotect-professionalplus-2025-r2/"
+    },
+    {
+      "id": "2026 R2",
+      "edition": "Professional+",
+      "windowsServerYears": [
+        2019,
+        2022,
+        2025
+      ],
+      "sqlServerYears": [
+        2017,
+        2019,
+        2022,
+        2025
+      ],
+      "dotNetMajor": 10,
+      "source": "https://www.milestonesys.com/system-requirements/xprotect-professionalplus-2026-r2/"
+    }
+  ],
+  "routes": [],
+  "notes": [
+    "No explicit source-to-target route has been independently confirmed for exact edition/build and lab-tested.",
+    "Do not infer an upgrade path from release order or system requirements."
+  ]
+}
