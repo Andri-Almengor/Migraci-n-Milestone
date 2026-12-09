@@ -2,13 +2,17 @@
 
 Herramienta interna de DMS para preparar migraciones y actualizaciones de Milestone XProtect en Windows Server.
 
-**Estado: fase 09E — coordinador persistente de migración de ensayo en laboratorio. Producción bloqueada.**
+**Estado: fase 09F — distribución preliminar 0.9.0 y validación técnica. Producción bloqueada; no certificada.**
 
 ## Interfaz gráfica (previsualización)
 
 En Windows Server con Desktop Experience, ejecutar `Start-Desktop.cmd` o `powershell.exe -NoProfile -STA -File .\Start-Desktop.ps1`. Permite elegir carpeta de trabajo, generar inventarios y planes, verificar paquetes, preparar destino y consultar progreso persistente. Los módulos interactivos especializados se abren en consola. No es una herramienta certificada para producción.
 
-Para crear el ZIP portable: `.\build\New-PortablePackage.ps1`. Ver [guía de escritorio y distribución](docs/DESKTOP.md).
+Para crear el ZIP portable: `.\build\New-PortablePackage.ps1`. Para compilar el instalador EXE con Inno Setup 6: `.\build\New-InstallerPackage.ps1`. Ver [guía de escritorio y distribución](docs/DESKTOP.md).
+
+## Distribución y pruebas
+
+El pipeline Windows compila ZIP y EXE, verifica hashes y ejecuta pruebas de carga de WPF y CLI desde el paquete y la instalación, además de desinstalación. El artefacto se publica solo si todas las comprobaciones pasan. La disponibilidad del EXE depende del resultado de Actions; no se afirma que esté compilado hasta confirmarlo. Ver [distribución](docs/DISTRIBUTION.md) y [checklist de validación](docs/VALIDATION-CHECKLIST.md).
 
 ## Inicio rápido
 

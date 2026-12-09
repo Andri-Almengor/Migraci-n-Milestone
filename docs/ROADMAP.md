@@ -54,3 +54,6 @@ Adaptador de primer salto documentado con backup obligatorio, lanzamiento intera
 
 ### Fase 09E — avance
 Coordinador separado para ensayo de gestión en la misma versión, despacha cinco adaptadores reales bajo aprobación, enlaza evidencias y conserva diarios por etapa, permite consultar/reabrir y abandonar con evidencia sin reintentar. Pestaña Laboratorio con consulta de progreso y entrada al asistente. Pendientes: pruebas reales, recuperación/rollback efectivo, reconciliación de reinicios con continuación, integración de upgrade y traslado, operaciones productivas A/B, y certificación. No hay autorización de producción.
+
+### Fase 09F — distribución preliminar
+Código de distribución ZIP y EXE (Inno Setup 6), manifiesto de integridad, CI Windows para carga de entradas, instalación/desinstalación y conservación de workspace, checklist de validación. Ajustes de rutas y validaciones. Pendientes: resultado completo de CI, instalación visual y ensayos SQL/XProtect reales. Sin firma digital ni certificación de producción. Las fases iniciales tienen implementación, pero quedan adaptadores y operaciones reales A/B, actualización documentada, traslado de histórico y rollback por completar.

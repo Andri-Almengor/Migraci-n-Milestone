@@ -61,3 +61,6 @@ UpgradeRehearsal exige una arista oficial explícita, evidencia de restauración
 
 ## Coordinación fase 09E
 LabCoordinator y LabCoordinatorConsole mantienen un flujo aislado separado de WorkflowState. La configuración fija hashes de entradas; los resultados de módulos se vinculan al siguiente paso mediante rutas locales dentro de la carpeta del ensayo y hashes. Bloqueo exclusivo por carpeta, intención antes de efectos, revisión humana de cada resultado y abandono explícito ante incertidumbre. No se guarda licencia ni valores XML en el diario. La UI consulta estado en runspace y abre consola con modo fijo. No hay bloqueo global entre carpetas ni coordinación con operaciones CLI independientes; el operador debe usar una sola VM/flujo a la vez.
+
+## Distribución fase 09F
+El ZIP se genera desde allowlist explícita con payload-manifest.json y SHA-256 externo. El EXE se construye desde ZIP local del mismo build, tras verificar su contenido; Inno Setup solo copia archivos y accesos directos. No inicia servicios ni modifica XProtect, SQL o políticas de Windows. Datos de usuario fuera de Program Files. La prueba de distribución se ejecuta en runner Windows desechable y verifica instalación, imports, XAML, desinstalación y un archivo externo. No sustituye validación interactiva ni pruebas funcionales de Milestone.

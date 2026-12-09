@@ -67,3 +67,6 @@ obj/
 **/stage-*-intent.json
 **/stage-*-result.json
 **/stage-*-review.json
+
+**/payload-manifest.json
+*.sha256

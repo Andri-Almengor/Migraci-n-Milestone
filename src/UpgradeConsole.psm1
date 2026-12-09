@@ -22,7 +22,7 @@ function Start-UpgradeAssessmentConsole {
     $source = Read-Host 'Version original (ej. 2024 R2)'
     $target = Read-Host 'Version objetivo (ej. 2026 R2)'
     $route = Find-DocumentedUpgradeRoute -Catalog $catalog -Edition $edition -Source $source -Target $target
-    $required = if ($route.releases.Count) { @($route.releases) } else { @(@($source,$target) | Select-Object -Unique) }
+    $required = @(if ($route.releases.Count) { $route.releases } else { @($source,$target) | Select-Object -Unique })
     $installers = @(foreach ($release in $required) {
         $path = Read-Host "Ruta instalador $release (Enter para omitir)"
         if ($path) { [pscustomobject]@{ release = $release; evidence = (Get-InstallerEvidence -Path $path) } }

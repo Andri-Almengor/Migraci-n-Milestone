@@ -2,7 +2,7 @@
 # No production installation, restoration or role-change execution is available.
 [CmdletBinding()]
 param(
-    [ValidateSet('Inventory','Plan','Backup','VerifyPackage','PrepareDestination','LabRestore','Workflow','UpgradeAssessment','RoleSwapAssessment','IntegratedPreparation','InstallerDiscovery','ReviewInstallerArguments','LabInstallation','ObserveLabInstallation','ManagementRestoreLab','ManagementValidation','LabUpgrade','ObserveLabUpgrade','RecorderBatch','LabCoordinator')][string]$Mode,
+    [ValidateSet('Inventory','Plan','Backup','VerifyPackage','PrepareDestination','LabRestore','Workflow','UpgradeAssessment','RoleSwapAssessment','IntegratedPreparation','InstallerDiscovery','ReviewInstallerArguments','LabInstallation','ObserveLabInstallation','ManagementRestoreLab','ManagementValidation','LabUpgrade','ObserveLabUpgrade','RecorderBatch','LabCoordinator','SelfTest')][string]$Mode,
     [ValidateSet('Origin','Destination')][string]$Role,
     [ValidateSet('Migrate','MigrateAndUpgrade','Swap','SwapAndUpgrade')][string]$Operation,
     [string]$OriginProfile,
@@ -32,7 +32,7 @@ param(
     [switch]$Advanced,
     [string]$SqlServer,
     [uri]$Gateway,
-    [string]$Workspace = (Join-Path $PSScriptRoot 'workspace/migration-runs')
+    [string]$Workspace = (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'DMS/XProtectMigrationManager/workspace/migration-runs')
 )
 
 Set-StrictMode -Version Latest
@@ -49,6 +49,7 @@ Import-Module (Join-Path $PSScriptRoot 'src/BackupPackage.psm1') -ErrorAction St
 Import-Module (Join-Path $PSScriptRoot 'src/DestinationPreparation.psm1') -ErrorAction Stop
 Import-Module (Join-Path $PSScriptRoot 'src/SqlRestoreLab.psm1') -ErrorAction Stop
 
+Import-Module (Join-Path $PSScriptRoot 'src/WorkflowState.psm1') -ErrorAction Stop
 Import-Module (Join-Path $PSScriptRoot 'src/WorkflowConsole.psm1') -ErrorAction Stop
 
 Import-Module (Join-Path $PSScriptRoot 'src/UpgradeConsole.psm1') -ErrorAction Stop
@@ -69,8 +70,17 @@ Import-Module (Join-Path $PSScriptRoot 'src/RecorderTransition.psm1') -ErrorActi
 Import-Module (Join-Path $PSScriptRoot 'src/LabCoordinatorConsole.psm1') -ErrorAction Stop
 
 try {
+    if ($Mode -eq 'SelfTest') {
+        foreach ($command in @('Get-MigrationInventory','New-MigrationPlan','Test-MigrationBackupPackage',
+            'New-MigrationWorkflow','Start-LabCoordinatorConsole','Invoke-LabFreshInstallation',
+            'Invoke-ManagementRestoreLab','New-RecorderBatchAssessment','Invoke-LabUpgradeHop')) {
+            $null = Get-Command -Name $command -ErrorAction Stop
+        }
+        Write-Output 'CLI imports verified. No migration operations executed.'
+        return
+    }
     if (-not $Mode) {
-        Write-Host 'DMS XProtect Migration Manager | Fase 09E'
+        Write-Host 'DMS XProtect Migration Manager | Fase 09F'
         Write-Host '1. Inventario servidor A (origen)'
         Write-Host '2. Inventario servidor B (destino)'
         Write-Host '3. Crear plan (sin ejecutar cambios)'

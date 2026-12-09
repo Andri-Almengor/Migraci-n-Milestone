@@ -93,7 +93,7 @@ function New-UpgradeAssessment {
     $end = Get-ReleaseOrdinal $Target
     $blockers = @('Production installation adapters not certified.', 'Exact edition, build, patches and installer identities need independent verification.', 'Same-version migration and a fresh verified recovery point required before upgrade.')
     if ($route.status -notin @('same-release','documented-review-required')) { $blockers += 'No explicit documented upgrade route in catalog.' }
-    $required = if ($route.releases.Count) { @($route.releases) } else { @(@($Source,$Target) | Select-Object -Unique) }
+    $required = @(if ($route.releases.Count) { $route.releases } else { @($Source,$Target) | Select-Object -Unique })
     $installerChecks = @(foreach ($release in $required) {
         $matches = @($Installers | Where-Object release -eq $release)
         $status = if ($matches.Count -ne 1) { 'missing-or-duplicate' }

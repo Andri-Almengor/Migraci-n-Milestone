@@ -137,7 +137,8 @@ function New-LabCoordinator {
         $env:COMPUTERNAME -in @($origin.data.computerName,$destination.data.computerName) -or
         'ManagementServer' -notin $origin.data.detectedRoles) { throw 'Separate lab host and valid original profiles required.' }
     $entry = @($manifest.data.artifacts | Where-Object name -eq 'origin-profile.json')
-    if ($entry.Count -ne 1 -or $entry[0].sha256 -ne $origin.sha256) { throw 'Original profile differs from manifest.' }
+    if ($entry.Count -ne 1 -or $entry[0].sha256 -ne $origin.sha256 -or
+        (Get-FileHash -LiteralPath $manifest.path -Algorithm SHA256).Hash -ne $manifest.sha256) { throw 'Original profile or manifest changed.' }
     if (@($manifest.data.sqlBackups | Where-Object database -CEQ 'Surveillance').Count -ne 1) { throw 'Original Surveillance backup required.' }
     $exe = Assert-PackageLocalPath -Path $Installer
     $evidence = Get-InstallerEvidence -Path $exe

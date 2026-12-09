@@ -20,7 +20,7 @@ $paths = @('Start-Desktop.cmd','Start-Desktop.ps1','Start-Migration.ps1','README
     'src/Workspace.psm1','src/XProtectInventory.psm1','src/ui/Desktop.psm1','src/ui/DesktopTasks.ps1',
     'src/ui/MainWindow.xaml','config/compatibility/catalog.json',
     'docs/ADVANCED-INVENTORY.md','docs/ARCHITECTURE.md','docs/BACKUP.md','docs/DESTINATION.md',
-    'docs/ROADMAP.md','docs/ROLE-SWAP.md','docs/UPGRADE.md','docs/USAGE.md','docs/WORKFLOW.md','docs/DESKTOP.md','docs/INTEGRATION.md','docs/INSTALLATION.md','docs/MANAGEMENT-RESTORE.md','docs/UPGRADE-REHEARSAL.md','docs/LAB-COORDINATOR.md')
+    'docs/ROADMAP.md','docs/ROLE-SWAP.md','docs/UPGRADE.md','docs/USAGE.md','docs/WORKFLOW.md','docs/DESKTOP.md','docs/INTEGRATION.md','docs/INSTALLATION.md','docs/MANAGEMENT-RESTORE.md','docs/UPGRADE-REHEARSAL.md','docs/LAB-COORDINATOR.md','docs/VALIDATION-CHECKLIST.md','docs/DISTRIBUTION.md')
 $stage = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
 try {
     $null = New-Item -ItemType Directory -Path $stage
@@ -32,6 +32,13 @@ try {
         $null = New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force
         [IO.File]::Copy($file.FullName,$destination,$false)
     }
+    $files = @(foreach ($relative in $paths) {
+        $file = Get-Item -LiteralPath (Join-Path $stage $relative)
+        [pscustomobject]@{ path=$relative; bytes=$file.Length; sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash }
+    })
+    $manifest = [pscustomobject]@{ schemaVersion=1; channel='preview'; version='0.9.0'; productionApproved=$false; files=$files }
+    [IO.File]::WriteAllText((Join-Path $stage 'payload-manifest.json'),(ConvertTo-Json -InputObject $manifest -Depth 6),(New-Object Text.UTF8Encoding($false)))
+    & (Join-Path $PSScriptRoot 'Test-PortablePayload.ps1') -Folder $stage
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -ErrorAction Stop
     $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
     [IO.File]::WriteAllText($hashPath, "$hash  $([IO.Path]::GetFileName($zip))")

@@ -30,3 +30,6 @@ Opciones 17–18: restauración de configuración SQL y comparación posterior e
 Opciones 19–21: ensayo de actualización (bloqueado mientras no haya ruta documentada), observación y evaluación de lote. Ver [UPGRADE-REHEARSAL.md](UPGRADE-REHEARSAL.md).
 
 Opción 22: crear/reabrir asistente de ensayo de migración en la misma versión, exclusivamente en VM desechable. Ver [LAB-COORDINATOR.md](LAB-COORDINATOR.md). En escritorio, pestaña Laboratorio para abrir el asistente o consultar progreso.
+
+## Distribución 0.9.0 preliminar
+Consultar [DISTRIBUTION.md](DISTRIBUTION.md) para ZIP/EXE, requisitos y compilación, y [VALIDATION-CHECKLIST.md](VALIDATION-CHECKLIST.md) antes de ensayar. Las comprobaciones de CI no certifican operaciones de migración.

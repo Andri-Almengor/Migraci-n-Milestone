@@ -1,12 +1,14 @@
-name: Windows foundation checks
+name: Windows preview checks and distribution
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   test:
-    runs-on: windows-latest
+    runs-on: windows-2025
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Parse PowerShell files
@@ -35,10 +37,16 @@ jobs:
       - name: Build portable preview
         shell: powershell
         run: .\build\New-PortablePackage.ps1
-      - name: Upload portable preview
+      - name: Build EXE installer
+        shell: powershell
+        run: .\build\New-InstallerPackage.ps1
+      - name: Test portable and installed distribution
+        shell: powershell
+        run: .\tests\Test-Distribution.ps1 -OutputDirectory (Join-Path $PWD 'artifacts')
+      - name: Upload verified preview distribution
         uses: actions/upload-artifact@v4
         with:
-          name: DMS-XProtect-Migration-Manager-preview
+          name: DMS-XProtect-Migration-Manager-0.9.0-preview
           path: artifacts/
           if-no-files-found: error
           retention-days: 14

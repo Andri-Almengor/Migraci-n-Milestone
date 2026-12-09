@@ -9,8 +9,11 @@ Import-Module (Join-Path $PSScriptRoot 'SqlBackup.psm1')
 
 function Assert-PackageLocalPath {
     param([string]$Path)
+    if ([string]::IsNullOrWhiteSpace($Path)) { throw 'Local path required.' }
     $full = [IO.Path]::GetFullPath($Path)
-    if ($full -notmatch '^[A-Za-z]:\\') { throw 'Use a local Windows drive, not UNC or device paths.' }
+    if ($full -notmatch '^[A-Za-z]:\\' -or $full.Substring(2).Contains(':')) {
+        throw 'Use a local Windows drive, not UNC, device paths or alternate data streams.'
+    }
     $drive = New-Object IO.DriveInfo([IO.Path]::GetPathRoot($full))
     if ($drive.DriveType -ne [IO.DriveType]::Fixed) { throw 'Use a fixed local drive for backup staging.' }
     $current = $full

@@ -28,3 +28,5 @@
 - Para actualizar no usar argumentos de instalacion nueva. No lanzar salto sin arista oficial, respaldo y evidencia de laboratorio. Al modificar scripts, usar sustituciones literales y comprobar sintaxis; no interpolar referencias de reemplazo.
 
 - Mantener el coordinador real de laboratorio separado de la simulacion. Registrar intencion antes de invocar adaptadores y verificar evidencia antes de permitir el siguiente paso. No reintentar una operacion incierta ni eliminar marcadores. No convertir revision humana en autorizacion productiva.
+
+- El instalador de la herramienta no instala Milestone ni cambia servicios o politicas. Compilar solo desde payload allowlisted, con manifiesto, y conservar workspaces fuera del directorio instalado. CI verde no certifica produccion. Mantener checklist y pruebas de distribucion.

@@ -1,0 +1,58 @@
+# Checklist de validación — versión preliminar 0.9.0
+
+**No es una versión apta para producción.** Realizar las pruebas únicamente en máquinas de laboratorio desechables, con autorización, licencias de ensayo y datos ficticios o copias aprobadas. No conectar cámaras o grabadores de producción. La herramienta no reemplaza los procedimientos oficiales de la edición/build de Milestone.
+
+## Registro de ensayo
+- Fecha / responsable / ticket:
+- Commit y SHA-256 de la distribución:
+- Edición, release y build exacto origen y objetivo:
+- Windows, SQL y .NET:
+- Nombres de A, B y laboratorio:
+- Identificador del snapshot y carpeta de evidencias:
+- Resultado por prueba: aprobado / fallo / no ejecutado. Adjuntar evidencia, no secretos.
+
+## 1. Distribución y entorno
+- [ ] Verificar origen de ZIP/EXE y SHA-256 por canal confiable. La versión preliminar no está firmada.
+- [ ] Instalar la herramienta en VM limpia con Windows Server Desktop Experience, PowerShell 5.1 x64 y permisos autorizados.
+- [ ] Abrir accesos directos, comprobar navegación, formularios, textos, cierre y mensajes de error.
+- [ ] Confirmar que instalación/desinstalación no modifica Milestone, SQL, servicios ni datos del workspace.
+- [ ] Seleccionar carpeta local fuera de Program Files, con ACL restrictivas y espacio suficiente.
+- [ ] Confirmar aislamiento de red, snapshot, licencias de ensayo y control de acceso a copias.
+- [ ] Verificar certificados TLS confiables para SQL y API; nunca desactivar la validación.
+
+## 2. Inventario, plan y respaldo
+- [ ] Generar inventarios A/B, comprobar roles, servicios y versión contra las herramientas oficiales.
+- [ ] Comparar API avanzada con Management Client: recuentos, GUID, dispositivos deshabilitados y almacenamiento.
+- [ ] Confirmar SQL exacto, todas las bases necesarias, permisos y espacio; no asumir nombres salvo alcance del adaptador.
+- [ ] Obtener CNF manual y respaldo SQL COPY_ONLY con checksums.
+- [ ] Verificar paquete, hash de manifiesto recibido por canal independiente y rechazo de archivo alterado.
+- [ ] Restaurar copia en tercer SQL vacío y comprobar CHECKDB y cobertura de bases.
+
+## 3. Ensayo de migración misma versión (opción 22)
+- [ ] Crear coordinador con paquete e instalador original verificados.
+- [ ] Ejecutar preparación y revisar expediente.
+- [ ] Obtener Arguments.xml del instalador original; revisar parámetros, componentes, SQL, cuentas y endpoints de laboratorio.
+- [ ] Proporcionar licencia autorizada; comprobar instalación real, servicios, versión exacta y configuración de SQL.
+- [ ] Detener servicios de laboratorio, verificar backup preventivo, restaurar Surveillance y comprobar CHECKDB.
+- [ ] Recuperar contraseña de configuración mediante herramienta oficial y reactivar servicios manualmente.
+- [ ] Obtener inventario posterior y comparar sitio, grabadores, hardware y cámaras por GUID.
+- [ ] Verificar usuarios, permisos, reglas, alarmas, eventos, certificados, plugins y clientes.
+- [ ] Probar video en vivo y reproducción con dispositivos de laboratorio.
+
+## 4. Interrupciones y recuperación
+- [ ] Salir antes y después de cada revisión; reabrir y confirmar persistencia.
+- [ ] En VM desechable, ensayar interrupción controlada de un paso; verificar estado recovery-required sin reintento.
+- [ ] Probar rechazo de evidencia modificada y segunda instancia del mismo flujo.
+- [ ] Revisar estado de procesos/SQL, registrar reconciliación, abandonar y recuperar snapshot manualmente.
+- [ ] Probar restauración desde copia previa siguiendo procedimiento oficial y documentar tiempo de recuperación.
+
+## 5. Actualización y grabadores (bloqueados para producción)
+- [ ] Confirmar cada salto por edición, versión/build y fuente oficial; catálogo actual sin aristas.
+- [ ] Ensayar actualización sobre copia, con respaldo y validación funcional antes/después de cada salto.
+- [ ] Comprobar nueva identidad de grabador, certificados, Device Packs, almacenamiento y registro.
+- [ ] Mover hardware de laboratorio mediante Move Hardware por lote piloto.
+- [ ] Comparar GUID y reproducción previa/posterior; comprobar Evidence Lock y demás dispositivos.
+- [ ] Documentar estrategia de histórico; no retirar grabador fuente sin prueba independiente.
+
+## 6. Puerta de producción
+No marcar como listo por CI verde ni por completar el coordinador. Requiere pruebas reales firmadas por responsable técnico, procedimientos soportados por fabricante, adaptadores de corte A/B y rollback verificados, cobertura de histórico, ruta de upgrade confirmada, ventana de mantenimiento aprobada y autorización del cliente. La aplicación de esta versión no habilita esos cambios.

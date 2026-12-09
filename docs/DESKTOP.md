@@ -20,3 +20,6 @@ Desde el repositorio ejecutar .\build\New-PortablePackage.ps1 -OutputDirectory D
 
 ## Pestaña Laboratorio (09E)
 Abrir el asistente coordinado desde la consola; consultar la carpeta del ensayo con el botón de estado. El indicador cuenta etapas revisadas, no éxito funcional. Solo un flujo por VM; no ejecutar otras operaciones simultáneamente. No reintentar una etapa interrumpida. Ver [LAB-COORDINATOR.md](LAB-COORDINATOR.md).
+
+## Instalador EXE preliminar (09F)
+Inno Setup instala la herramienta en Program Files y crea accesos directos, sin arrancar Milestone ni ejecutar migración. El ZIP y el EXE se generan por CI tras pruebas. No guardar información de clientes dentro del directorio de instalación. El CLI usa LocalAppData por defecto para informes no destructivos; los ensayos y respaldos solicitan carpeta protegida existente. Ver [DISTRIBUTION.md](DISTRIBUTION.md).

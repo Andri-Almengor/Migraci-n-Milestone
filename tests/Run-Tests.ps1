@@ -452,3 +452,11 @@ try {
 }
 finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force } }
 Write-Host 'All lab coordinator journal assertions passed.'
+
+# Phase 09F: single-release array shape and invalid local path guards.
+$same = New-UpgradeAssessment -Catalog $catalog -Edition 'Professional+' -Source '2024 R2' -Target '2024 R2' -Installers @() -WindowsServerYear 2022 -SqlServerYear 2022 -DotNetMajors @(8)
+Assert-True (@($same.requiredInstallerReleases).Count -eq 1 -and @($same.installerChecks).Count -eq 1 -and -not $same.executionAllowed) 'Same-release assessment must remain a one-item blocked assessment.'
+Import-Module (Join-Path $root 'src/BackupPackage.psm1')
+Assert-Throws { Assert-PackageLocalPath -Path 'C:\Lab\file.json:stream' } 'Alternate data stream rejected.'
+Assert-Throws { Assert-PackageLocalPath -Path '\\server\share\file.json' } 'UNC path rejected.'
+Write-Host 'All distribution-adjacent assertions passed.'
