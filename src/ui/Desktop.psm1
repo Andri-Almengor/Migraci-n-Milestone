@@ -27,12 +27,13 @@ function Start-MigrationDesktop {
         'WorkflowSteps','WorkflowAction','WorkflowEvidence','BrowseWorkflowEvidence','WorkflowConfirmation','ApplyWorkflowAction',
         'LabCoordinatorConsole','LabCoordinatorFolder','BrowseLabCoordinator','LoadLabCoordinator','LabCoordinatorProgress','LabCoordinatorStatus',
         'LabManifestHash','LabInstallerHash','LabCreateConfirmation','CreateLabCoordinator','LabSteps','LabNextInfo','LabAfter','BrowseLabAfter','LabEvidence','BrowseLabEvidence','LabActionConfirmation','RunLabSafeStep','ReviewLabStep','AbandonLab','LabDiscover','LabInstall','LabRestorePreflight','LabTemplateInfo','LabArguments','LabArgumentsHash','BrowseLabArguments','LabLicense','BrowseLabLicense','LabSql','LabSqlName','LabPreflight','LabPreflightHash','LabBinding','LabBindingHash','BrowseLabPreflight','BrowseLabBinding','LabRestore',
+        'FunctionalContext','FunctionalEvidenceFolder','BrowseFunctionalEvidence','FunctionalDraftFile','BrowseFunctionalDraft','LoadFunctional','FunctionalOperator','FunctionalCounts','FunctionalChecks','FunctionalInstruction','FunctionalResult','FunctionalFile','BrowseFunctionalFile','FunctionalHash','ApplyFunctional','FunctionalConfirmation','SaveFunctional',
         'OpenReport','Output','Busy','Status')) {
         $controls[$name] = $window.FindName($name)
         if ($null -eq $controls[$name]) { throw "Missing desktop control: $name" }
     }
     $state = @{ worker = $null; pending = $null; task = $null; lastFolder = $null; console = $null; token = $null
-        workflowSummary = $null; workflowFolder = $null; recorderSelection = $null; labSummary = $null; labFolder = $null; backupSelection = $null; backupInputs = $null }
+        workflowSummary = $null; workflowFolder = $null; recorderSelection = $null; labSummary = $null; labFolder = $null; backupSelection = $null; backupInputs = $null; functionalDraft = $null; functionalFolder = $null; functionalAttachment = $null }
     $timer = New-Object Windows.Threading.DispatcherTimer
     $timer.Interval = [TimeSpan]::FromMilliseconds(250)
     $taskPath = Join-Path $Root 'src/ui/DesktopTasks.ps1'
@@ -63,7 +64,7 @@ function Start-MigrationDesktop {
     $startTask = {
         param([string]$Task,[hashtable]$Data)
         if ($state.worker -or $state.console) { if ($Data.ContainsKey('token') -and $Data.token) { $Data.token.Dispose() }; return }
-        if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','AssessSwap','CreateLabCoordinator','CreateBackup') -and [string]::IsNullOrWhiteSpace($Data.workspace)) {
+        if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','AssessSwap','CreateLabCoordinator','CreateBackup','SaveFunctional') -and [string]::IsNullOrWhiteSpace($Data.workspace)) {
             if ($Data.ContainsKey('token') -and $Data.token) { $Data.token.Dispose() }
             & $showError 'Seleccione una ruta local absoluta para la carpeta de trabajo.'
             return
@@ -173,6 +174,31 @@ function Start-MigrationDesktop {
         $controls.BackupConfirmation.Clear()
         & $refreshBackup
     }.GetNewClosure()
+    $refreshFunctional = {
+        if ($state.functionalDraft) {
+            $checks = $state.functionalDraft.checks
+            $passed = @($checks | Where-Object result -eq 'passed').Count
+            $failed = @($checks | Where-Object result -eq 'failed').Count
+            $pending = @($checks | Where-Object result -eq 'not-tested').Count
+            $controls.FunctionalCounts.Text = "Total: $($checks.Count) | Aprobadas: $passed | Fallidas: $failed | Pendientes: $pending"
+        }
+    }.GetNewClosure()
+    $clearFunctional = {
+        $state.functionalDraft = $null; $state.functionalFolder = $null; $state.functionalAttachment = $null
+        $controls.FunctionalChecks.ItemsSource = $null
+        $controls.FunctionalContext.Text = 'Sin expediente cargado.'
+        $controls.FunctionalCounts.Text = 'Sin comprobaciones.'
+        $controls.FunctionalOperator.Clear()
+        $controls.FunctionalOperator.IsEnabled = $false
+        $controls.FunctionalConfirmation.Clear()
+        $controls.SaveFunctional.IsEnabled = $false
+        $controls.ApplyFunctional.IsEnabled = $false
+        $controls.BrowseFunctionalFile.IsEnabled = $false
+        $controls.FunctionalResult.IsEnabled = $false
+        $controls.FunctionalInstruction.Text = 'Seleccione una comprobacion.'
+        $controls.FunctionalFile.Clear()
+        $controls.FunctionalHash.Text = ''
+    }.GetNewClosure()
     $timer.Add_Tick({
         if ($state.console) {
             if (-not $state.console.HasExited) { return }
@@ -209,6 +235,28 @@ function Start-MigrationDesktop {
                 else {
                 $state.lastFolder = $item.folder
                 $controls.OpenReport.IsEnabled = [bool]$item.folder
+                if ($item.PSObject.Properties['functionalDraft']) {
+                    $state.functionalDraft = $item.functionalDraft
+                    $state.functionalFolder = $item.functionalFolder
+                    $controls.FunctionalContext.Text = $item.functionalFolder
+                    $controls.FunctionalOperator.Text = $item.functionalDraft.operator
+                    $controls.FunctionalOperator.IsEnabled = $true
+                    $controls.FunctionalChecks.ItemsSource = @($item.functionalDraft.checks)
+                    $controls.SaveFunctional.IsEnabled = $true
+                    $controls.FunctionalConfirmation.Clear()
+                    & $refreshFunctional
+                }
+                if ($item.PSObject.Properties['attachment']) {
+                    if ($controls.FunctionalChecks.SelectedItem -and $controls.FunctionalChecks.SelectedItem.id -ceq $item.checkId) {
+                        $state.functionalAttachment = $item.attachment
+                        $controls.FunctionalFile.Text = $item.attachment.evidenceFile
+                        $controls.FunctionalHash.Text = $item.attachment.evidenceSha256
+                    }
+                }
+                if ($item.PSObject.Properties['functionalSaved']) {
+                    $controls.FunctionalConfirmation.Clear()
+                    $controls.FunctionalContext.Text = "$($state.functionalFolder) | Guardado: $($item.functionalSaved)"
+                }
                 if ($item.PSObject.Properties['backupSelection']) {
                     $state.backupSelection = $item.backupSelection
                     $controls.BackupSqlIdentity.Text = "SQL: $($item.backupSelection.serverName) | Host: $($item.backupSelection.physicalHost)"
@@ -472,6 +520,65 @@ function Start-MigrationDesktop {
     $controls.BrowseLabPreflight.Add_Click({ & $pickFile 'LabPreflight' 'JSON (*.json)|*.json' }.GetNewClosure())
     $controls.BrowseLabBinding.Add_Click({ & $pickFile 'LabBinding' 'Archivos de evidencia (*.*)|*.*' }.GetNewClosure())
     $controls.LabRestore.Add_Click({ & $labAction 'LabRestore' }.GetNewClosure())
+    $controls.LabCoordinatorFolder.Add_TextChanged({ & $clearFunctional }.GetNewClosure())
+    $controls.FunctionalEvidenceFolder.Add_TextChanged({ & $clearFunctional }.GetNewClosure())
+    $controls.FunctionalDraftFile.Add_TextChanged({ & $clearFunctional }.GetNewClosure())
+    $controls.BrowseFunctionalEvidence.Add_Click({ & $pickFolder 'FunctionalEvidenceFolder' }.GetNewClosure())
+    $controls.BrowseFunctionalDraft.Add_Click({ & $pickFile 'FunctionalDraftFile' 'JSON (*.json)|*.json' }.GetNewClosure())
+    $controls.LoadFunctional.Add_Click({
+        if ($state.worker -or $state.console) { return }
+        & $clearFunctional
+        & $startTask 'LoadFunctional' @{ folder=$controls.LabCoordinatorFolder.Text; resultsFile=$controls.FunctionalDraftFile.Text; evidenceFolder=$controls.FunctionalEvidenceFolder.Text }
+    }.GetNewClosure())
+    $controls.FunctionalChecks.Add_SelectionChanged({
+        $row = $controls.FunctionalChecks.SelectedItem
+        $state.functionalAttachment = $null
+        $controls.FunctionalFile.Clear()
+        $controls.FunctionalHash.Text = ''
+        $controls.FunctionalResult.IsEnabled = [bool]$row
+        $controls.BrowseFunctionalFile.IsEnabled = [bool]$row
+        $controls.ApplyFunctional.IsEnabled = [bool]$row
+        if ($row) {
+            $controls.FunctionalInstruction.Text = $row.instruction
+            $controls.FunctionalResult.SelectedIndex = switch ($row.result) { 'passed' { 1 }; 'failed' { 2 }; default { 0 } }
+            if ($row.evidenceFile) {
+                $state.functionalAttachment = [pscustomobject]@{ evidenceFile=$row.evidenceFile; evidenceSha256=$row.evidenceSha256 }
+                $controls.FunctionalFile.Text = $row.evidenceFile
+                $controls.FunctionalHash.Text = $row.evidenceSha256
+            }
+        }
+        else { $controls.FunctionalInstruction.Text = 'Seleccione una comprobacion.' }
+    }.GetNewClosure())
+    $controls.BrowseFunctionalFile.Add_Click({
+        if ($state.worker -or $state.console -or -not $controls.FunctionalChecks.SelectedItem) { return }
+        $dialog = New-Object Microsoft.Win32.OpenFileDialog
+        $dialog.CheckFileExists = $true
+        $dialog.Filter = 'Evidencia (*.txt;*.json;*.csv;*.png;*.jpg;*.jpeg;*.pdf;*.mp4)|*.txt;*.json;*.csv;*.png;*.jpg;*.jpeg;*.pdf;*.mp4'
+        if ($dialog.ShowDialog($window) -eq $true) {
+            $state.functionalAttachment = $null
+            $controls.FunctionalFile.Clear()
+            $controls.FunctionalHash.Text = ''
+            & $startTask 'AttachFunctional' @{ evidenceFolder=$controls.FunctionalEvidenceFolder.Text; file=$dialog.FileName; checkId=$controls.FunctionalChecks.SelectedItem.id }
+        }
+    }.GetNewClosure())
+    $controls.ApplyFunctional.Add_Click({
+        $row = $controls.FunctionalChecks.SelectedItem
+        if (-not $state.functionalDraft -or -not $row) { return }
+        $result = [string]$controls.FunctionalResult.SelectedItem.Tag
+        if ($result -ne 'not-tested' -and -not $state.functionalAttachment) { & $showError 'Adjunte evidencia antes de registrar una prueba aprobada o fallida.'; return }
+        $row.result = $result
+        $row.evidenceFile = if ($result -eq 'not-tested') { '' } else { $state.functionalAttachment.evidenceFile }
+        $row.evidenceSha256 = if ($result -eq 'not-tested') { '' } else { $state.functionalAttachment.evidenceSha256 }
+        $controls.FunctionalChecks.Items.Refresh()
+        $controls.FunctionalConfirmation.Clear()
+        & $refreshFunctional
+    }.GetNewClosure())
+    $controls.SaveFunctional.Add_Click({
+        if (-not $state.functionalDraft -or $state.functionalFolder -ine $controls.LabCoordinatorFolder.Text) { & $showError 'Cargue nuevamente el expediente.'; return }
+        if ([string]::IsNullOrWhiteSpace($controls.FunctionalOperator.Text)) { & $showError 'Indique el responsable de pruebas.'; return }
+        $state.functionalDraft.operator = $controls.FunctionalOperator.Text.Trim()
+        & $startTask 'SaveFunctional' @{ workspace=$controls.Workspace.Text; folder=$state.functionalFolder; draft=$state.functionalDraft; evidenceFolder=$controls.FunctionalEvidenceFolder.Text; confirmation=$controls.FunctionalConfirmation.Text }
+    }.GetNewClosure())
     $controls.LabCoordinatorConsole.Add_Click({ & $startConsole 'LabCoordinator' }.GetNewClosure())
     $controls.OpenReport.Add_Click({
         if ($state.lastFolder -and (Test-Path -LiteralPath $state.lastFolder -PathType Container)) {
@@ -563,6 +670,23 @@ function Start-MigrationDesktop {
             $controls.LabEvidence.Text = $plan
             & $clickAndWait $controls.AbandonLab
             if (-not $state.labSummary -or $state.labSummary.status -ne 'abandoned' -or $controls.RunLabSafeStep.IsEnabled -or $controls.AbandonLab.IsEnabled) { throw ("Lab abandon binding failed: " + $controls.Output.Text) }
+            & $clickAndWait $controls.LoadFunctional
+            if ($state.functionalDraft -or $controls.SaveFunctional.IsEnabled -or $controls.Status.Text -notlike 'Error*') { throw 'Abandoned lab functional gate failed.' }
+            $attachmentPath = Join-Path $fixture 'functional.txt'
+            [IO.File]::WriteAllText($attachmentPath,'Synthetic attachment only.')
+            $attachmentResult = & $taskPath -Root $Root -Task 'AttachFunctional' -InputData @{ evidenceFolder=$fixture; file=$attachmentPath; checkId='fixture-check' }
+            if ($attachmentResult.status -ne 'attachment-hashed' -or $attachmentResult.attachment.evidenceSha256 -ne (Get-FileHash -LiteralPath $attachmentPath -Algorithm SHA256).Hash) { throw 'Attachment worker failed.' }
+            $state.functionalDraft = [pscustomobject]@{ operator=''; checks=@([pscustomobject]@{ id='fixture-check'; instruction='Synthetic only'; result='not-tested'; evidenceFile=''; evidenceSha256='' }) }
+            $controls.FunctionalChecks.ItemsSource = @($state.functionalDraft.checks)
+            $controls.FunctionalChecks.SelectedIndex = 0
+            $controls.FunctionalResult.SelectedIndex = 1
+            & $clickAndWait $controls.ApplyFunctional
+            if ($state.functionalDraft.checks[0].result -ne 'not-tested') { throw 'Evidence-less editor pass accepted.' }
+            $state.functionalAttachment = $attachmentResult.attachment
+            & $clickAndWait $controls.ApplyFunctional
+            if ($state.functionalDraft.checks[0].result -ne 'passed' -or $controls.FunctionalCounts.Text -notmatch 'Aprobadas: 1') { throw 'Functional editor binding failed.' }
+            $controls.FunctionalEvidenceFolder.Text = $fixture
+            if ($state.functionalDraft -or $controls.SaveFunctional.IsEnabled) { throw 'Changing evidence folder did not invalidate draft.' }
             Write-Output 'WPF synthetic interaction checks passed.'
         }
         finally {
