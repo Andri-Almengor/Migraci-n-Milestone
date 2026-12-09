@@ -10,3 +10,5 @@
 - No editar directamente tablas internas de XProtect; usar mecanismos oficiales.
 - No activar dos servidores con identidades duplicadas; proteger grabaciones e historicos antes de cualquier cambio de rol.
 - Actualizar ROADMAP y pruebas junto al cambio; CI verde no equivale a certificacion en produccion.
+
+- No modificar IDs, orden o significado de pasos existentes sin versionar el esquema y definir migracion de estado. Un flujo de simulacion nunca se convierte en produccion. Ante interrupcion de un adaptador real, reconciliar estado antes de reejecutar.

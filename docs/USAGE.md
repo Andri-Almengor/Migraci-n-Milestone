@@ -1,4 +1,4 @@
-# Guía inicial (fase 04)
+# Guía inicial (fase 05)
 
 1. Descargar el código de la rama de desarrollo y copiarlo al equipo A.
 2. Abrir Windows PowerShell 5.1 de 64 bits como administrador y ejecutar Start-Migration.ps1.
@@ -11,3 +11,5 @@
 El inventario local no incluye cámaras, retención real, base SQL remota ni secretos. Un resultado parcial conserva los errores por sonda. IIS no instalado puede aparecer como sonda no disponible. No compartir perfiles sin revisión. Usar opción 4 para agregar metadatos SQL y topología XProtect; consultar [diagnóstico avanzado](ADVANCED-INVENTORY.md). Para respaldar usar opción 5 y seguir [guía de respaldos](BACKUP.md); para verificar el paquete usar opción 6. No utilizar para una migración real sin pruebas de restauración y aprobación técnica.
 
 Opciones 7 y 8: preparación de B y ensayo SQL en un tercer host, respectivamente. Ver [guía de destino](DESTINATION.md). No ejecutar ensayo en A o B.
+
+Opción 9: crear o reabrir un flujo persistente de preparación o simulación desde migration-plan.json. Consultar [coordinación](WORKFLOW.md). Las operaciones externas siguen siendo independientes; las etapas productivas permanecen bloqueadas.

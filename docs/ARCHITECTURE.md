@@ -34,3 +34,6 @@ SqlBackup implementa backup full COPY_ONLY, encabezado y VERIFYONLY con parámet
 
 ## Adaptadores fase 04
 DestinationPreparation compara evidencia observada sin convertirla en configuración ejecutable. SqlRestoreLab valida paquete contra hash de manifiesto recibido por canal confiable, requiere tercero local SQL vacío y sin servicios XProtect, genera nombres y MOVE únicos y conserva reportes de ensayo. No permite REPLACE ni eliminación. El aislamiento real es requisito del operador; la restauración de ensayo no certifica migración XProtect.
+
+## Adaptadores fase 05
+WorkflowDefinition define IDs y dependencias; WorkflowState persiste revisiones encadenadas y controla concurrencia mediante handle exclusivo y revisión esperada. WorkflowConsole solicita atestaciones manuales y muestra el siguiente paso. No despacha acciones externas: Preparación bloquea producción y Simulación no puede crear aprobaciones reales. Los checkpoints son etiquetas; no son snapshots. Mantener esquema y definición compatibles con revisiones existentes; una modificación incompatible necesita migración de esquema explícita.

@@ -24,3 +24,6 @@ Implementados respaldo SQL full COPY_ONLY con checksum, encabezado, VERIFYONLY, 
 
 ## Avance fase 04
 Implementadas comparación de productos y configuración observada, preparación bloqueada de destino, y restauración SQL de ensayo en laboratorio dedicado. Pendientes: ejecutar pruebas Windows/SQL, validar instalación original 2024 R2 con build/edición reales, adaptadores de instalación por versión, restauración nativa XProtect, prueba funcional y corte. No habilitar producción.
+
+## Avance fase 05
+Implementado coordinador persistente de preparación y simulación, dependencias, historial por revisión, bloqueo de archivo, atestaciones manuales y recuperación explícita. Pendientes: pruebas Windows/CI, despacho de adaptadores certificados, reconciliación de acciones reales, rollback específico, coordinación entre hosts y autorización de producción. Las etapas de producción siguen bloqueadas.

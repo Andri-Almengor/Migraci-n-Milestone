@@ -146,3 +146,62 @@ $files[1].Type = 'L'
 $files[1].LogicalName = 'data'
 Assert-Throws { New-LabFileMapping -Files $files -Folder $temp } 'Duplicate logical names must fail.'
 Write-Host 'All destination and laboratory restore planning assertions passed.'
+
+# Phase 05: persistence, dependency gates, stale writers and interrupted simulation.
+Import-Module (Join-Path $root 'src/WorkflowDefinition.psm1')
+Import-Module (Join-Path $root 'src/WorkflowState.psm1')
+$temp = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
+try {
+    $null = New-Item -ItemType Directory -Path $temp
+    $planPath = Join-Path $temp 'migration-plan.json'
+    Write-MigrationJson -Path $planPath -Data $plan
+    $created = New-MigrationWorkflow -Root $temp -PlanPath $planPath -Mode Simulation
+    $folder = $created.folder
+    $state = Get-MigrationWorkflow -Folder $folder
+    Assert-True ($state.revision -eq 0 -and $state.mode -eq 'Simulation') 'Initial workflow state incorrect.'
+    Assert-Throws { Update-MigrationWorkflow -Folder $folder -ExpectedRevision 0 -StepId 'backup' -Action Begin } 'Dependency bypass must fail.'
+    $state = Update-MigrationWorkflow -Folder $folder -ExpectedRevision 0 -StepId inventory -Action Begin
+    Assert-True ($state.steps[0].status -eq 'running' -and $state.revision -eq 1) 'Simulation begin failed.'
+    Assert-Throws { Update-MigrationWorkflow -Folder $folder -ExpectedRevision 0 -StepId inventory -Action Approve } 'Stale revision must fail.'
+    $reopened = Get-MigrationWorkflow -Folder $folder
+    $summary = Get-MigrationWorkflowSummary -State $reopened
+    Assert-True ($summary.status -eq 'reconciliation-required-on-resume') 'Interrupted simulation must remain visible.'
+    $state = Update-MigrationWorkflow -Folder $folder -ExpectedRevision 1 -StepId inventory -Action RecoverInterrupted
+    Assert-True ($state.steps[0].status -eq 'recovery-required') 'Recovery state missing.'
+    Assert-Throws { Update-MigrationWorkflow -Folder $folder -ExpectedRevision 2 -StepId inventory -Action Begin } 'Blind retry must fail.'
+    $state = Update-MigrationWorkflow -Folder $folder -ExpectedRevision 2 -StepId inventory -Action Reconcile
+    Assert-True ($state.steps[0].status -eq 'pending') 'Reconciliation must reset to pending.'
+    foreach ($step in @(Get-MigrationWorkflowDefinition -Operation $plan.operation)) {
+        $state = Update-MigrationWorkflow -Folder $folder -ExpectedRevision $state.revision -StepId $step.id -Action Begin
+        $state = Update-MigrationWorkflow -Folder $folder -ExpectedRevision $state.revision -StepId $step.id -Action Approve
+    }
+    $summary = Get-MigrationWorkflowSummary -State (Get-MigrationWorkflow -Folder $folder)
+    Assert-True ($summary.status -eq 'simulation-complete' -and -not $summary.productionApproved) 'Simulation cannot approve production.'
+    Assert-True ($state.steps[0].attempts -eq 2) 'Attempt count must persist.'
+
+    $prepRun = New-MigrationWorkflow -Root $temp -PlanPath $planPath -Mode Preparation
+    $prepFolder = $prepRun.folder
+    $state = $prepRun.state
+    $hash = ('A' * 64)
+    foreach ($step in @(Get-MigrationWorkflowDefinition -Operation $plan.operation | Where-Object kind -eq 'review')) {
+        $state = Update-MigrationWorkflow -Folder $prepFolder -ExpectedRevision $state.revision -StepId $step.id -Action Begin
+        Assert-True (@($state.steps | Where-Object { $_.id -eq $step.id -and $_.status -eq 'awaiting-manual' }).Count -eq 1) 'Manual checkpoint missing.'
+        Assert-Throws { Update-MigrationWorkflow -Folder $prepFolder -ExpectedRevision $state.revision -StepId $step.id -Action Approve } 'Manual review requires evidence.'
+        $state = Update-MigrationWorkflow -Folder $prepFolder -ExpectedRevision $state.revision -StepId $step.id -Action Approve -EvidenceSha256 $hash
+    }
+    $summary = Get-MigrationWorkflowSummary -State $state
+    Assert-True ($summary.status -eq 'blocked' -and -not $summary.productionApproved) 'Preparation must block production.'
+    Assert-Throws { Update-MigrationWorkflow -Folder $prepFolder -ExpectedRevision $state.revision -StepId 'install-original' -Action Begin } 'Production step must be blocked.'
+
+    $lock = [IO.File]::Open((Join-Path $prepFolder 'workflow.lock'),[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+    try { Assert-Throws { Get-MigrationWorkflow -Folder $prepFolder } 'Concurrent workflow lock must fail.' }
+    finally { $lock.Dispose() }
+    $first = Join-Path $prepFolder 'revision-00000000.json'
+    [IO.File]::AppendAllText($first, ' ')
+    Assert-Throws { Get-MigrationWorkflow -Folder $prepFolder } 'Modified prior revision must fail chain validation.'
+    Assert-True (@(Get-MigrationWorkflowDefinition -Operation Migrate | Where-Object id -in @('upgrade','retire-destination-recorder')).Count -eq 0) 'Unselected stages must be absent.'
+}
+finally {
+    if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force }
+}
+Write-Host 'All workflow state assertions passed.'

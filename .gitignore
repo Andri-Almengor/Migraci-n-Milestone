@@ -31,3 +31,7 @@ obj/
 **/destination-preparation.json
 **/lab-restore-report.json
 **/lab-restore-failure.json
+
+**/revision-*.json
+**/workflow.lock
+**/revision-*.json.*.tmp

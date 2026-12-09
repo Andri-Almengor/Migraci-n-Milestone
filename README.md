@@ -2,7 +2,7 @@
 
 Herramienta interna de DMS para preparar migraciones y actualizaciones de Milestone XProtect en Windows Server.
 
-**Estado: fase 04 — diagnóstico, respaldos, preparación del destino y ensayo SQL aislado. No ejecuta instalaciones ni restauraciones de producción.**
+**Estado: fase 05 — diagnóstico, respaldos, ensayo SQL aislado y coordinación persistente. No ejecuta instalaciones ni restauraciones de producción.**
 
 ## Inicio rápido
 
@@ -40,8 +40,19 @@ Opción 5 crea respaldos SQL COPY_ONLY con checksum y empaqueta un .cnf manual y
 
 Opción 7 genera comparación de configuración e instalador original. Opción 8 permite restaurar únicamente en un laboratorio SQL separado, vacío y autorizado. Consultar [preparación y ensayo](docs/DESTINATION.md). No habilita migración de producción.
 
+## Coordinador persistente
+
+Opción 9 crea o reabre un flujo de Preparación o Simulación a partir de un plan. Guarda revisiones y controla dependencias, revisión manual, interrupciones y recuperación. No despacha módulos automáticamente ni autoriza producción. Ver [coordinación y recuperación](docs/WORKFLOW.md).
+
+```powershell
+.\Start-Migration.ps1 -Mode Workflow -WorkflowFolder D:\DMS-Migrations\ruta-del-flujo
+```
+
 ## Estructura
 
+- `src/WorkflowDefinition.psm1`: etapas y dependencias estables.
+- `src/WorkflowState.psm1`: máquina de estados, revisiones y bloqueo.
+- `src/WorkflowConsole.psm1`: interfaz de coordinación y revisión manual.
 - `src/DestinationPreparation.psm1`: comparación de perfiles y propuesta bloqueada.
 - `src/SqlRestoreLab.psm1`: ensayo aislado con MOVE, CHECKDB y reporte.
 - `src/SqlBackup.psm1`: creación y comprobación SQL de respaldos completos.
