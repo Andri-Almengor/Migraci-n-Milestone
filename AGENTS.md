@@ -20,3 +20,5 @@
 - Mantener la UI separada de las operaciones; reutilizar los modulos y conservar bloqueos. No construir comandos arbitrarios con entradas de usuario. Agregar archivos nuevos necesarios a la lista explicita del empaquetado y pruebas de carga XAML.
 
 - No deducir argumentos de instalacion por nombre; obtenerlos del binario oficial exacto y revisar el esquema. No almacenar valores XML sensibles en reportes. Verificar que informes de ensayo corresponden al manifiesto y a todas las bases.
+
+- Nunca reutilizar XML de instalacion nueva para modificar parametros durante una actualizacion. No registrar valores XML ni secretos. Un codigo de salida exitoso o rol detectado no prueba funcionamiento; conservar intencion y reconciliar antes de reintentar.

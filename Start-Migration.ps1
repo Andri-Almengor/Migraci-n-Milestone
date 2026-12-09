@@ -2,7 +2,7 @@
 # No production installation, restoration or role-change execution is available.
 [CmdletBinding()]
 param(
-    [ValidateSet('Inventory','Plan','Backup','VerifyPackage','PrepareDestination','LabRestore','Workflow','UpgradeAssessment','RoleSwapAssessment','IntegratedPreparation','InstallerDiscovery')][string]$Mode,
+    [ValidateSet('Inventory','Plan','Backup','VerifyPackage','PrepareDestination','LabRestore','Workflow','UpgradeAssessment','RoleSwapAssessment','IntegratedPreparation','InstallerDiscovery','ReviewInstallerArguments','LabInstallation','ObserveLabInstallation')][string]$Mode,
     [ValidateSet('Origin','Destination')][string]$Role,
     [ValidateSet('Migrate','MigrateAndUpgrade','Swap','SwapAndUpgrade')][string]$Operation,
     [string]$OriginProfile,
@@ -18,6 +18,12 @@ param(
     [string]$ExpectedManifestHash,
     [string]$LabReport,
     [string]$ExpectedInstallerHash,
+    [string]$DiscoveryFolder,
+    [string]$ReviewedArguments,
+    [string]$ExpectedArgumentsHash,
+    [string]$License,
+    [string]$InstallRunFolder,
+    [ValidateSet('ManagementServer','RecordingServer')][string]$ExpectedRole,
     [string]$OriginHost,
     [string]$DestinationHost,
     [switch]$Advanced,
@@ -49,9 +55,12 @@ Import-Module (Join-Path $PSScriptRoot 'src/RoleSwapConsole.psm1') -ErrorAction 
 Import-Module (Join-Path $PSScriptRoot 'src/Integration.psm1') -ErrorAction Stop
 Import-Module (Join-Path $PSScriptRoot 'src/InstallerDiscovery.psm1') -ErrorAction Stop
 
+Import-Module (Join-Path $PSScriptRoot 'src/InstallerConfiguration.psm1') -ErrorAction Stop
+Import-Module (Join-Path $PSScriptRoot 'src/InstallerLab.psm1') -ErrorAction Stop
+
 try {
     if (-not $Mode) {
-        Write-Host 'DMS XProtect Migration Manager | Fase 09A'
+        Write-Host 'DMS XProtect Migration Manager | Fase 09B'
         Write-Host '1. Inventario servidor A (origen)'
         Write-Host '2. Inventario servidor B (destino)'
         Write-Host '3. Crear plan (sin ejecutar cambios)'
@@ -65,6 +74,9 @@ try {
         Write-Host '11. Evaluar intercambio de funciones y proteccion del historico'
         Write-Host '12. Integrar evidencias y preparar expediente'
         Write-Host '13. Obtener Arguments.xml (solo laboratorio aislado)'
+        Write-Host '14. Comparar XML original y revisado (sin instalar)'
+        Write-Host '15. Instalacion nueva de ensayo (solo laboratorio)'
+        Write-Host '16. Observar instalacion de ensayo y reconciliar reinicio'
         Write-Host '0. Salir'
         switch (Read-Host 'Seleccione una opcion') {
             '1' { $Mode = 'Inventory'; $Role = 'Origin' }
@@ -90,9 +102,51 @@ try {
             '11' { $Mode = 'RoleSwapAssessment' }
             '12' { $Mode = 'IntegratedPreparation' }
             '13' { $Mode = 'InstallerDiscovery' }
+            '14' { $Mode = 'ReviewInstallerArguments' }
+            '15' { $Mode = 'LabInstallation' }
+            '16' { $Mode = 'ObserveLabInstallation' }
             '0' { return }
             default { throw 'Opcion invalida.' }
         }
+    }
+
+    if ($Mode -eq 'ReviewInstallerArguments') {
+        if (-not $DiscoveryFolder) { $DiscoveryFolder = Read-Host 'Carpeta de descubrimiento del instalador' }
+        if (-not $ReviewedArguments) { $ReviewedArguments = Read-Host 'Ruta del XML revisado (copia)' }
+        $template = Assert-PackageLocalPath -Path (Join-Path $DiscoveryFolder 'generated/Arguments.xml')
+        $reviewed = Assert-PackageLocalPath -Path $ReviewedArguments
+        Compare-InstallerArgumentFiles -Template $template -Reviewed $reviewed | ConvertTo-Json -Depth 5
+        Write-Host "SHA-256 XML revisado: $((Get-FileHash -LiteralPath $reviewed -Algorithm SHA256).Hash)"
+        Write-Host 'La coincidencia estructural no certifica los valores ni autoriza la instalacion.'
+        return
+    }
+
+    if ($Mode -eq 'LabInstallation') {
+        if (-not $OriginHost) { $OriginHost = Read-Host 'Nombre Windows real de A' }
+        if (-not $DestinationHost) { $DestinationHost = Read-Host 'Nombre Windows real de B' }
+        if (-not $DiscoveryFolder) { $DiscoveryFolder = Read-Host 'Carpeta de descubrimiento de este laboratorio' }
+        if (-not $SourceInstaller) { $SourceInstaller = Read-Host 'EXE oficial de Milestone' }
+        if (-not $ExpectedInstallerHash) { $ExpectedInstallerHash = Read-Host 'SHA-256 confiable del EXE' }
+        if (-not $ReviewedArguments) { $ReviewedArguments = Read-Host 'XML revisado' }
+        if (-not $ExpectedArgumentsHash) { $ExpectedArgumentsHash = Read-Host 'SHA-256 del XML revisado' }
+        if (-not $License) { $License = Read-Host 'Ruta LIC de laboratorio autorizada' }
+        if (-not $ExpectedRole) {
+            $ExpectedRole = switch (Read-Host '1. Management Server | 2. Recording Server') {
+                '1' { 'ManagementServer' }; '2' { 'RecordingServer' }; default { throw 'Rol invalido.' }
+            }
+        }
+        if (-not $PSBoundParameters.ContainsKey('Workspace')) { $Workspace = Read-Host 'Carpeta local protegida existente' }
+        Write-Host 'Solo VM desechable, limpia y aislada de produccion. Confirme snapshot, licencia, XML, SQL local de ensayo y requisitos.'
+        Write-Host 'El instalador puede modificar Windows y reiniciarlo. No se repetira automaticamente.'
+        if ((Read-Host 'Escriba INSTALAR LABORATORIO para autorizar') -cne 'INSTALAR LABORATORIO') { throw 'Cancelado.' }
+        Invoke-LabFreshInstallation -DiscoveryFolder $DiscoveryFolder -Installer $SourceInstaller -ExpectedInstallerHash $ExpectedInstallerHash -ReviewedArguments $ReviewedArguments -ExpectedArgumentsHash $ExpectedArgumentsHash -License $License -OriginHost $OriginHost -DestinationHost $DestinationHost -Root $Workspace -ExpectedRole $ExpectedRole -Confirm:$false | ConvertTo-Json -Depth 8
+        return
+    }
+
+    if ($Mode -eq 'ObserveLabInstallation') {
+        if (-not $InstallRunFolder) { $InstallRunFolder = Read-Host 'Carpeta del intento de instalacion de ensayo' }
+        New-LabInstallationObservation -RunFolder $InstallRunFolder | ConvertTo-Json -Depth 5
+        return
     }
 
     if ($Mode -eq 'IntegratedPreparation') {

@@ -49,3 +49,6 @@ Desktop.psm1 carga MainWindow.xaml, mantiene una sola operación activa y consum
 
 ## Integración fase 09A
 Integration correlaciona salidas de módulos existentes mediante hashes y cobertura de bases. No modifica el estado del coordinador ni sustituye revisión humana. InstallerDiscovery solicita una única opción documentada al EXE verificado en laboratorio; no interpreta valores secretos ni lanza instalación. El hash esperado y el aislamiento se confirman fuera del programa. Registrar intención antes de ejecutar; una interrupción no prueba ausencia de efectos.
+
+## Instalación fase 09B
+InstallerConfiguration valida estructura y claves únicas del XML oficial, con rechazo de credenciales detectadas. InstallerLab solo contempla instalación nueva en host de laboratorio limpio, con aprobación del operador, firma y hashes; registra intención y consume descubrimiento antes de ejecutar. Observación posterior no equivale a validación funcional. No se habilita actualización ni producción; aislamiento, snapshot y valores reales son requisitos humanos.

@@ -47,3 +47,10 @@ obj/
 **/installer-discovery-intent.json
 **/installer-discovery-result.json
 **/generated/Arguments.xml
+
+**/lab-install-intent.json
+**/lab-install-result.json
+**/lab-install-consumed.json
+**/lab-install-observation-*.json
+**/Arguments.xml
+**/Arguments-reviewed.xml

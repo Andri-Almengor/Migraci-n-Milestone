@@ -42,3 +42,6 @@ Completar adaptadores reales de instalación/migración/actualización y movimie
 
 ### Fase 09A — avance
 Correlación de evidencias del paquete, destino, instaladores y ensayo SQL; generación de expediente y plan vinculado. Adaptador de laboratorio para solicitar Arguments.xml al EXE oficial firmado, con registro previo y resultado. Pendiente 09B: ejecutar y validar descubrimiento con instaladores reales, certificar configuración específica y ensayar instalación/restauración. No se ha certificado producción.
+
+### Fase 09B — avance
+Implementados comparación de XML generado y revisado sin exportar valores, ensayo de instalación nueva con EXE firmado y hashes, registro previo, consumo del descubrimiento y observación posterior al reinicio. Pendientes: validar binarios y formatos de 2024 R2, equivalencia de componentes, credenciales y cuentas de servicio, aislamiento de laboratorio, comprobación funcional y adaptación por versión. No se ha ejecutado una instalación real ni certificado producción.

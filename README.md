@@ -2,7 +2,7 @@
 
 Herramienta interna de DMS para preparar migraciones y actualizaciones de Milestone XProtect en Windows Server.
 
-**Estado: fase 09A — integración de evidencias y descubrimiento de argumentos del instalador en laboratorio. Producción bloqueada.**
+**Estado: fase 09B — integración de evidencias, revisión de argumentos e instalación nueva de ensayo en laboratorio. Producción bloqueada.**
 
 ## Interfaz gráfica (previsualización)
 
@@ -64,10 +64,14 @@ Opción 11 evalúa el traslado de hardware de B a A, compara IDs antes/después 
 
 ## Integración y certificación
 
-Opción 12 reúne el paquete validado, perfil B, instaladores y ensayo SQL en un expediente correlacionado. Opción 13 obtiene Arguments.xml del instalador oficial únicamente en un laboratorio separado. Ver [integración](docs/INTEGRATION.md). No ejecuta instalaciones ni actualizaciones.
+Opción 12 reúne el paquete validado, perfil B, instaladores y ensayo SQL en un expediente correlacionado. Opción 13 obtiene Arguments.xml del instalador oficial únicamente en un laboratorio separado. Ver [integración](docs/INTEGRATION.md). No ejecuta instalaciones ni actualizaciones de producción.
+
+Opciones 14–16: comparación de XML, instalación nueva en VM de laboratorio desechable y observación posterior. Requieren instalador, licencia y argumentos autorizados; no usar en A/B. Ver [instalación de ensayo](docs/INSTALLATION.md).
 
 ## Estructura
 
+- `src/InstallerConfiguration.psm1`: comparación estructural de argumentos.
+- `src/InstallerLab.psm1`: ejecución de ensayo y observación posterior.
 - `src/Integration.psm1`: correlación de informes y manifiesto.
 - `src/InstallerDiscovery.psm1`: descubrimiento controlado de argumentos oficiales.
 - `src/ui/`: interfaz WPF y tareas en segundo plano.

@@ -315,3 +315,34 @@ Assert-True ($argument -ceq '--generateargsfile="C:\Lab Folder\generated"') 'Arg
 Assert-Throws { New-InstallerDiscoveryArgument -Folder 'C:\Lab" --quiet' } 'Argument injection must fail.'
 Assert-Throws { New-InstallerDiscoveryArgument -Folder '\\remote\share' } 'Remote path must fail.'
 Write-Host 'All integration and discovery argument assertions passed.'
+
+# Phase 09B: synthetic XML and command construction. No real installation.
+Import-Module (Join-Path $root 'src/InstallerConfiguration.psm1')
+$temp = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
+try {
+    $null = New-Item -ItemType Directory -Path $temp
+    $template = Join-Path $temp 'template.xml'
+    $edited = Join-Path $temp 'edited.xml'
+    $fixtureXml = '<CommandLineArguments xmlns="urn:fixture"><InstallEnvironment><Parameters><KeyValueParametersOfStringString><Value>old</Value><Key>TARGETDIR</Key></KeyValueParametersOfStringString><KeyValueParametersOfStringString><Value></Value><Key>ENCRYPTEDPASSWORD</Key></KeyValueParametersOfStringString></Parameters></InstallEnvironment></CommandLineArguments>'
+    [IO.File]::WriteAllText($template,$fixtureXml)
+    [IO.File]::WriteAllText($edited,$fixtureXml.Replace('>old<','>new<'))
+    $comparison = Compare-InstallerArgumentFiles -Template $template -Reviewed $edited
+    Assert-True ($comparison.changedKeys.Count -eq 1 -and $comparison.changedKeys[0] -eq 'TARGETDIR' -and -not $comparison.executionAllowed) 'Reviewed value-only edit not recognized.'
+    Assert-True (-not $comparison.valuesExported) 'Values must not be exported.'
+    [IO.File]::WriteAllText($edited,$fixtureXml.Replace('TARGETDIR','NEW_KEY'))
+    Assert-Throws { Compare-InstallerArgumentFiles -Template $template -Reviewed $edited } 'Unknown parameter rejected.'
+    [IO.File]::WriteAllText($edited,$fixtureXml.Replace('<Value></Value>','<Value>synthetic-password</Value>'))
+    Assert-Throws { Compare-InstallerArgumentFiles -Template $template -Reviewed $edited } 'Nonempty password rejected.'
+    [IO.File]::WriteAllText($edited,$fixtureXml.Replace('urn:fixture','urn:other'))
+    Assert-Throws { Compare-InstallerArgumentFiles -Template $template -Reviewed $edited } 'Namespace mutation rejected.'
+    [IO.File]::WriteAllText($edited,('<!DOCTYPE CommandLineArguments [<!ENTITY test "unsafe">]>' + $fixtureXml))
+    Assert-Throws { Compare-InstallerArgumentFiles -Template $template -Reviewed $edited } 'DTD rejected.'
+    [IO.File]::WriteAllText($edited,$fixtureXml.Replace('ENCRYPTEDPASSWORD','TARGETDIR'))
+    Assert-Throws { Compare-InstallerArgumentFiles -Template $template -Reviewed $edited } 'Duplicate keys rejected.'
+}
+finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force } }
+$installArgs = New-LabInstallationArguments -ArgumentsPath 'C:\Lab Folder\reviewed.xml' -LicensePath 'C:\Lab Folder\trial.lic'
+Assert-True ($installArgs -ceq '--quiet --arguments="C:\Lab Folder\reviewed.xml" --license="C:\Lab Folder\trial.lic"') 'Vendor command construction incorrect.'
+Assert-Throws { New-LabInstallationArguments -ArgumentsPath 'C:\Lab" --quiet.xml' -LicensePath 'C:\Lab\trial.lic' } 'Argument injection must fail.'
+Assert-Throws { New-LabInstallationArguments -ArgumentsPath 'C:\Lab\a.xml' -LicensePath '\\server\share\trial.lic' } 'Remote license path must fail.'
+Write-Host 'All installation configuration assertions passed.'
