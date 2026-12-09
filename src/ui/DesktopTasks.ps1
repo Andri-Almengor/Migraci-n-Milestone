@@ -124,6 +124,79 @@ switch ($Task) {
         Write-MigrationJson -Path $draftPath -Data $draft
         return [pscustomobject]@{ folder=$output; status='move-review-draft-saved'; message=("Borrador guardado; lote no cerrado. Aprobadas: " + $report.counts.passed + " | Fallidas: " + $report.counts.failed + " | Pendientes: " + $report.counts.pending); moveSaved=$draftPath; moveSavedKind=$kind; moveSavedHash=(Get-FileHash -LiteralPath $draftPath -Algorithm SHA256).Hash }
     }
+    'RoleCutover' {
+        $mode=$InputData.mode
+        if ($mode -cnotin @('Plan','Begin','Status','Observe','Template','Record','LoadDraft','SaveDraft')) { throw 'DMS_INPUT: Accion de corte no admitida.' }
+        $runner=Join-Path $Root 'Start-RoleCutover.ps1'
+        $parameters=@{ Mode=$mode }
+        if ($mode -in @('Plan','Begin','Record')) {
+            $expected=@{ Plan='PLANIFICAR CORTE AISLADO'; Begin='REGISTRAR CORTE AISLADO'; Record='REGISTRAR RESULTADO DE CORTE' }
+            if ($InputData.confirmation -cne $expected[$mode]) { throw 'DMS_INPUT: Confirme exactamente la accion de corte.' }
+            $parameters.Confirmation=$InputData.confirmation
+        }
+        if ($mode -in @('Plan','Begin','Observe','Record')) {
+            $parameters.ProfileA=Get-DesktopLocalItem -Path $InputData.a -Kind File -Label 'el perfil A' -Extensions @('.json')
+            $parameters.ProfileB=Get-DesktopLocalItem -Path $InputData.b -Kind File -Label 'el perfil B' -Extensions @('.json')
+        }
+        if ($mode -eq 'Plan') {
+            $parameters.OutputRoot=Get-DesktopLocalItem -Path $InputData.workspace -Kind Folder -Label 'la carpeta de trabajo'
+            $parameters.PackageFolder=Get-DesktopLocalItem -Path $InputData.package -Kind Folder -Label 'el respaldo'
+            if ($InputData.manifest -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'DMS_INPUT: Indique el SHA-256 independiente del manifiesto.' }
+            $parameters.ManifestHash=$InputData.manifest
+            $old=[guid]::Empty
+            if (-not [guid]::TryParse([string]$InputData.old,[ref]$old) -or $old -eq [guid]::Empty) { throw 'DMS_INPUT: Indique el GUID original del grabador B.' }
+            $parameters.OldRecorder=$old
+            $parameters.ManagementService=$InputData.management
+            $parameters.RecordingService=$InputData.recording
+        } else {
+            $parameters.JournalFolder=Get-DesktopLocalItem -Path $InputData.folder -Kind Folder -Label 'el diario A/B'
+            if ($InputData.hash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'DMS_INPUT: Indique el hash original del diario A/B.' }
+            $parameters.PlanHash=$InputData.hash
+        }
+        if ($mode -in @('Observe','Record')) {
+            $new=[guid]::Empty
+            if ($InputData.new -and -not [guid]::TryParse([string]$InputData.new,[ref]$new)) { throw 'DMS_INPUT: GUID nuevo no valido.' }
+            if ($mode -eq 'Record' -and $new -eq [guid]::Empty) { throw 'DMS_INPUT: Indique el GUID del nuevo grabador A.' }
+            $parameters.NewRecorder=$new
+        }
+        if ($mode -in @('LoadDraft','SaveDraft')) {
+            Import-Module (Join-Path $Root 'src/FunctionalEvidence.psm1') -ErrorAction Stop
+            $parameters.Mode='Template'
+            $templateResult=& $runner @parameters
+            $template=Get-Content -LiteralPath $templateResult.path -Raw -Encoding UTF8 | ConvertFrom-Json
+            $evidence=Get-DesktopLocalItem -Path $InputData.evidence -Kind Folder -Label 'las evidencias de corte'
+            if ($mode -eq 'LoadDraft') {
+                $draft=$template
+                if ($InputData.review) {
+                    $file=Get-DesktopLocalItem -Path $InputData.review -Kind File -Label 'el borrador A/B' -Extensions @('.json')
+                    if ((Get-Item -LiteralPath $file).Length -gt 32MB) { throw 'DMS_INPUT: Borrador demasiado grande.' }
+                    $draft=Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
+                    $null=Test-LabFunctionalEvidence -Template $template -Results $draft -EvidenceFolder $evidence
+                }
+                return [pscustomobject]@{ folder=$null; status='cutover-draft-loaded'; message='Registre solo comprobaciones observadas.'; cutDraft=$draft }
+            }
+            if ($InputData.confirmation -cne 'GUARDAR REVISION DE CORTE') { throw 'DMS_INPUT: Confirme GUARDAR REVISION DE CORTE.' }
+            $null=Test-LabFunctionalEvidence -Template $template -Results $InputData.draft -EvidenceFolder $evidence
+            $output=New-MigrationWorkspace -Root $parameters.JournalFolder
+            $path=Join-Path $output 'cutover-review-draft.json'
+            Write-MigrationJson -Path $path -Data $InputData.draft
+            return [pscustomobject]@{ folder=$output; status='cutover-draft-saved'; message='Borrador guardado; no cierra el corte.'; cutSaved=$path }
+        }
+        if ($mode -eq 'Record') {
+            $parameters.ResultsFile=Get-DesktopLocalItem -Path $InputData.review -Kind File -Label 'la revision A/B' -Extensions @('.json')
+            $parameters.EvidenceFolder=Get-DesktopLocalItem -Path $InputData.evidence -Kind Folder -Label 'las evidencias A/B'
+        }
+        $result=& $runner @parameters
+        $folder=if ($mode -eq 'Plan') { $result.folder } else { $parameters.JournalFolder }
+        $hash=if ($mode -eq 'Plan') { $result.planHash } else { $parameters.PlanHash }
+        $summary=if ($mode -eq 'Status') { $result } else { & $runner -Mode Status -JournalFolder $folder -PlanHash $hash }
+        $response=[ordered]@{ folder=$folder; status=$summary.status; message='Observacion de corte. No autoriza servicios, SQL, rollback ni retiro.'; cutSummary=$summary }
+        if ($mode -eq 'Plan') { $response.cutPlanHash=$hash }
+        if ($result.PSObject.Properties['path']) { $response.path=$result.path }
+        if ($mode -eq 'Observe') { $response.cutObservation=$result.comparison }
+        if ($mode -eq 'Template') { $response.cutTemplate=$result.path }
+        return [pscustomobject]$response
+    }
     'ApiPilot' {
         $mode=$InputData.mode
         if ($mode -cnotin @('SubmitApiPilot','ObserveApiPilot')) { throw 'DMS_INPUT: Accion de piloto no admitida.' }
@@ -477,15 +550,18 @@ switch ($Task) {
         if ($preflight) { $message += [Environment]::NewLine + 'Comprobaciones SQL previas superadas. No se restauro ni se creo checkpoint. Revise vinculacion SQL y el informe: ' + $preflight.path }
         return [pscustomobject]@{ folder=$labSummary.folder; path=$null; status=$labSummary.status; message=$message; labSummary=$labSummary; preflight=$preflight }
     }
-    { $_ -in @('LoadFunctional','AttachFunctional','AttachMoveReview','SaveFunctional') } {
+    { $_ -in @('LoadFunctional','AttachFunctional','AttachMoveReview','AttachCutover','SaveFunctional') } {
         Import-Module (Join-Path $Root 'src/FunctionalEvidence.psm1') -ErrorAction Stop
-        if ($Task -in @('AttachFunctional','AttachMoveReview')) {
+        if ($Task -in @('AttachFunctional','AttachMoveReview','AttachCutover')) {
             $root = Get-DesktopLocalItem -Path $InputData.evidenceFolder -Kind Folder -Label 'la carpeta de evidencias'
             $file = Get-DesktopLocalItem -Path $InputData.file -Kind File -Label 'la evidencia seleccionada'
             $name = [IO.Path]::GetFileName($file)
             if ((Split-Path -Parent $file).TrimEnd('\') -ine $root.TrimEnd('\') -or
                 $name -notmatch '\A[A-Za-z0-9][A-Za-z0-9_.-]{0,126}\.(txt|json|csv|png|jpg|jpeg|pdf|mp4)\z' -or (Get-Item -LiteralPath $file).Length -gt 1GB) { throw 'DMS_INPUT: Seleccione un archivo admitido dentro de la carpeta de evidencias (maximo 1 GB).' }
             $attachment = [pscustomobject]@{ evidenceFile=$name; evidenceSha256=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash }
+            if ($Task -eq 'AttachCutover') {
+                return [pscustomobject]@{ folder=$null; status='attachment-hashed'; message='Hash calculado. No certifica contenido.'; cutAttachment=$attachment; checkId=$InputData.checkId }
+            }
             if ($Task -eq 'AttachMoveReview') {
                 return [pscustomobject]@{ folder=$null; status='attachment-hashed'; message='Hash calculado. No certifica contenido.'; moveAttachment=$attachment; checkId=$InputData.checkId }
             }

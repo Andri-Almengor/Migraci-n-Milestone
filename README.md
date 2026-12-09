@@ -188,3 +188,6 @@ Interfaz de preflight y envío experimental único, seguimiento manual por ID pe
 
 ### Preview 0.9.21 — diario A/B
 Start-RoleCutover.ps1 registra corte manual, compara servicios y topología, guarda evidencias y bloquea repetición. No cambia servicios ni SQL. CI y laboratorio pendientes.
+
+### Preview 0.9.22 — interfaz de corte A/B
+Panel gráfico de preparación, reconciliación y revisión de evidencias del cambio de roles. Operaciones externas siguen manuales. CI y laboratorio real pendientes.

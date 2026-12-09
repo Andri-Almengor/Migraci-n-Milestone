@@ -32,12 +32,13 @@ function Start-MigrationDesktop {
         'MoveLoadReview','MoveOperator','MoveReviewCounts','MoveChecks','MoveInstruction','MoveCheckResult','MoveAttachment','MoveAttach','MoveAttachmentHash','MoveApplyCheck','MoveSaveReview','MoveSaveConfirmation','MoveHistoryPreLoad','MoveHistoryPostLoad','MoveHistoryPreAssess','MoveHistoryPostAssess','MoveHistoryState','MoveHistoryComparison',
         'PilotGateway','PilotBrowse','PilotFile','PilotLoad','PilotSavedHash','PilotHash','PilotToken','PilotConfirmation','PilotSubmit','PilotObserve','PilotState','PilotProgress','PilotDetail',
         'DashLab','BrowseDashLab','DashFunctional','BrowseDashFunctional','DashFunctionalEvidence','BrowseDashFunctionalEvidence','DashMove','BrowseDashMove','DashProfile','BrowseDashProfile','DashHistory','BrowseDashHistory','DashHistoryEvidence','BrowseDashHistoryEvidence','DashInventory','DashPlan','DashBackup','DashPrepare','DashWorkflow','DashLabNav','DashFunctionalNav','DashMoveNav','DashHash','DashCopy','DashRefresh','DashAudit','DashStatus','DashRows','DashBlockers','DashReport',
+        'CutA','BrowseCutA','CutB','BrowseCutB','CutPackage','BrowseCutPackage','CutManifest','CutManagement','CutRecording','CutOld','CutFolder','BrowseCutFolder','CutHash','CutNew','CutReview','BrowseCutReview','CutEvidence','BrowseCutEvidence','CutCopy','CutPlan','CutConfirmation','CutStatus','CutBegin','CutObserve','CutState','CutObservation','CutIssues','CutTemplate','CutLoad','CutTemplatePath','CutOperator','CutCounts','CutChecks','CutInstruction','CutCheckResult','CutAttach','CutAttachment','CutApply','CutSaveConfirmation','CutSave','CutRecord','DashCutNav',
         'OpenReport','Output','Busy','Status')) {
         $controls[$name] = $window.FindName($name)
         if ($null -eq $controls[$name]) { throw "Missing desktop control: $name" }
     }
     $state = @{ worker = $null; pending = $null; task = $null; lastFolder = $null; console = $null; token = $null
-        workflowSummary = $null; workflowFolder = $null; recorderSelection = $null; labSummary = $null; labFolder = $null; backupSelection = $null; backupInputs = $null; functionalDraft = $null; functionalFolder = $null; functionalAttachment = $null; moveDraft = $null; moveAttachment = $null; moveReviewKind = 'batch' }
+        workflowSummary = $null; workflowFolder = $null; recorderSelection = $null; labSummary = $null; labFolder = $null; backupSelection = $null; backupInputs = $null; functionalDraft = $null; functionalFolder = $null; functionalAttachment = $null; moveDraft = $null; moveAttachment = $null; moveReviewKind = 'batch'; cutDraft=$null; cutAttachment=$null }
     $timer = New-Object Windows.Threading.DispatcherTimer
     $timer.Interval = [TimeSpan]::FromMilliseconds(250)
     $taskPath = Join-Path $Root 'src/ui/DesktopTasks.ps1'
@@ -263,6 +264,39 @@ function Start-MigrationDesktop {
         $controls.DashBlockers.Text=''
         $controls.DashReport.Text=''
     }.GetNewClosure()
+    $clearCutDraft={
+        $state.cutDraft=$null; $state.cutAttachment=$null
+        $controls.CutChecks.ItemsSource=$null
+        $controls.CutOperator.Clear()
+        $controls.CutOperator.IsEnabled=$false
+        $controls.CutCounts.Text='Sin comprobaciones.'
+        $controls.CutInstruction.Text=''
+        $controls.CutAttachment.Text=''
+        $controls.CutCheckResult.IsEnabled=$false
+        $controls.CutAttach.IsEnabled=$false
+        $controls.CutApply.IsEnabled=$false
+        $controls.CutSave.IsEnabled=$false
+        $controls.CutSaveConfirmation.Clear()
+    }.GetNewClosure()
+    $clearCut={
+        & $clearCutDraft
+        foreach ($name in @('CutBegin','CutObserve','CutTemplate','CutLoad','CutRecord')) { $controls[$name].IsEnabled=$false }
+        $controls.CutState.Text='Consulte el diario. No repita un corte incierto.'
+        $controls.CutObservation.Text=''
+        $controls.CutIssues.Text=''
+        $controls.CutTemplatePath.Text=''
+        $controls.CutConfirmation.Clear()
+    }.GetNewClosure()
+    $refreshCut={
+        $checks=@($state.cutDraft.checks)
+        $controls.CutCounts.Text="Total: $($checks.Count) | Aprobadas: $(@($checks | Where-Object result -eq 'passed').Count) | Fallidas: $(@($checks | Where-Object result -eq 'failed').Count) | Pendientes: $(@($checks | Where-Object result -eq 'not-tested').Count)"
+    }.GetNewClosure()
+    $showCutObservation={
+        param($c)
+        if (-not $c) { return }
+        $controls.CutObservation.Text="$($c.status) | A: Management $($c.services.managementA), Recording $($c.services.recordingA) | B: Management $($c.services.managementB), Recording $($c.services.recordingB)"
+        $controls.CutIssues.Text=(@($c.issues) -join [Environment]::NewLine)
+    }.GetNewClosure()
     $timer.Add_Tick({
         if ($state.console) {
             if (-not $state.console.HasExited) { return }
@@ -304,6 +338,42 @@ function Start-MigrationDesktop {
                     $controls.DashStatus.Text=$item.status
                     $controls.DashBlockers.Text=(@($item.integrationBlockers) -join [Environment]::NewLine)
                     $controls.DashReport.Text=$item.integrationReport
+                }
+                if ($item.PSObject.Properties['cutSummary']) {
+                    $cut=$item.cutSummary
+                    if ($item.PSObject.Properties['cutPlanHash']) {
+                        $controls.CutFolder.Text=$cut.folder
+                        $controls.CutHash.Text=$item.cutPlanHash
+                    }
+                    $controls.CutState.Text="$($cut.status) | A: $($cut.hostA) | B: $($cut.hostB) | Grabador B: $($cut.oldRecorder)"
+                    $controls.CutBegin.IsEnabled=$cut.status -eq 'pending'
+                    $controls.CutObserve.IsEnabled=$true
+                    $open=$cut.status -eq 'cutover-open-reconcile-before-action'
+                    $controls.CutTemplate.IsEnabled=$open
+                    $controls.CutLoad.IsEnabled=$open
+                    $controls.CutRecord.IsEnabled=$open
+                    & $showCutObservation $cut.comparison
+                    if ($item.PSObject.Properties['cutObservation']) { & $showCutObservation $item.cutObservation }
+                    if ($item.PSObject.Properties['cutTemplate']) { $controls.CutTemplatePath.Text=$item.cutTemplate }
+                }
+                if ($item.PSObject.Properties['cutDraft']) {
+                    $state.cutDraft=$item.cutDraft
+                    $controls.CutOperator.Text=$state.cutDraft.operator
+                    $controls.CutOperator.IsEnabled=$true
+                    $controls.CutChecks.ItemsSource=@($state.cutDraft.checks)
+                    $controls.CutSave.IsEnabled=$true
+                    & $refreshCut
+                }
+                if ($item.PSObject.Properties['cutAttachment']) {
+                    if ($controls.CutChecks.SelectedItem -and $controls.CutChecks.SelectedItem.id -ceq $item.checkId) {
+                        $state.cutAttachment=$item.cutAttachment
+                        $controls.CutAttachment.Text="$($state.cutAttachment.evidenceFile) | SHA-256: $($state.cutAttachment.evidenceSha256)"
+                    }
+                }
+                if ($item.PSObject.Properties['cutSaved']) {
+                    $controls.CutReview.Text=$item.cutSaved
+                    & $clearCutDraft
+                    $controls.CutState.Text='Borrador guardado. Consulte nuevamente el diario antes de registrar.'
                 }
                 if ($item.PSObject.Properties['moveSummary']) {
                     $move = $item.moveSummary
@@ -554,6 +624,78 @@ function Start-MigrationDesktop {
     $controls.DashLabNav.Add_Click({ $controls.Pages.SelectedIndex=6 }.GetNewClosure())
     $controls.DashFunctionalNav.Add_Click({ $controls.Pages.SelectedIndex=7 }.GetNewClosure())
     $controls.DashMoveNav.Add_Click({ $controls.Pages.SelectedIndex=8 }.GetNewClosure())
+    $controls.DashCutNav.Add_Click({ $controls.Pages.SelectedIndex=9 }.GetNewClosure())
+    $controls.BrowseCutA.Add_Click({ & $pickFile 'CutA' 'JSON (*.json)|*.json' }.GetNewClosure())
+    $controls.BrowseCutB.Add_Click({ & $pickFile 'CutB' 'JSON (*.json)|*.json' }.GetNewClosure())
+    $controls.BrowseCutPackage.Add_Click({ & $pickFolder 'CutPackage' }.GetNewClosure())
+    $controls.BrowseCutFolder.Add_Click({ & $pickFolder 'CutFolder' }.GetNewClosure())
+    $controls.BrowseCutReview.Add_Click({ & $pickFile 'CutReview' 'JSON (*.json)|*.json' }.GetNewClosure())
+    $controls.BrowseCutEvidence.Add_Click({ & $pickFolder 'CutEvidence' }.GetNewClosure())
+    foreach ($name in @('CutFolder','CutHash','CutA','CutB','CutNew','CutReview','CutEvidence','CutPackage','CutManifest','CutOld','CutManagement','CutRecording')) {
+        $controls[$name].Add_TextChanged({ & $clearCut }.GetNewClosure())
+    }
+    $controls.CutCopy.Add_Click({
+        if ($state.worker -or $state.console) { return }
+        $controls.CutA.Text=$controls.OriginProfile.Text
+        $controls.CutB.Text=$controls.DestinationProfile.Text
+        $controls.CutPackage.Text=$controls.PackageFolder.Text
+    }.GetNewClosure())
+    $cutAction={
+        param([string]$Mode)
+        if ($state.worker -or $state.console) { return }
+        if ($state.cutDraft -and $Mode -ne 'SaveDraft') { & $showError 'Guarde el borrador antes de cambiar de accion.'; return }
+        $data=@{ mode=$Mode; workspace=$controls.Workspace.Text; folder=$controls.CutFolder.Text; hash=$controls.CutHash.Text
+            a=$controls.CutA.Text; b=$controls.CutB.Text; package=$controls.CutPackage.Text; manifest=$controls.CutManifest.Text
+            management=$controls.CutManagement.Text; recording=$controls.CutRecording.Text; old=$controls.CutOld.Text; new=$controls.CutNew.Text
+            review=$controls.CutReview.Text; evidence=$controls.CutEvidence.Text; confirmation=$controls.CutConfirmation.Text }
+        if ($Mode -eq 'SaveDraft') {
+            $state.cutDraft.operator=$controls.CutOperator.Text.Trim()
+            $data.draft=$state.cutDraft
+            $data.confirmation=$controls.CutSaveConfirmation.Text
+        } elseif ($Mode -ne 'LoadDraft') { & $clearCut }
+        & $startTask 'RoleCutover' $data
+    }.GetNewClosure()
+    $controls.CutPlan.Add_Click({ & $cutAction 'Plan' }.GetNewClosure())
+    $controls.CutStatus.Add_Click({ & $cutAction 'Status' }.GetNewClosure())
+    $controls.CutBegin.Add_Click({ & $cutAction 'Begin' }.GetNewClosure())
+    $controls.CutObserve.Add_Click({ & $cutAction 'Observe' }.GetNewClosure())
+    $controls.CutTemplate.Add_Click({ & $cutAction 'Template' }.GetNewClosure())
+    $controls.CutLoad.Add_Click({ & $cutAction 'LoadDraft' }.GetNewClosure())
+    $controls.CutSave.Add_Click({ if ($state.cutDraft) { & $cutAction 'SaveDraft' } }.GetNewClosure())
+    $controls.CutRecord.Add_Click({ & $cutAction 'Record' }.GetNewClosure())
+    $controls.CutChecks.Add_SelectionChanged({
+        $state.cutAttachment=$null
+        $row=$controls.CutChecks.SelectedItem
+        $enabled=[bool]($state.cutDraft -and $row)
+        $controls.CutCheckResult.IsEnabled=$enabled
+        $controls.CutAttach.IsEnabled=$enabled
+        $controls.CutApply.IsEnabled=$enabled
+        $controls.CutAttachment.Text=''
+        $controls.CutInstruction.Text=if ($enabled) { $row.instruction } else { '' }
+        $controls.CutCheckResult.SelectedIndex=0
+    }.GetNewClosure())
+    $controls.CutAttach.Add_Click({
+        if ($state.worker -or $state.console -or -not $state.cutDraft -or -not $controls.CutChecks.SelectedItem) { return }
+        $dialog=New-Object Microsoft.Win32.OpenFileDialog
+        $dialog.CheckFileExists=$true
+        $dialog.Filter='Evidencia (*.txt;*.json;*.csv;*.png;*.jpg;*.jpeg;*.pdf;*.mp4)|*.txt;*.json;*.csv;*.png;*.jpg;*.jpeg;*.pdf;*.mp4'
+        if ($dialog.ShowDialog($window) -eq $true) {
+            $state.cutAttachment=$null; $controls.CutAttachment.Text=''
+            & $startTask 'AttachCutover' @{ evidenceFolder=$controls.CutEvidence.Text; file=$dialog.FileName; checkId=$controls.CutChecks.SelectedItem.id }
+        }
+    }.GetNewClosure())
+    $controls.CutApply.Add_Click({
+        $row=$controls.CutChecks.SelectedItem
+        if ($state.worker -or -not $state.cutDraft -or -not $row) { return }
+        $value=[string]$controls.CutCheckResult.SelectedItem.Tag
+        if ($value -ne 'not-tested' -and -not $state.cutAttachment) { & $showError 'Adjunte evidencia antes de registrar el resultado.'; return }
+        $row.result=$value
+        $row.evidenceFile=if ($value -eq 'not-tested') { '' } else { $state.cutAttachment.evidenceFile }
+        $row.evidenceSha256=if ($value -eq 'not-tested') { '' } else { $state.cutAttachment.evidenceSha256 }
+        $controls.CutChecks.Items.Refresh()
+        $controls.CutSaveConfirmation.Clear()
+        & $refreshCut
+    }.GetNewClosure())
     $controls.BrowseDashLab.Add_Click({ & $pickFolder 'DashLab' }.GetNewClosure())
     $controls.BrowseDashFunctional.Add_Click({ & $pickFile 'DashFunctional' 'JSON (*.json)|*.json' }.GetNewClosure())
     $controls.BrowseDashFunctionalEvidence.Add_Click({ & $pickFolder 'DashFunctionalEvidence' }.GetNewClosure())
@@ -1046,6 +1188,10 @@ function Start-MigrationDesktop {
             $controls.DashLab.Clear()
             & $clickAndWait $controls.DashAudit
             if ($controls.Status.Text -notlike 'Error*' -or $controls.DashReport.Text) { throw 'Dashboard invalid input gate failed.' }
+            & $clickAndWait $controls.DashCutNav
+            if ($controls.Pages.SelectedIndex -ne 9 -or $controls.CutBegin.IsEnabled -or $controls.CutRecord.IsEnabled) { throw 'Cutover navigation or initial gate failed.' }
+            & $clickAndWait $controls.CutPlan
+            if ($controls.Status.Text -notlike 'Error*' -or $controls.CutRecord.IsEnabled) { throw 'Cutover confirmation gate failed.' }
             Write-Output 'WPF synthetic interaction checks passed.'
         }
         finally {

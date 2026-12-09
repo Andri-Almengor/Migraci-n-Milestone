@@ -67,6 +67,13 @@ try {
     Write-MigrationJson -Path $beforePath -Data $before
     Write-MigrationJson -Path $afterPath -Data $after
     Write-MigrationJson -Path $destinationPath -Data $destination
+    function Set-FixtureServices($p,[string]$m,[string]$rec) {
+        $p.probes=@([pscustomobject]@{ name='services'; status='ok'; data=@([pscustomobject]@{Name='FixtureManagement';State=$m},[pscustomobject]@{Name='FixtureRecording';State=$rec}) })
+    }
+    Set-FixtureServices $origin 'Running' 'Stopped'
+    Set-FixtureServices $destination 'Stopped' 'Running'
+    $cutBInitial=Join-Path $temp 'cut-b-initial.json'
+    Write-MigrationJson -Path $cutBInitial -Data $destination
     Write-MigrationJson -Path (Join-Path $package 'origin-profile.json') -Data $origin
     # Deliberately non-executable, non-database fixture bytes. Never dispatch adapters.
     $installer=Join-Path $temp 'installer-fixture.txt'
@@ -84,6 +91,41 @@ try {
         sqlBackups=@([pscustomobject]@{ database='Surveillance'; serverName='FIX-SQL'; fileName='database-0001.bak'; verification='sql-verifyonly-checksum-passed'; copyOnly=$true })
     })
     $manifestHash=Get-Hash $manifestPath
+    Write-Host 'INTEGRATION: A/B cutover journal and desktop worker'
+    $cutWorker=Join-Path $root 'src/ui/DesktopTasks.ps1'
+    $cutRunner=Join-Path $root 'Start-RoleCutover.ps1'
+    $cutData=@{ mode='Plan'; workspace=$temp; package=$package; manifest=$manifestHash; a=(Join-Path $package 'origin-profile.json'); b=$cutBInitial; management='FixtureManagement'; recording='FixtureRecording'; old=$source; confirmation='PLANIFICAR CORTE AISLADO' }
+    $cutPlan=& $cutWorker -Root $root -Task RoleCutover -InputData $cutData
+    Assert-True ($cutPlan.status -eq 'pending' -and $cutPlan.cutPlanHash) 'Desktop cutover plan.'
+    $cutCtx=@{ JournalFolder=$cutPlan.folder; PlanHash=$cutPlan.cutPlanHash }
+    $cutData.folder=$cutPlan.folder; $cutData.hash=$cutPlan.cutPlanHash; $cutData.mode='Begin'; $cutData.confirmation='REGISTRAR CORTE AISLADO'
+    $cutOpen=& $cutWorker -Root $root -Task RoleCutover -InputData $cutData
+    Assert-True ($cutOpen.status -eq 'cutover-open-reconcile-before-action') 'Desktop records cutover intent.'
+    Assert-Throws { & $cutRunner -Mode Begin @cutCtx -ProfileA $cutData.a -ProfileB $cutData.b -Confirmation 'REGISTRAR CORTE AISLADO' } 'Cutover cannot repeat.'
+    $cutAAfter=$origin | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+    Set-FixtureServices $cutAAfter 'Stopped' 'Running'
+    $newNode=New-RecorderFixture $target
+    $newNode.storage=@([pscustomobject]@{ id=[guid]::NewGuid().ToString() })
+    $cutBAfter=New-ProfileFixture $destinationHost Destination @((New-RecorderFixture $source @($unit)),(New-RecorderFixture $other),$newNode) $site
+    Set-FixtureServices $cutBAfter 'Running' 'Running'
+    $cutData.a=Join-Path $temp 'cut-a-after.json'; $cutData.b=Join-Path $temp 'cut-b-after.json'
+    Write-MigrationJson -Path $cutData.a -Data $cutAAfter
+    Write-MigrationJson -Path $cutData.b -Data $cutBAfter
+    $cutData.new=$target; $cutData.mode='Observe'
+    $cutObserved=& $cutWorker -Root $root -Task RoleCutover -InputData $cutData
+    Assert-True ($cutObserved.cutObservation.status -eq 'roles-observed-hardware-not-moved-review-required') 'A/B topology before hardware movement.'
+    $cutData.mode='LoadDraft'; $cutData.evidence=$evidence; $cutData.review=''
+    $cutDraft=& $cutWorker -Root $root -Task RoleCutover -InputData $cutData
+    Assert-True ($cutDraft.cutDraft.checks.Count -eq 8) 'Cutover checklist loaded.'
+    $cutData.mode='SaveDraft'; $cutData.confirmation='GUARDAR REVISION DE CORTE'; $cutData.draft=Complete-ReviewFixture $cutDraft.cutDraft $managementEvidence
+    $cutSaved=& $cutWorker -Root $root -Task RoleCutover -InputData $cutData
+    Assert-True ($cutSaved.status -eq 'cutover-draft-saved') 'Cutover draft saved.'
+    $cutData.mode='Record'; $cutData.confirmation='REGISTRAR RESULTADO DE CORTE'; $cutData.review=$cutSaved.cutSaved
+    $cutFinal=& $cutWorker -Root $root -Task RoleCutover -InputData $cutData
+    Assert-True ($cutFinal.status -eq 'cutover-reported-review-required' -and -not $cutFinal.cutSummary.executionAllowed) 'Cutover final review never certifies execution.'
+    $cutIntent=Get-Content -LiteralPath (Join-Path $cutPlan.folder 'cutover-intent.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    [IO.File]::AppendAllText((Join-Path (Join-Path $cutPlan.folder $cutIntent.capture) 'a.json'),' ')
+    Assert-Throws { & $cutRunner -Mode Status @cutCtx } 'Changed initial snapshot invalidates cutover journal.'
     $configPath=Join-Path $lab 'lab-coordinator.json'
     Write-MigrationJson -Path $configPath -Data ([pscustomobject]@{
         schemaVersion=1; mode='IsolatedSameVersionLab'; host=$env:COMPUTERNAME; originHost=$originHost; destinationHost=$destinationHost

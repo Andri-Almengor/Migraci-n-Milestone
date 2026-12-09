@@ -132,3 +132,6 @@ Panel piloto API en Traslado por lotes, editor común de ocho checks, archivo/ha
 
 ### 11D.3A — 0.9.21
 Diario CLI de corte A/B manual con plan ligado a manifiesto, estados de servicios observados por nombre exacto, comparación de sitio/GUID antes de traslado, detección de doble gestión, evidencia y recuperación sin reintento. No ejecuta corte, reconfiguración, instalación ni rollback real. CI y prueba integral del diario pendientes; integración WPF y adaptadores certificados siguientes.
+
+### 11D.3B — 0.9.22
+Pestaña Corte A/B, navegación Inicio, selección de perfiles/paquete/hash, estados de servicios, reconciliación, editor de ocho comprobaciones con adjuntos y borradores, registro final. Revalida snapshots de intención y resultado. CI integral incorpora recorrido sintético de worker, rechazo de repetición y alteración de captura. Sin mutación de servicios, SQL, registro o rollback; laboratorio real y certificación pendientes.

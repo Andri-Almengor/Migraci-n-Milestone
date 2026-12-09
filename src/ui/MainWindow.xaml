@@ -76,7 +76,7 @@
               <TextBlock Margin="0,12,0,0" Foreground="#92400E" TextWrapping="Wrap" Text="No se ejecutan instalaciones, cambios de rol, movimientos de cámaras ni restauraciones de producción."/>
               <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,16,0,4" Text="Panel central de migración"/>
               <TextBlock TextWrapping="Wrap" Text="Acceda a los módulos y consulte los diarios. Las rutas seleccionadas no demuestran progreso."/>
-              <WrapPanel><Button x:Name="DashInventory" Content="Inventario"/><Button x:Name="DashPlan" Content="Plan"/><Button x:Name="DashBackup" Content="Respaldos"/><Button x:Name="DashPrepare" Content="Preparación"/><Button x:Name="DashWorkflow" Content="Seguimiento"/><Button x:Name="DashLabNav" Content="Laboratorio"/><Button x:Name="DashFunctionalNav" Content="Validación funcional"/><Button x:Name="DashMoveNav" Content="Traslado e histórico"/></WrapPanel>
+              <WrapPanel><Button x:Name="DashInventory" Content="Inventario"/><Button x:Name="DashPlan" Content="Plan"/><Button x:Name="DashBackup" Content="Respaldos"/><Button x:Name="DashPrepare" Content="Preparación"/><Button x:Name="DashWorkflow" Content="Seguimiento"/><Button x:Name="DashLabNav" Content="Laboratorio"/><Button x:Name="DashFunctionalNav" Content="Validación funcional"/><Button x:Name="DashMoveNav" Content="Traslado e histórico"/><Button x:Name="DashCutNav" Content="Corte A/B"/></WrapPanel>
               <GroupBox Header="Expedientes del mismo ensayo" Margin="0,8"><StackPanel Margin="8">
                 <Button x:Name="DashCopy" HorizontalAlignment="Left" Content="Copiar rutas de las pestañas"/>
                 <TextBlock TextWrapping="Wrap" Text="Revise las rutas copiadas; seleccione resultados finales guardados, no plantillas."/>
@@ -400,6 +400,56 @@
             <Button x:Name="MoveHistoryPreAssess" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar histórico previo"/>
             <Button x:Name="MoveHistoryPostAssess" HorizontalAlignment="Left" IsEnabled="False" Content="Evaluar histórico posterior"/>
             <Button x:Name="MoveRecord" Style="{StaticResource Primary}" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar resultado y verificar lote"/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Corte A/B">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Cambio de roles A/B"/>
+            <TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Solo ensayo aislado. El diario no detiene servicios, cambia SQL, registra grabadores ni ejecuta rollback. Conserve B y su histórico. Nunca active ambos Management con la misma configuración."/>
+            <GroupBox Header="1. Base original y plan"><StackPanel Margin="8">
+            <Button x:Name="CutCopy" Content="Copiar perfiles y paquete de las pestañas" HorizontalAlignment="Left"/>
+            <Label Content="Perfil actual A (Origin)"/><DockPanel><Button x:Name="BrowseCutA" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutA"/></DockPanel>
+            <Label Content="Perfil actual B (Destination)"/><DockPanel><Button x:Name="BrowseCutB" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutB"/></DockPanel>
+            <Label Content="Paquete de respaldo original"/><DockPanel><Button x:Name="BrowseCutPackage" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutPackage"/></DockPanel>
+            <Label Content="SHA-256 original del manifiesto"/><TextBox x:Name="CutManifest"/>
+            <Label Content="Nombre exacto del servicio Management"/><TextBox x:Name="CutManagement"/>
+            <Label Content="Nombre exacto del servicio Recording"/><TextBox x:Name="CutRecording"/>
+            <Label Content="GUID grabador original B"/><TextBox x:Name="CutOld"/>
+            <TextBlock TextWrapping="Wrap" Text="Use el perfil A exacto del paquete para Plan; después seleccione perfiles recientes de ambos hosts. Nombres de servicio exactos, no nombres supuestos."/>
+            <Button x:Name="CutPlan" Content="Crear plan de corte" HorizontalAlignment="Left"/>
+            </StackPanel></GroupBox>
+            <GroupBox Header="2. Diario y reconciliación"><StackPanel Margin="8">
+            <Label Content="Diario de corte A/B"/><DockPanel><Button x:Name="BrowseCutFolder" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutFolder"/></DockPanel>
+            <Label Content="SHA-256 original del plan A/B"/><TextBox x:Name="CutHash"/>
+            <Label Content="GUID nuevo grabador A (solo después de registrarlo)"/><TextBox x:Name="CutNew"/>
+            <Label Content="Confirmación exacta según acción"/><TextBox x:Name="CutConfirmation"/>
+            <TextBlock TextWrapping="Wrap" Text="PLANIFICAR CORTE AISLADO / REGISTRAR CORTE AISLADO / REGISTRAR RESULTADO DE CORTE"/>
+            <WrapPanel><Button x:Name="CutStatus" Content="Consultar diario"/><Button x:Name="CutBegin" IsEnabled="False" Content="Registrar intención"/><Button x:Name="CutObserve" IsEnabled="False" Content="Observar / reconciliar"/></WrapPanel>
+            <TextBlock x:Name="CutState" FontWeight="SemiBold" TextWrapping="Wrap" Text="Sin diario verificado."/>
+            <TextBlock x:Name="CutObservation" TextWrapping="Wrap"/>
+            <TextBlock x:Name="CutIssues" TextWrapping="Wrap" Foreground="#92400E"/>
+            </StackPanel></GroupBox>
+            <GroupBox Header="3. Comprobaciones y evidencias"><StackPanel Margin="8">
+            <Label Content="Revisión guardada (JSON)"/><DockPanel><Button x:Name="BrowseCutReview" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutReview"/></DockPanel>
+            <Label Content="Carpeta local de evidencias"/><DockPanel><Button x:Name="BrowseCutEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutEvidence"/></DockPanel>
+            <WrapPanel><Button x:Name="CutTemplate" IsEnabled="False" Content="Exportar plantilla"/><Button x:Name="CutLoad" IsEnabled="False" Content="Cargar comprobaciones"/></WrapPanel>
+            <TextBlock x:Name="CutTemplatePath" TextWrapping="Wrap"/>
+            <Label Content="Responsable"/><TextBox x:Name="CutOperator" IsEnabled="False"/>
+            <TextBlock x:Name="CutCounts" Text="Sin comprobaciones."/>
+            <DataGrid x:Name="CutChecks" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" Height="220">
+              <DataGrid.Columns><DataGridTextColumn Header="Comprobación" Binding="{Binding id}" Width="2*"/><DataGridTextColumn Header="Resultado" Binding="{Binding result}" Width="*"/><DataGridTextColumn Header="Evidencia" Binding="{Binding evidenceFile}" Width="2*"/></DataGrid.Columns>
+            </DataGrid>
+            <TextBlock x:Name="CutInstruction" TextWrapping="Wrap"/>
+            <ComboBox x:Name="CutCheckResult" SelectedIndex="0" IsEnabled="False"><ComboBoxItem Tag="not-tested" Content="Pendiente"/><ComboBoxItem Tag="passed" Content="Aprobada por operador"/><ComboBoxItem Tag="failed" Content="Fallida"/></ComboBox>
+            <Button x:Name="CutAttach" IsEnabled="False" Content="Adjuntar evidencia" HorizontalAlignment="Left"/>
+            <TextBlock x:Name="CutAttachment" TextWrapping="Wrap"/>
+            <Button x:Name="CutApply" IsEnabled="False" Content="Registrar comprobación seleccionada" HorizontalAlignment="Left"/>
+            <Label Content="Confirmación de borrador: GUARDAR REVISION DE CORTE"/><TextBox x:Name="CutSaveConfirmation"/>
+            <Button x:Name="CutSave" IsEnabled="False" Content="Guardar borrador" HorizontalAlignment="Left"/>
+            <TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Guardar no cierra el diario. Registrar resultado es definitivo: los fallos o pendientes bloquean el corte. Use perfiles recientes; no autoriza producción ni traslado."/>
+            <Button x:Name="CutRecord" IsEnabled="False" Style="{StaticResource Primary}" Content="Registrar resultado de corte" HorizontalAlignment="Left"/>
+            </StackPanel></GroupBox>
           </StackPanel></ScrollViewer>
         </TabItem>
       </TabControl>

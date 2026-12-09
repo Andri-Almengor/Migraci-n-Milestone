@@ -51,7 +51,7 @@ if ($Mode -eq 'Plan') {
 }
 if ($PlanHash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'Trusted original plan hash required.' }
 $folder=Assert-PackageLocalPath -Path $JournalFolder
-$lock=[IO.File]::Open((Join-Path $folder 'cutover.lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+$lock=[IO.File]::Open((Assert-PackageLocalPath -Path (Join-Path $folder 'cutover.lock')),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
 try {
     $entry=Read-Local (Join-Path $folder 'cutover-plan.json')
     $p=$entry.data
@@ -65,7 +65,12 @@ try {
     $intent=$null; $result=$null
     if (Test-Path -LiteralPath $intentPath) {
         $intent=Read-Local $intentPath
-        if ($intent.data.planSha256 -ne $PlanHash -or $intent.data.productionApproved -ne $false) { throw 'Invalid cutover intent.' }
+        if ($intent.data.planSha256 -ne $PlanHash -or $intent.data.productionApproved -ne $false -or $intent.data.capture -notmatch '\A[0-9]{8}-[0-9]{6}-[a-f0-9]{32}\z') { throw 'Invalid cutover intent.' }
+        $intentCapture=Join-Path $folder $intent.data.capture
+        $ia=Read-Local (Join-Path $intentCapture 'a.json'); $ib=Read-Local (Join-Path $intentCapture 'b.json')
+        if ($ia.sha256 -ne $intent.data.aSha256 -or $ib.sha256 -ne $intent.data.bSha256) { throw 'Cutover intent snapshot changed.' }
+        $initial=Compare-RoleCutoverObservation -Baseline $origin.data -A $ia.data -B $ib.data -HostB $p.hostB -ManagementService $p.managementService -RecordingService $p.recordingService -OldRecorder $p.oldRecorder
+        if ($initial.status -ne 'before-cutover-observed') { throw 'Initial cutover snapshot inconsistent.' }
     }
     $template=New-RoleCutoverTemplate -Plan $p -PlanHash $PlanHash
     if (Test-Path -LiteralPath $resultPath) {
@@ -81,7 +86,7 @@ try {
         if ($result.data.status -ne $expected) { throw 'Cutover result inconsistent.' }
     }
     $state=if ($result) { $result.data.status } elseif ($intent) { 'cutover-open-reconcile-before-action' } else { 'pending' }
-    if ($Mode -eq 'Status') { [pscustomobject]@{ status=$state; folder=$folder; executionAllowed=$false; retirementAllowed=$false }; return }
+    if ($Mode -eq 'Status') { [pscustomobject]@{ status=$state; folder=$folder; hostA=$p.hostA; hostB=$p.hostB; oldRecorder=$p.oldRecorder; newRecorder=if ($result) { $result.data.newRecorder } else { $null }; comparison=if ($result) { $comparison } else { $null }; executionAllowed=$false; retirementAllowed=$false }; return }
     if ($Mode -eq 'Template') {
         if (-not $intent -or $result) { throw 'Open cutover required.' }
         $output=New-MigrationWorkspace -Root $folder
