@@ -280,11 +280,13 @@ function Register-LabCoordinatorReview {
 
 function Stop-LabCoordinatorRun {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$Folder,[Parameter(Mandatory)][string]$EvidenceFile)
+    param([Parameter(Mandatory)][string]$Folder,[Parameter(Mandatory)][string]$EvidenceFile,[string]$ExpectedStep,[string]$ExpectedStatus)
     Invoke-LabCoordinatorLock $Folder {
         param($local)
         $state = Read-LabCoordinatorState $local
         if ($state.status -notin @('recovery-required','awaiting-review','pending')) { throw 'Run cannot be abandoned in its current state.' }
+        if (($ExpectedStatus -and $state.status -ne $ExpectedStatus) -or
+            ($ExpectedStep -and ($null -eq $state.nextStep -or $state.nextStep.id -ne $ExpectedStep))) { throw 'Coordinator changed; reload before abandoning.' }
         $file = Get-Item -LiteralPath (Assert-PackageLocalPath -Path $EvidenceFile)
         if ($file.PSIsContainer -or $file.Length -lt 1) { throw 'Nonempty recovery evidence required.' }
         Write-MigrationJson -Path (Join-Path $local 'lab-coordinator-abandoned.json') -Data ([pscustomobject]@{

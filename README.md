@@ -132,3 +132,5 @@ Los accesos directos usan lanzadores CMD para conservar errores y elegir PowerSh
 Acciones de preparación/simulación desde Seguimiento, inventario HTTPS con token en memoria y validación de formularios. CI incluye interacción sintética WPF. Las operaciones reales de laboratorio siguen usando sus consolas. Pendiente validación de la nueva compilación y pruebas de Milestone.
 
 La revisión 10C.2 de 0.9.2 incluye validación de formularios y evaluación gráfica de compatibilidad e intercambio. La primera prueba de interacción falló y la nueva revisión requiere CI antes de distribuir. Producción sigue bloqueada.
+
+Revisión 10C.3: controles gráficos de ensayo y recuperación no destructiva; se mantienen instalación y restauración reales en consola. 0.9.2 sigue pendiente de validación de interacción WPF.

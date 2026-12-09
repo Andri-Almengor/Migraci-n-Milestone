@@ -3,9 +3,6 @@
 param([string]$Root,[string]$Task,[hashtable]$InputData)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-foreach ($name in @('Workspace','Inventory','AdvancedInventory','Planning','BackupPackage','DestinationPreparation','WorkflowState')) {
-    Import-Module (Join-Path $Root "src/$name.psm1") -ErrorAction Stop
-}
 # Only fixed, localized validation messages cross the UI boundary. Never
 # display raw SQL/API errors or credentials. Recheck inputs in the worker.
 function Get-DesktopLocalItem {
@@ -22,8 +19,11 @@ function Get-DesktopLocalItem {
     return $local
 }
 try {
+foreach ($name in @('Workspace','Inventory','AdvancedInventory','Planning','BackupPackage','DestinationPreparation','WorkflowState')) {
+    Import-Module (Join-Path $Root "src/$name.psm1") -ErrorAction Stop
+}
 $workspace = $null
-if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','AssessSwap')) {
+if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','AssessSwap','CreateLabCoordinator')) {
     $workspace = Get-DesktopLocalItem -Path $InputData.workspace -Kind Folder -Label 'la carpeta de trabajo'
 }
 switch ($Task) {
@@ -193,9 +193,46 @@ switch ($Task) {
         }
         return [pscustomobject]@{ folder=$folder; path=$path; status=$report.status; message=("Hardware: " + $report.hardwareToMove.Count + " | Cameras: " + $report.cameraChecks.Count + " | " + $report.topologyComparison + [Environment]::NewLine + ($report.blockers -join [Environment]::NewLine)) }
     }
-    'LoadLabCoordinator' {
+    { $_ -in @('CreateLabCoordinator','LoadLabCoordinator','LabReview','LabAbandon','LabPrepare','LabValidate') } {
         Import-Module (Join-Path $Root 'src/LabCoordinator.psm1') -ErrorAction Stop
-        $folder = Get-DesktopLocalItem -Path $InputData.folder -Kind Folder -Label 'el coordinador de laboratorio'
+        if ($Task -eq 'CreateLabCoordinator') {
+            if ($InputData.confirmation -cne 'ENSAYO AISLADO') { throw 'DMS_INPUT: Confirme ENSAYO AISLADO tras verificar la VM y su snapshot.' }
+            foreach ($hash in @($InputData.manifestHash,$InputData.installerHash)) {
+                if ($hash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'DMS_INPUT: Introduzca ambos SHA-256 confiables de 64 caracteres.' }
+            }
+            $package = Get-DesktopLocalItem -Path $InputData.package -Kind Folder -Label 'el paquete original'
+            $profile = Get-DesktopLocalItem -Path $InputData.destination -Kind File -Label 'el perfil B original' -Extensions @('.json')
+            $installer = Get-DesktopLocalItem -Path $InputData.source -Kind File -Label 'el instalador original' -Extensions @('.exe')
+            $folder = New-LabCoordinator -Root $workspace -PackageFolder $package -ManifestHash $InputData.manifestHash -DestinationProfile $profile -Installer $installer -InstallerHash $InputData.installerHash
+        }
+        else {
+            $folder = Get-DesktopLocalItem -Path $InputData.folder -Kind Folder -Label 'el coordinador de laboratorio'
+        }
+        if ($Task -notin @('CreateLabCoordinator','LoadLabCoordinator')) {
+            $current = Get-LabCoordinatorStatus -Folder $folder
+            if ($null -eq $current.nextStep -or $current.nextStep.id -ne $InputData.step -or $current.status -ne $InputData.expectedStatus) { throw 'DMS_INPUT: El ensayo cambio. Consulte nuevamente su estado.' }
+            switch ($Task) {
+                'LabReview' {
+                    if ($InputData.confirmation -cne 'REVISADO' -or $current.status -ne 'awaiting-review') { throw 'DMS_INPUT: Compruebe el informe y confirme REVISADO.' }
+                    $evidence = Get-DesktopLocalItem -Path $InputData.evidence -Kind File -Label 'la evidencia de revision'
+                    Register-LabCoordinatorReview -Folder $folder -Step $InputData.step -ExpectedResultHash $InputData.resultHash -EvidenceFile $evidence
+                }
+                'LabAbandon' {
+                    if ($InputData.confirmation -cne 'ABANDONAR') { throw 'DMS_INPUT: Confirme ABANDONAR solo tras reconciliar y comprobar que no hay operaciones activas.' }
+                    $evidence = Get-DesktopLocalItem -Path $InputData.evidence -Kind File -Label 'la evidencia de reconciliacion'
+                    Stop-LabCoordinatorRun -Folder $folder -EvidenceFile $evidence -ExpectedStep $InputData.step -ExpectedStatus $InputData.expectedStatus
+                }
+                'LabPrepare' {
+                    if ($InputData.confirmation -cne 'EJECUTAR ENSAYO' -or $current.status -ne 'pending' -or $InputData.step -ne 'prepare') { throw 'DMS_INPUT: Confirme EJECUTAR ENSAYO para preparar el expediente.' }
+                    $null = Invoke-LabCoordinatorStep -Folder $folder -Step prepare -Confirm:$false
+                }
+                'LabValidate' {
+                    if ($InputData.confirmation -cne 'EJECUTAR ENSAYO' -or $current.status -ne 'pending' -or $InputData.step -ne 'validate') { throw 'DMS_INPUT: Confirme EJECUTAR ENSAYO tras comprobar servicios y aislamiento.' }
+                    $after = Get-DesktopLocalItem -Path $InputData.after -Kind File -Label 'el perfil avanzado posterior de laboratorio' -Extensions @('.json')
+                    $null = Invoke-LabCoordinatorStep -Folder $folder -Step validate -AfterProfile $after -Confirm:$false
+                }
+            }
+        }
         $labSummary = Get-LabCoordinatorStatus -Folder $folder
         $message = @($labSummary.steps | ForEach-Object { "$($_.id): $($_.status)" }) -join [Environment]::NewLine
         return [pscustomobject]@{ folder=$labSummary.folder; path=$null; status=$labSummary.status; message=$message; labSummary=$labSummary }

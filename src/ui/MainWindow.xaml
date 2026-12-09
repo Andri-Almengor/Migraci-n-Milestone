@@ -189,12 +189,28 @@
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
             <TextBlock FontSize="22" FontWeight="SemiBold" Text="Asistente de migración de ensayo"/>
             <TextBlock Margin="0,8" Foreground="#92400E" TextWrapping="Wrap" Text="Solo VM desechable y aislada de producción, distinta de A/B. Instala y restaura únicamente en laboratorio. No es simulación."/>
-            <Button x:Name="LabCoordinatorConsole" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Crear o reabrir ensayo (consola)"/>
+            <TextBlock TextWrapping="Wrap" Text="Para crear un ensayo reutilice el paquete de Respaldos, el perfil B original y el EXE original de Plan. El hash debe proceder de un canal confiable."/>
+            <Label Content="SHA-256 del manifiesto original"/><TextBox x:Name="LabManifestHash"/>
+            <Label Content="SHA-256 del instalador original"/><TextBox x:Name="LabInstallerHash"/>
+            <Label Content="Confirmación de aislamiento y snapshot: ENSAYO AISLADO"/><TextBox x:Name="LabCreateConfirmation"/>
+            <Button x:Name="CreateLabCoordinator" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Crear ensayo aislado"/>
+            <Button x:Name="LabCoordinatorConsole" HorizontalAlignment="Left" Content="Abrir consola de operaciones de laboratorio"/>
             <Label Content="Carpeta del coordinador existente" Target="{Binding ElementName=LabCoordinatorFolder}"/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabCoordinator" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabCoordinatorFolder"/></DockPanel>
             <Button x:Name="LoadLabCoordinator" HorizontalAlignment="Left" Content="Consultar estado"/>
             <ProgressBar x:Name="LabCoordinatorProgress" Height="12" Minimum="0" Maximum="100" Value="0" Margin="0,8"/>
             <TextBlock x:Name="LabCoordinatorStatus" TextWrapping="Wrap" Text="Sin ensayo consultado."/>
+            <DataGrid x:Name="LabSteps" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" Height="170" Margin="0,10,0,8">
+              <DataGrid.Columns><DataGridTextColumn Header="Etapa" Binding="{Binding title}" Width="*"/><DataGridTextColumn Header="Estado" Binding="{Binding status}" Width="160"/></DataGrid.Columns>
+            </DataGrid>
+            <TextBlock x:Name="LabNextInfo" TextWrapping="Wrap" Foreground="#92400E"/>
+            <Label Content="Perfil avanzado posterior del laboratorio (validación)"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabAfter" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabAfter"/></DockPanel>
+            <Label Content="Archivo local de evidencia revisada o reconciliación"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabEvidence" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabEvidence"/></DockPanel>
+            <Label Content="Confirmación de acción (EJECUTAR ENSAYO / REVISADO / ABANDONAR)"/>
+            <TextBox x:Name="LabActionConfirmation"/>
+            <WrapPanel><Button x:Name="RunLabSafeStep" IsEnabled="False" Content="Ejecutar preparación / validación"/><Button x:Name="ReviewLabStep" IsEnabled="False" Content="Registrar revisión"/><Button x:Name="AbandonLab" IsEnabled="False" Content="Abandonar ensayo"/></WrapPanel>
             <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Text="El progreso cuenta etapas revisadas. Si una etapa se interrumpe, revise los diarios y el estado real; no repita automáticamente."/>
           </StackPanel></ScrollViewer>
         </TabItem>

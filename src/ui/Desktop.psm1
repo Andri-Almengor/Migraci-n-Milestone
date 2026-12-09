@@ -25,12 +25,13 @@ function Start-MigrationDesktop {
         'WorkflowFolder','BrowseWorkflow','LoadWorkflow','WorkflowConsole','WorkflowProgress','WorkflowStatus',
         'WorkflowSteps','WorkflowAction','WorkflowEvidence','BrowseWorkflowEvidence','WorkflowConfirmation','ApplyWorkflowAction',
         'LabCoordinatorConsole','LabCoordinatorFolder','BrowseLabCoordinator','LoadLabCoordinator','LabCoordinatorProgress','LabCoordinatorStatus',
+        'LabManifestHash','LabInstallerHash','LabCreateConfirmation','CreateLabCoordinator','LabSteps','LabNextInfo','LabAfter','BrowseLabAfter','LabEvidence','BrowseLabEvidence','LabActionConfirmation','RunLabSafeStep','ReviewLabStep','AbandonLab',
         'OpenReport','Output','Busy','Status')) {
         $controls[$name] = $window.FindName($name)
         if ($null -eq $controls[$name]) { throw "Missing desktop control: $name" }
     }
     $state = @{ worker = $null; pending = $null; task = $null; lastFolder = $null; console = $null; token = $null
-        workflowSummary = $null; workflowFolder = $null; recorderSelection = $null }
+        workflowSummary = $null; workflowFolder = $null; recorderSelection = $null; labSummary = $null; labFolder = $null }
     $timer = New-Object Windows.Threading.DispatcherTimer
     $timer.Interval = [TimeSpan]::FromMilliseconds(250)
     $taskPath = Join-Path $Root 'src/ui/DesktopTasks.ps1'
@@ -61,7 +62,7 @@ function Start-MigrationDesktop {
     $startTask = {
         param([string]$Task,[hashtable]$Data)
         if ($state.worker -or $state.console) { if ($Data.ContainsKey('token') -and $Data.token) { $Data.token.Dispose() }; return }
-        if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','AssessSwap') -and [string]::IsNullOrWhiteSpace($Data.workspace)) {
+        if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','AssessSwap','CreateLabCoordinator') -and [string]::IsNullOrWhiteSpace($Data.workspace)) {
             if ($Data.ContainsKey('token') -and $Data.token) { $Data.token.Dispose() }
             & $showError 'Seleccione una ruta local absoluta para la carpeta de trabajo.'
             return
@@ -127,6 +128,18 @@ function Start-MigrationDesktop {
         $controls.WorkflowConfirmation.Clear()
         $controls.WorkflowEvidence.Clear()
     }.GetNewClosure()
+    $clearLab = {
+        $state.labSummary = $null; $state.labFolder = $null
+        $controls.LabSteps.ItemsSource = $null
+        $controls.LabCoordinatorProgress.Value = 0
+        $controls.LabCoordinatorStatus.Text = 'Consulte el ensayo para habilitar acciones.'
+        $controls.LabNextInfo.Text = ''
+        $controls.RunLabSafeStep.IsEnabled = $false
+        $controls.ReviewLabStep.IsEnabled = $false
+        $controls.AbandonLab.IsEnabled = $false
+        $controls.LabActionConfirmation.Clear()
+        $controls.LabEvidence.Clear()
+    }.GetNewClosure()
     $timer.Add_Tick({
         if ($state.console) {
             if (-not $state.console.HasExited) { return }
@@ -138,12 +151,16 @@ function Start-MigrationDesktop {
         elseif ($state.worker) {
             if (-not $state.pending.IsCompleted) { return }
             try {
-                $result = @($state.worker.EndInvoke($state.pending))
-                if ($state.worker.HadErrors -or $result.Count -ne 1) { throw 'Unexpected worker result.' }
+                $result = $state.worker.EndInvoke($state.pending)
+                if ($null -eq $result -or $result.Count -ne 1) { throw 'Unexpected worker result count.' }
                 $item = $result[0]
+                # A caught validation error can still set HadErrors. Accept only the
+                # explicit error envelope in that case, never a successful result.
+                if ($state.worker.HadErrors -and $item.status -ne 'desktop-error') { throw 'Worker reported unexpected errors.' }
                 if ($item.status -eq 'desktop-error') {
                     & $showError $item.message
                     if ($state.task -in @('LoadWorkflow','CreateWorkflow','WorkflowAction')) { & $clearWorkflowActions }
+                if ($state.task -in @('CreateLabCoordinator','LoadLabCoordinator','LabReview','LabAbandon','LabPrepare','LabValidate')) { & $clearLab }
                 }
                 else {
                 $state.lastFolder = $item.folder
@@ -172,6 +189,17 @@ function Start-MigrationDesktop {
                 if ($item.PSObject.Properties['labSummary']) {
                     $labSummary = $item.labSummary
                     $controls.LabCoordinatorFolder.Text = $item.folder
+                    $state.labSummary = $labSummary
+                    $state.labFolder = $item.folder
+                    $controls.LabSteps.ItemsSource = @($labSummary.steps)
+                    $controls.LabActionConfirmation.Clear()
+                    $controls.LabEvidence.Clear()
+                    $controls.LabCreateConfirmation.Clear()
+                    $next = $labSummary.nextStep
+                    $controls.RunLabSafeStep.IsEnabled = [bool]($next -and $labSummary.status -eq 'pending' -and $next.id -in @('prepare','validate'))
+                    $controls.ReviewLabStep.IsEnabled = [bool]($next -and $labSummary.status -eq 'awaiting-review')
+                    $controls.AbandonLab.IsEnabled = [bool]($next -and $labSummary.status -in @('pending','awaiting-review','recovery-required'))
+                    $controls.LabNextInfo.Text = if (-not $next) { 'No hay acciones disponibles.' } elseif ($labSummary.status -eq 'awaiting-review') { 'Revise el informe: ' + $next.artifactPath } elseif ($labSummary.status -eq 'recovery-required') { 'No repita. Reconcilie manualmente antes de abandonar.' } elseif ($next.id -in @('discover','install','restore')) { 'Use la consola de laboratorio para esta etapa. No ejecute en A/B.' } else { 'Confirme requisitos y aislamiento antes de ejecutar.' }
                     $labDone = @($labSummary.steps | Where-Object status -eq 'reviewed').Count
                     $controls.LabCoordinatorProgress.Value = 100.0 * $labDone / @($labSummary.steps).Count
                     $controls.LabCoordinatorStatus.Text = "$labDone / $(@($labSummary.steps).Count) | $($labSummary.status)"
@@ -213,12 +241,18 @@ function Start-MigrationDesktop {
                 }
             }
             catch {
+                if ($InteractionTest) {
+                    # Only synthetic CI inputs may emit exception details.
+                    Write-Host ("Synthetic worker failure: " + $_.Exception.Message + " | " + $_.ScriptStackTrace)
+                    foreach ($entry in $state.worker.Streams.Error) { Write-Host ("Synthetic error: " + $entry.Exception.Message) }
+                }
                 # Only explicitly generated form errors are safe to display.
                 $message = $_.Exception.Message
                 if ($state.worker.Streams.Error.Count -gt 0) { $message = $state.worker.Streams.Error[0].Exception.Message }
                 if ($message -match '\ADMS_INPUT: ([^\r\n]{1,180})\z') { & $showError $Matches[1] }
                 else { & $showError ("Operacion no completada. Revise los datos. Tipo: " + $_.Exception.GetType().Name) }
                 if ($state.task -in @('LoadWorkflow','CreateWorkflow','WorkflowAction')) { & $clearWorkflowActions }
+                if ($state.task -in @('CreateLabCoordinator','LoadLabCoordinator','LabReview','LabAbandon','LabPrepare','LabValidate')) { & $clearLab }
             }
             finally {
                 $state.worker.Dispose()
@@ -306,6 +340,29 @@ function Start-MigrationDesktop {
     $controls.WorkflowConsole.Add_Click({ & $startConsole 'Workflow' }.GetNewClosure())
     $controls.BrowseLabCoordinator.Add_Click({ & $pickFolder 'LabCoordinatorFolder' }.GetNewClosure())
     $controls.LoadLabCoordinator.Add_Click({ & $startTask 'LoadLabCoordinator' @{ folder=$controls.LabCoordinatorFolder.Text } }.GetNewClosure())
+    $controls.LabCoordinatorFolder.Add_TextChanged({
+        if ($state.labSummary -and $controls.LabCoordinatorFolder.Text -ine $state.labFolder) { & $clearLab }
+    }.GetNewClosure())
+    $controls.CreateLabCoordinator.Add_Click({
+        & $startTask 'CreateLabCoordinator' @{ workspace=$controls.Workspace.Text; package=$controls.PackageFolder.Text; destination=$controls.DestinationProfile.Text; source=$controls.SourceInstaller.Text
+            manifestHash=$controls.LabManifestHash.Text; installerHash=$controls.LabInstallerHash.Text; confirmation=$controls.LabCreateConfirmation.Text }
+    }.GetNewClosure())
+    $controls.BrowseLabAfter.Add_Click({ & $pickFile 'LabAfter' 'JSON (*.json)|*.json' }.GetNewClosure())
+    $controls.BrowseLabEvidence.Add_Click({ & $pickFile 'LabEvidence' 'Archivos de evidencia (*.*)|*.*' }.GetNewClosure())
+    $labAction = {
+        param([string]$Task)
+        $summary = $state.labSummary
+        if (-not $summary -or -not $summary.nextStep -or $controls.LabCoordinatorFolder.Text -ine $state.labFolder) { & $showError 'Consulte nuevamente el ensayo.'; return }
+        if ($Task -eq 'RunSafe') {
+            $Task = switch ($summary.nextStep.id) { 'prepare' { 'LabPrepare' }; 'validate' { 'LabValidate' }; default { '' } }
+            if (-not $Task) { & $showError 'Esta etapa requiere la consola.'; return }
+        }
+        & $startTask $Task @{ folder=$state.labFolder; step=$summary.nextStep.id; expectedStatus=$summary.status; resultHash=$summary.nextStep.resultSha256
+            confirmation=$controls.LabActionConfirmation.Text; evidence=$controls.LabEvidence.Text; after=$controls.LabAfter.Text }
+    }.GetNewClosure()
+    $controls.RunLabSafeStep.Add_Click({ & $labAction 'RunSafe' }.GetNewClosure())
+    $controls.ReviewLabStep.Add_Click({ & $labAction 'LabReview' }.GetNewClosure())
+    $controls.AbandonLab.Add_Click({ & $labAction 'LabAbandon' }.GetNewClosure())
     $controls.LabCoordinatorConsole.Add_Click({ & $startConsole 'LabCoordinator' }.GetNewClosure())
     $controls.OpenReport.Add_Click({
         if ($state.lastFolder -and (Test-Path -LiteralPath $state.lastFolder -PathType Container)) {
@@ -366,6 +423,18 @@ function Start-MigrationDesktop {
             if ($controls.Status.Text -like 'Error*' -or -not $state.lastFolder) { throw ("Upgrade assessment UI failed: " + $controls.Output.Text) }
             $upgradeReport = Get-Content -LiteralPath (Join-Path $state.lastFolder 'upgrade-assessment.json') -Raw | ConvertFrom-Json
             if ($upgradeReport.executionAllowed -ne $false -or $upgradeReport.route.status -ne 'route-unverified') { throw 'Upgrade assessment must remain blocked.' }
+            # Synthetic lab journal: exercise load/abandon, never invoke installation/restore.
+            $lab = Join-Path $fixture 'lab'
+            $null = New-Item -ItemType Directory -Path $lab
+            $config = [pscustomobject]@{ schemaVersion=1; mode='IsolatedSameVersionLab'; host=$env:COMPUTERNAME; originHost='SYNTHETIC-A'; destinationHost='SYNTHETIC-B'; productionApproved=$false }
+            [IO.File]::WriteAllText((Join-Path $lab 'lab-coordinator.json'),(ConvertTo-Json -InputObject $config))
+            $controls.LabCoordinatorFolder.Text = $lab
+            & $clickAndWait $controls.LoadLabCoordinator
+            if (-not $state.labSummary -or $state.labSummary.status -ne 'pending' -or -not $controls.RunLabSafeStep.IsEnabled -or $controls.ReviewLabStep.IsEnabled) { throw ("Lab load binding failed: " + $controls.Output.Text) }
+            $controls.LabActionConfirmation.Text = 'ABANDONAR'
+            $controls.LabEvidence.Text = $plan
+            & $clickAndWait $controls.AbandonLab
+            if (-not $state.labSummary -or $state.labSummary.status -ne 'abandoned' -or $controls.RunLabSafeStep.IsEnabled -or $controls.AbandonLab.IsEnabled) { throw ("Lab abandon binding failed: " + $controls.Output.Text) }
             Write-Output 'WPF synthetic interaction checks passed.'
         }
         finally {

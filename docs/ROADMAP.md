@@ -69,3 +69,6 @@ Inventario HTTPS con token en memoria, seguimiento gráfico de preparación/simu
 
 ### 10C.2
 CI 35/36: unitarias y carga inicial aprobadas; interacción WPF falla al mostrar validación de carpeta vacía. Se añade validación inmediata y resultado de error estructurado, conservando prueba original y ampliándola a carpeta inexistente. Evaluaciones gráficas de compatibilidad e intercambio por selección de grabadores, sin operaciones reales. Pendiente confirmar CI; 0.9.1 sigue siendo distribución aprobada.
+
+### 10C.3
+Corrección de tratamiento de colección de resultados y HadErrors; diagnósticos sintéticos. Laboratorio gráfico: creación, estado, preparación/validación, revisión y abandono con guardas; descubrimiento/instalación/restauración en consola. CI del nuevo commit pendiente. No certificar operaciones reales.
