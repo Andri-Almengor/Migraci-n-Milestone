@@ -394,6 +394,22 @@ switch ($Task) {
         $summary = Get-MigrationWorkflowSummary -State $updated
         return [pscustomobject]@{ folder=$folder; path=$null; status=$summary.status; message='Accion registrada. No autoriza produccion.'; summary=$summary }
     }
+    'UpgradePostReview' {
+        if ($InputData.mode -cnotin @('Observe','Template','Assess')) { throw 'DMS_INPUT: Accion de revision no admitida.' }
+        $rootOutput=Get-DesktopLocalItem -Path $InputData.workspace -Kind Folder -Label 'la carpeta de trabajo'
+        $review=Get-DesktopLocalItem -Path $InputData.review -Kind File -Label 'la revision previa de componentes' -Extensions @('.json')
+        $after=Get-DesktopLocalItem -Path $InputData.after -Kind File -Label 'el perfil Destination posterior' -Extensions @('.json')
+        if ($InputData.hash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'DMS_INPUT: Indique el SHA-256 original de la revision previa.' }
+        $parameters=@{ Mode=$InputData.mode; ReviewFile=$review; ReviewHash=$InputData.hash; AfterProfile=$after; OutputRoot=$rootOutput }
+        if ($InputData.mode -eq 'Assess') {
+            if ($InputData.confirmation -cne 'REGISTRAR REVISION DE ACTUALIZACION') { throw 'DMS_INPUT: Confirme REGISTRAR REVISION DE ACTUALIZACION.' }
+            $parameters.Confirmation=$InputData.confirmation
+            $parameters.ResultsFile=Get-DesktopLocalItem -Path $InputData.results -Kind File -Label 'los resultados posteriores' -Extensions @('.json')
+            $parameters.EvidenceFolder=Get-DesktopLocalItem -Path $InputData.evidence -Kind Folder -Label 'las evidencias posteriores'
+        }
+        $result=& (Join-Path $Root 'Start-UpgradeReview.ps1') @parameters
+        return [pscustomobject]@{ folder=$result.folder; path=$result.path; status=$result.status; message='Revision de observaciones; no autoriza actualizacion, reintento o rollback.'; upgradePost=$result }
+    }
     'AssessUpgrade' {
         Import-Module (Join-Path $Root 'src/UpgradeCompatibility.psm1') -ErrorAction Stop
         $edition = $InputData.edition.Trim()
@@ -440,7 +456,7 @@ switch ($Task) {
             [IO.File]::WriteAllBytes((Join-Path $folder 'upgrade-destination-profile.json'),$bytes)
             Write-MigrationJson -Path (Join-Path $folder 'upgrade-component-review.json') -Data $componentReview
         }
-        return [pscustomobject]@{ folder=$folder; path=$path; status=$report.status; message=("Ruta: " + $report.route.status + [Environment]::NewLine + ($report.blockers -join [Environment]::NewLine)); upgradeReview=$componentReview }
+        return [pscustomobject]@{ folder=$folder; path=$path; status=$report.status; message=("Ruta: " + $report.route.status + [Environment]::NewLine + ($report.blockers -join [Environment]::NewLine)); upgradeReview=$componentReview; upgradeReviewHash=if ($componentReview) { (Get-FileHash -LiteralPath (Join-Path $folder 'upgrade-component-review.json') -Algorithm SHA256).Hash } else { $null } }
     }
     'LoadSwapRecorders' {
         Import-Module (Join-Path $Root 'src/RoleSwap.psm1') -ErrorAction Stop

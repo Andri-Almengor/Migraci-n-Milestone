@@ -194,3 +194,6 @@ Panel gráfico de preparación, reconciliación y revisión de evidencias del ca
 
 ### Preview 0.9.23 — revisión de actualización distribuida
 Lista de componentes por GUID, comprobación de build registrado, requisitos y catálogo, informe y vista WPF. No habilita rutas no certificadas. Corrección de corte A/B pendiente de confirmación CI.
+
+### Preview 0.9.24 — revisión posterior de actualización
+Comparación de build, topología y almacenamiento observado, expediente funcional y diagnóstico de recuperación CLI/WPF. No autoriza upgrade ni rollback. CI pendiente.

@@ -852,3 +852,21 @@ $sameAssessment=New-UpgradeAssessment -Catalog $catalog -Edition 'Professional+'
 $sameReview=New-UpgradeComponentReview -Assessment $sameAssessment -Profile $upgradeProfile -ProfileHash ('A'*64) -CatalogHash ('B'*64) -SourceBuild '24.2.1.0' -TargetBuild '24.2.1.0'
 Assert-True ($sameReview.route.status -eq 'same-release' -and @($sameReview.components | Where-Object status -ne 'same-release-migration-review').Count -eq 0 -and -not $sameReview.executionAllowed) 'Same release must not propose an upgrade.'
 Write-Host 'Upgrade component review checks passed.'
+
+# 11D.4B: synthetic post-upgrade comparisons and immutable review binding.
+$postBefore=$upgradeProfile | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+foreach ($rec in $postBefore.advancedProbes[0].data.recorders) { $rec.storage=@([pscustomobject]@{id=[guid]::NewGuid().ToString(); path='D:\Fixture'; retentionTimeInDays=30}) }
+$postAfter=$postBefore | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+$postAfter.probes[0].data[0].DisplayVersion='26.2.1.0'
+$postObservation=Get-UpgradePostObservation -Review $componentReview -Before $postBefore -After $postAfter
+Assert-True ($postObservation.status -eq 'target-build-observed-functional-review-required' -and -not $postObservation.upgradeApproved) 'Target build is not an upgrade certificate.'
+$postTemplate=New-UpgradePostTemplate -Review $componentReview -Observation $postObservation -ReviewHash ('C'*64) -AfterHash ('D'*64)
+Assert-True (@($postTemplate.checks | Where-Object id -like 'recorder-*').Count -eq 2 -and @($postTemplate.checks | Where-Object result -ne 'not-tested').Count -eq 0) 'Each recorder requires evidence.'
+$unchanged=Get-UpgradePostObservation -Review $componentReview -Before $postBefore -After $postBefore
+Assert-True ($unchanged.status -eq 'original-build-observed-no-retry' -and -not $unchanged.automaticRetryAllowed) 'Original build never permits blind retry.'
+$postAfter.advancedProbes[0].data.recorders[0].storage[0].retentionTimeInDays=1
+$changed=Get-UpgradePostObservation -Review $componentReview -Before $postBefore -After $postAfter
+Assert-True ($changed.status -eq 'topology-or-storage-differences-stop' -and -not $changed.rollbackAllowed) 'Retention difference must stop.'
+$postAfter.computerName='WRONG'
+Assert-Throws { Get-UpgradePostObservation -Review $componentReview -Before $postBefore -After $postAfter } 'Different management host rejected.'
+Write-Host 'Post-upgrade synthetic observation checks passed.'

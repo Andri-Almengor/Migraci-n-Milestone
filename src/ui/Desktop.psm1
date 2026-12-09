@@ -33,6 +33,7 @@ function Start-MigrationDesktop {
         'PilotGateway','PilotBrowse','PilotFile','PilotLoad','PilotSavedHash','PilotHash','PilotToken','PilotConfirmation','PilotSubmit','PilotObserve','PilotState','PilotProgress','PilotDetail',
         'DashLab','BrowseDashLab','DashFunctional','BrowseDashFunctional','DashFunctionalEvidence','BrowseDashFunctionalEvidence','DashMove','BrowseDashMove','DashProfile','BrowseDashProfile','DashHistory','BrowseDashHistory','DashHistoryEvidence','BrowseDashHistoryEvidence','DashInventory','DashPlan','DashBackup','DashPrepare','DashWorkflow','DashLabNav','DashFunctionalNav','DashMoveNav','DashHash','DashCopy','DashRefresh','DashAudit','DashStatus','DashRows','DashBlockers','DashReport',
         'CutA','BrowseCutA','CutB','BrowseCutB','CutPackage','BrowseCutPackage','CutManifest','CutManagement','CutRecording','CutOld','CutFolder','BrowseCutFolder','CutHash','CutNew','CutReview','BrowseCutReview','CutEvidence','BrowseCutEvidence','CutCopy','CutPlan','CutConfirmation','CutStatus','CutBegin','CutObserve','CutState','CutObservation','CutIssues','CutTemplate','CutLoad','CutTemplatePath','CutOperator','CutCounts','CutChecks','CutInstruction','CutCheckResult','CutAttach','CutAttachment','CutApply','CutSaveConfirmation','CutSave','CutRecord','DashCutNav',
+        'UpgradeReviewHash','UpPostFile','BrowseUpPostFile','UpPostHash','UpPostAfter','BrowseUpPostAfter','UpPostResults','BrowseUpPostResults','UpPostEvidence','BrowseUpPostEvidence','UpPostConfirm','UpPostObserve','UpPostAssess','UpPostStatus','UpPostRows','UpPostIssues',
         'OpenReport','Output','Busy','Status')) {
         $controls[$name] = $window.FindName($name)
         if ($null -eq $controls[$name]) { throw "Missing desktop control: $name" }
@@ -342,8 +343,16 @@ function Start-MigrationDesktop {
                 if ($item.PSObject.Properties['upgradeReview'] -and $item.upgradeReview) {
                     $review=$item.upgradeReview
                     $controls.UpgradeComponents.ItemsSource=@($review.components)
+                    $controls.UpgradeReviewHash.Text="SHA-256 (conserve por separado): $($item.upgradeReviewHash)"
                     $controls.UpgradeReviewState.Text="$($review.status) | Ruta: $($review.route.status) | Grabadores: $($review.recorderCount) | Camaras: $($review.cameraCount)"
                     $controls.UpgradeReviewIssues.Text=(@($review.issues)+@($review.warnings) -join [Environment]::NewLine)
+                }
+                if ($item.PSObject.Properties['upgradePost']) {
+                    $post=$item.upgradePost
+                    $obs=$post.observation
+                    $controls.UpPostStatus.Text="$($post.status) | $($obs.status) | Build antes: $($obs.beforeBuild) | despues: $($obs.afterBuild) | esperado: $($obs.expectedBuild)"
+                    $controls.UpPostRows.ItemsSource=@($obs.recorders)
+                    $controls.UpPostIssues.Text=(@($obs.issues)+@("Plantilla: $($post.templatePath)","Informe: $($post.path)","SHA-256: $($post.sha256)","Ruta: $($obs.routeStatus). No se autoriza reintento ni rollback.") -join [Environment]::NewLine)
                 }
                 if ($item.PSObject.Properties['cutSummary']) {
                     $cut=$item.cutSummary
@@ -927,6 +936,7 @@ function Start-MigrationDesktop {
         $controls.UpgradeComponents.ItemsSource=$null
         $controls.UpgradeReviewState.Text='Sin revision de componentes actual.'
         $controls.UpgradeReviewIssues.Text=''
+        $controls.UpgradeReviewHash.Text=''
     }.GetNewClosure()
     foreach ($name in @('UpgradeEdition','UpgradeFrom','UpgradeTo','UpgradeWindows','UpgradeSql','UpgradeRuntimes','UpgradeProfile','UpgradeSourceBuild','UpgradeTargetBuild','SourceInstaller','TargetInstaller','Workspace')) {
         $controls[$name].Add_TextChanged({ & $clearUpgradeReview }.GetNewClosure())
@@ -936,6 +946,26 @@ function Start-MigrationDesktop {
         & $clearUpgradeReview
         & $startTask 'AssessUpgrade' @{ workspace=$controls.Workspace.Text; edition=$controls.UpgradeEdition.Text; from=$controls.UpgradeFrom.Text; to=$controls.UpgradeTo.Text; windows=$controls.UpgradeWindows.Text; sql=$controls.UpgradeSql.Text; runtimes=$controls.UpgradeRuntimes.Text; source=$controls.SourceInstaller.Text; target=$controls.TargetInstaller.Text; upgradeProfile=$controls.UpgradeProfile.Text; sourceBuild=$controls.UpgradeSourceBuild.Text; targetBuild=$controls.UpgradeTargetBuild.Text }
     }.GetNewClosure())
+    $controls.BrowseUpPostFile.Add_Click({ & $pickFile 'UpPostFile' 'JSON (*.json)|*.json' }.GetNewClosure())
+    $controls.BrowseUpPostAfter.Add_Click({ & $pickFile 'UpPostAfter' 'JSON (*.json)|*.json' }.GetNewClosure())
+    $controls.BrowseUpPostResults.Add_Click({ & $pickFile 'UpPostResults' 'JSON (*.json)|*.json' }.GetNewClosure())
+    $controls.BrowseUpPostEvidence.Add_Click({ & $pickFolder 'UpPostEvidence' }.GetNewClosure())
+    $clearUpPost={
+        $controls.UpPostRows.ItemsSource=$null
+        $controls.UpPostStatus.Text='Sin observacion posterior actual.'
+        $controls.UpPostIssues.Text=''
+    }.GetNewClosure()
+    foreach ($name in @('UpPostFile','UpPostHash','UpPostAfter','UpPostResults','UpPostEvidence','Workspace')) {
+        $controls[$name].Add_TextChanged({ & $clearUpPost }.GetNewClosure())
+    }
+    $upPostAction={
+        param([string]$Mode)
+        if ($state.worker -or $state.console) { return }
+        & $clearUpPost
+        & $startTask 'UpgradePostReview' @{ mode=$Mode; workspace=$controls.Workspace.Text; review=$controls.UpPostFile.Text; hash=$controls.UpPostHash.Text; after=$controls.UpPostAfter.Text; results=$controls.UpPostResults.Text; evidence=$controls.UpPostEvidence.Text; confirmation=$controls.UpPostConfirm.Text }
+    }.GetNewClosure()
+    $controls.UpPostObserve.Add_Click({ & $upPostAction 'Observe' }.GetNewClosure())
+    $controls.UpPostAssess.Add_Click({ & $upPostAction 'Assess' }.GetNewClosure())
     $invalidateSwap = {
         $state.recorderSelection = $null
         $controls.SwapOld.Items.Clear()

@@ -190,4 +190,96 @@ function New-UpgradeComponentReview {
         releaseCompatibilityCertified=$false; executionAllowed=$false; productionApproved=$false; retirementAllowed=$false; upgradeApproved=$false
     }
 }
-Export-ModuleMember -Function Read-UpgradeCatalog, Find-DocumentedUpgradeRoute, Get-UpgradeEnvironmentAssessment, New-UpgradeAssessment, New-UpgradeComponentReview
+# Review of an externally performed upgrade. Never authorizes retry/rollback.
+function Get-UpgradePostObservation {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Review,[Parameter(Mandatory)]$Before,[Parameter(Mandatory)]$After)
+    Import-Module (Join-Path $PSScriptRoot 'RoleSwap.psm1') -ErrorAction Stop
+    if ($Review.mode -ne 'UpgradeComponentReviewOnly' -or $Review.executionAllowed -ne $false -or $Review.upgradeApproved -ne $false -or $Review.productionApproved -ne $false) { throw 'Blocked component review required.' }
+    if ($Before.operatorRole -ne 'Destination' -or $After.operatorRole -ne 'Destination' -or $Before.computerName -ne $Review.host -or $After.computerName -ne $Review.host) { throw 'Upgrade observation must be from same management host.' }
+    $old=Get-RoleSwapTopology -Profile $Before
+    $new=Get-RoleSwapTopology -Profile $After
+    if ($old.siteId -ne $Review.siteId -or $new.siteId -ne $old.siteId) { throw 'Upgrade observation site differs.' }
+    $issues=New-Object 'System.Collections.Generic.List[string]'
+    foreach ($issue in @(Get-TopologyStateIssues -Topology $old -Label 'before')+@(Get-TopologyStateIssues -Topology $new -Label 'after')) { $issues.Add($issue) }
+    foreach ($kind in @('recorders','hardware','cameras')) {
+        foreach ($id in $old.$kind.Keys) {
+            if (-not $new.$kind.ContainsKey($id)) { $issues.Add("Missing $kind : $id"); continue }
+            if ($kind -eq 'recorders') { continue }
+            $a=$old.$kind[$id]; $b=$new.$kind[$id]
+            if ($a.recorderId -ne $b.recorderId -or $a.enabled -ne $b.enabled) { $issues.Add("Changed $kind assignment/state : $id") }
+            if ($kind -eq 'cameras' -and ($a.hardwareId -ne $b.hardwareId -or $a.recordingEnabled -ne $b.recordingEnabled)) { $issues.Add("Changed camera binding/recording : $id") }
+        }
+        foreach ($id in $new.$kind.Keys) { if (-not $old.$kind.ContainsKey($id)) { $issues.Add("Unexpected $kind : $id") } }
+    }
+    $recorderRows=@(foreach ($id in @($old.recorders.Keys | Sort-Object)) {
+        if (-not $new.recorders.ContainsKey($id)) { continue }
+        $a=$old.recorders[$id]; $b=$new.recorders[$id]
+        $av=if ($a.recorder.PSObject.Properties['version']) { $a.recorder.version } else { $null }
+        $bv=if ($b.recorder.PSObject.Properties['version']) { $b.recorder.version } else { $null }
+        # Storage IDs and exposed fields only; no claim about physical media.
+        $as=@{}; $bs=@{}
+        foreach ($node in @($a.storage)) {
+            $sid=[string]$node.id
+            if (-not $sid -or $as.ContainsKey($sid)) { throw 'Missing or duplicate baseline storage identity.' }
+            $as[$sid]=$node
+        }
+        foreach ($node in @($b.storage)) {
+            $sid=[string]$node.id
+            if (-not $sid -or $bs.ContainsKey($sid)) { throw 'Missing or duplicate observed storage identity.' }
+            $bs[$sid]=$node
+        }
+        if ($as.Count -eq 0 -or $bs.Count -eq 0) { $issues.Add("Storage not observed for recorder: $id") }
+        foreach ($sid in $as.Keys) {
+            if (-not $bs.ContainsKey($sid)) { $issues.Add("Missing storage: $id / $sid"); continue }
+            foreach ($field in @('path','retentionTime','retentionTimeInDays','maxSize')) {
+                $p=$as[$sid].PSObject.Properties[$field]; $q=$bs[$sid].PSObject.Properties[$field]
+                if (($null -ne $p) -ne ($null -ne $q) -or ($p -and $q -and [string]$p.Value -cne [string]$q.Value)) { $issues.Add("Storage field differs: $id / $sid / $field") }
+            }
+        }
+        foreach ($sid in $bs.Keys) { if (-not $as.ContainsKey($sid)) { $issues.Add("Unexpected storage: $id / $sid") } }
+        [pscustomobject]@{ recorderId=$id; beforeVersion=$av; afterVersion=$bv; beforeStorages=$as.Count; afterStorages=$bs.Count; versionCompatibilityVerified=$false }
+    })
+    function Read-RegisteredBuild($profile) {
+        $probe=@($profile.probes | Where-Object { $_.name -eq 'products' -and $_.status -eq 'ok' })
+        if ($probe.Count -ne 1) { return $null }
+        $products=@($probe[0].data | Where-Object DisplayName -match '(?i)XProtect.*Management Server')
+        if ($products.Count -eq 1 -and $products[0].DisplayVersion) { return [string]$products[0].DisplayVersion }
+    }
+    $beforeBuild=Read-RegisteredBuild $Before
+    $afterBuild=Read-RegisteredBuild $After
+    if (-not $beforeBuild -or $beforeBuild -cne $Review.sourceBuild -or $beforeBuild -cne $Review.observedManagementVersion) { throw 'Baseline management build does not match review.' }
+    $state=if ($issues.Count) { 'topology-or-storage-differences-stop' }
+        elseif (-not $afterBuild -or -not $Review.targetBuild) { 'build-unknown-stop' }
+        elseif ($Review.sourceRelease -eq $Review.targetRelease -and $Review.sourceBuild -ceq $Review.targetBuild -and $afterBuild -ceq $beforeBuild) { 'same-build-observed-functional-review-required' }
+        elseif ($afterBuild -ceq $beforeBuild) { 'original-build-observed-no-retry' }
+        elseif ($afterBuild -ceq $Review.targetBuild) { 'target-build-observed-functional-review-required' }
+        else { 'unexpected-build-stop' }
+    [pscustomobject]@{
+        status=$state; siteId=$old.siteId; host=$Review.host; beforeBuild=$beforeBuild; afterBuild=$afterBuild; expectedBuild=$Review.targetBuild
+        recorders=$recorderRows; issues=@($issues.ToArray()); routeStatus=$Review.route.status
+        routeCertified=$false; topologyCoverageLimited=$true; playbackVerified=$false; sqlIntegrityVerified=$false
+        automaticRetryAllowed=$false; rollbackAllowed=$false; executionAllowed=$false; productionApproved=$false; retirementAllowed=$false; upgradeApproved=$false
+    }
+}
+function New-UpgradePostTemplate {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Review,[Parameter(Mandatory)]$Observation,[Parameter(Mandatory)][string]$ReviewHash,[Parameter(Mandatory)][string]$AfterHash)
+    foreach ($hash in @($ReviewHash,$AfterHash,$Review.profileSha256)) { if ($hash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'Invalid post-upgrade evidence hash.' } }
+    $checks=@(
+        @('route-build','site','Independently verify exact edition, builds, patch levels, supported route and installer history. Do not infer route from target build.'),
+        @('recovery-point','site','Verify pre-upgrade SQL/CNF backup, checksum, restore rehearsal and recovery point. No automatic rollback or downgrade.'),
+        @('sql-integrity','site','Review database availability, vendor schema upgrade and DBCC CHECKDB evidence; do not modify database.'),
+        @('management','site','Verify management, login, certificates, licensing, roles, rules, events and integrations.'),
+        @('clients-failover','site','Verify clients, encryption, stream consumers, failover and remote sites as applicable; document absence if not applicable.'),
+        @('logs','site','Review log retention and migration; document old log accessibility and changes.'),
+        foreach ($rec in $Observation.recorders) {
+            ,@("recorder-$($rec.recorderId)",$rec.recorderId,'Verify actual recorder build, Device Pack, live video, new and old playback, storage capacity, retention and Evidence Locks for all associated cameras; document gaps.')
+        }
+    )
+    [pscustomobject]@{ schemaVersion=1; mode='UpgradePostObservationReview'; configSha256=$ReviewHash; validationSha256=$AfterHash; manifestSha256=$Review.profileSha256
+        host=$Review.host; siteId=$Review.siteId; operator=''
+        checks=@(foreach ($row in $checks) { [pscustomobject]@{ id=$row[0]; subjectId=$row[1]; instruction=$row[2]; result='not-tested'; evidenceFile=''; evidenceSha256='' } })
+        productionApproved=$false; retirementAllowed=$false; upgradeApproved=$false }
+}
+Export-ModuleMember -Function Read-UpgradeCatalog, Find-DocumentedUpgradeRoute, Get-UpgradeEnvironmentAssessment, New-UpgradeAssessment, New-UpgradeComponentReview, Get-UpgradePostObservation, New-UpgradePostTemplate

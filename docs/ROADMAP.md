@@ -138,3 +138,6 @@ Pestaña Corte A/B, navegación Inicio, selección de perfiles/paquete/hash, est
 
 ### 11D.4A — 0.9.23
 Revisión de actualización por componente y GUID, perfil Destination, build declarado frente a registro, identidad del instalador, catálogo y snapshot ligados por SHA-256, vista WPF. Distingue misma versión de upgrade; no agrega rutas no certificadas. Corrección propuesta para fallo de CI 0.9.22 en Begin de corte: parámetro GUID opcional explícito y omitido al iniciar; diagnóstico sintético ampliado. CI pendiente; ejecución de upgrade sigue bloqueada por catálogo sin aristas.
+
+### 11D.4B — 0.9.24
+Revisión posterior CLI/WPF ligada al informe previo por hash y perfil conservado, compara build registrado, sitio, GUID, estados, asignaciones y campos observados de almacenamiento. Plantilla funcional y evaluación por operador, sin reintento/downgrade/rollback automático. CI pendiente; ruta de actualización y laboratorio real siguen sin certificar.

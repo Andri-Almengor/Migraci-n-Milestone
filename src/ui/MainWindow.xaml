@@ -188,6 +188,22 @@
               <DataGrid.Columns><DataGridTextColumn Header="Orden" Binding="{Binding order}" Width="60"/><DataGridTextColumn Header="Componente" Binding="{Binding component}" Width="*"/><DataGridTextColumn Header="Identidad" Binding="{Binding identity}" Width="*"/><DataGridTextColumn Header="Revisión requerida" Binding="{Binding action}" Width="3*"/></DataGrid.Columns>
             </DataGrid>
             <TextBlock x:Name="UpgradeReviewIssues" TextWrapping="Wrap" Foreground="#92400E"/>
+            <TextBlock x:Name="UpgradeReviewHash" TextWrapping="Wrap"/>
+            <GroupBox Header="Validación posterior y recuperación"><StackPanel Margin="8">
+            <TextBlock TextWrapping="Wrap" Text="Use el informe previo y su perfil conservado en la misma carpeta. Seleccione perfil posterior del mismo Management. No reintente ni revierta por una observación de versión."/>
+            <Label Content="Informe previo upgrade-component-review.json"/><DockPanel><Button x:Name="BrowseUpPostFile" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpPostFile"/></DockPanel>
+            <Label Content="SHA-256 independiente de la revisión previa"/><TextBox x:Name="UpPostHash"/>
+            <Label Content="Perfil Destination posterior"/><DockPanel><Button x:Name="BrowseUpPostAfter" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpPostAfter"/></DockPanel>
+            <Label Content="Resultados posteriores (copia de plantilla JSON)"/><DockPanel><Button x:Name="BrowseUpPostResults" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpPostResults"/></DockPanel>
+            <Label Content="Carpeta local de evidencias"/><DockPanel><Button x:Name="BrowseUpPostEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpPostEvidence"/></DockPanel>
+            <Label Content="Confirmación: REGISTRAR REVISION DE ACTUALIZACION"/><TextBox x:Name="UpPostConfirm"/>
+            <WrapPanel><Button x:Name="UpPostObserve" Content="Comparar y generar plantilla"/><Button x:Name="UpPostAssess" Content="Evaluar evidencias posteriores"/></WrapPanel>
+            <TextBlock x:Name="UpPostStatus" TextWrapping="Wrap" Foreground="#92400E" Text="Sin observación posterior."/>
+            <DataGrid x:Name="UpPostRows" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="160"><DataGrid.Columns>
+            <DataGridTextColumn Header="Grabador GUID" Binding="{Binding recorderId}" Width="2*"/><DataGridTextColumn Header="Versión antes" Binding="{Binding beforeVersion}" Width="*"/><DataGridTextColumn Header="Versión después" Binding="{Binding afterVersion}" Width="*"/>
+            </DataGrid.Columns></DataGrid>
+            <TextBlock x:Name="UpPostIssues" TextWrapping="Wrap"/>
+            </StackPanel></GroupBox>
             <Separator Margin="0,12"/>
             <TextBlock FontSize="20" FontWeight="SemiBold" Text="Intercambio de grabadores A/B"/>
             <TextBlock TextWrapping="Wrap" Text="Usa los perfiles A y B originales indicados en Plan. Seleccione grabadores observados; compruebe su identidad física en Management Client."/>

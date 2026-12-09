@@ -70,3 +70,6 @@ En la pestaña Corte A/B seleccione paquete, SHA-256 original del manifiesto, pe
 
 ### 0.9.23 — actualización por componentes
 Preparación permite evaluar versión y build y, con perfil avanzado Destination, mostrar lista de componentes y grabadores individuales con bloqueos. Cambiar entradas borra resultados. Sin ruta documentada no se habilita ejecución. Para migrar sin actualizar indique mismo release y confirme build.
+
+### 0.9.24 — revisión posterior de actualización
+En Preparación copie por separado el hash de revisión previa, conserve su perfil adyacente. Use Validación posterior para comparar perfiles, exportar plantilla y evaluar copia completada externamente con evidencias. Cambios de campos invalidan vista. No ejecuta recuperación automática.
