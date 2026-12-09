@@ -42,3 +42,8 @@ obj/
 **/camera-validation.csv
 
 /artifacts/
+
+**/integration-dossier.json
+**/installer-discovery-intent.json
+**/installer-discovery-result.json
+**/generated/Arguments.xml

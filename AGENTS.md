@@ -18,3 +18,5 @@
 - Comparar dispositivos por GUID y sitio; no deducir propietario por nombre. No equiparar cambio de grabador con traslado de medios. No retirar servicios ni borrar almacenamiento sin pruebas independientes de historico y Evidence Lock.
 
 - Mantener la UI separada de las operaciones; reutilizar los modulos y conservar bloqueos. No construir comandos arbitrarios con entradas de usuario. Agregar archivos nuevos necesarios a la lista explicita del empaquetado y pruebas de carga XAML.
+
+- No deducir argumentos de instalacion por nombre; obtenerlos del binario oficial exacto y revisar el esquema. No almacenar valores XML sensibles en reportes. Verificar que informes de ensayo corresponden al manifiesto y a todas las bases.

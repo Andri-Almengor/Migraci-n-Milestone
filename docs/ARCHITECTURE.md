@@ -46,3 +46,6 @@ RoleSwap compara topología observada de un sitio único mediante GUID, no nombr
 
 ## Adaptador gráfico fase 08
 Desktop.psm1 carga MainWindow.xaml, mantiene una sola operación activa y consume DesktopTasks.ps1 por runspace independiente. La interfaz no reimplementa las reglas del motor. Las operaciones que requieren entradas manuales especializadas se abren en el CLI con modos fijos y no reciben secretos ni argumentos controlados por texto libre. El ZIP se arma desde una lista de rutas de código y documentación, sin copiar workspace ni instaladores. La fase 09 debe conectar adaptadores reales con el coordinador antes de aprobar producción.
+
+## Integración fase 09A
+Integration correlaciona salidas de módulos existentes mediante hashes y cobertura de bases. No modifica el estado del coordinador ni sustituye revisión humana. InstallerDiscovery solicita una única opción documentada al EXE verificado en laboratorio; no interpreta valores secretos ni lanza instalación. El hash esperado y el aislamiento se confirman fuera del programa. Registrar intención antes de ejecutar; una interrupción no prueba ausencia de efectos.

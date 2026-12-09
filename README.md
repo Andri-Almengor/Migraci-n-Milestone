@@ -2,7 +2,7 @@
 
 Herramienta interna de DMS para preparar migraciones y actualizaciones de Milestone XProtect en Windows Server.
 
-**Estado: fase 08 — interfaz gráfica preliminar integrada con diagnóstico, respaldo, ensayo SQL, coordinación y evaluaciones. No ejecuta instalaciones, restauraciones ni movimientos de producción.**
+**Estado: fase 09A — integración de evidencias y descubrimiento de argumentos del instalador en laboratorio. Producción bloqueada.**
 
 ## Interfaz gráfica (previsualización)
 
@@ -62,8 +62,14 @@ Opción 10 solicita edición, versiones, instaladores y requisitos del entorno. 
 
 Opción 11 evalúa el traslado de hardware de B a A, compara IDs antes/después y genera una hoja de validación de cámaras e histórico. El retiro de B sigue bloqueado. Ver [intercambio de roles](docs/ROLE-SWAP.md).
 
+## Integración y certificación
+
+Opción 12 reúne el paquete validado, perfil B, instaladores y ensayo SQL en un expediente correlacionado. Opción 13 obtiene Arguments.xml del instalador oficial únicamente en un laboratorio separado. Ver [integración](docs/INTEGRATION.md). No ejecuta instalaciones ni actualizaciones.
+
 ## Estructura
 
+- `src/Integration.psm1`: correlación de informes y manifiesto.
+- `src/InstallerDiscovery.psm1`: descubrimiento controlado de argumentos oficiales.
 - `src/ui/`: interfaz WPF y tareas en segundo plano.
 - `Start-Desktop.cmd` y `Start-Desktop.ps1`: lanzamiento gráfico.
 - `build/New-PortablePackage.ps1`: distribución portable con lista explícita de archivos.

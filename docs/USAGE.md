@@ -20,3 +20,5 @@ Opción 11: evaluar intercambio de funciones con inventarios avanzados, GUIDs co
 
 ## Interfaz gráfica
 En Desktop Experience ejecutar Start-Desktop.cmd. Seleccionar carpeta local protegida, completar Inventario, Plan, Respaldos, Preparación y Seguimiento. Las funciones de respaldo, ensayo SQL, API avanzada, revisión de flujo, actualización e intercambio mantienen entradas manuales por consola. Consultar [DESKTOP.md](DESKTOP.md). Server Core conserva el CLI.
+
+Opciones 12 y 13: expediente integrado y descubrimiento de argumentos en laboratorio. Ver [INTEGRATION.md](INTEGRATION.md). Usar el menú CLI; no se certifica una migración real.

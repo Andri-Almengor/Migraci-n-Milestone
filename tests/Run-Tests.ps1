@@ -286,3 +286,32 @@ Assert-True ($bad.topologyComparison -eq 'differences-detected' -and @($bad.topo
 $duplicate = New-FixtureRoleProfile -HostName 'FIX-A' -Role Origin -Recorders @((New-FixtureRecorder -Id $oldRecorder -Units @($unit)),(New-FixtureRecorder -Id $newRecorder -Units @($unit)))
 Assert-Throws { Get-RoleSwapTopology -Profile $duplicate } 'Duplicate hardware GUID must fail.'
 Write-Host 'All role swap assessment assertions passed.'
+
+# Phase 09A: binding tests with synthetic evidence; never launch a real installer.
+Import-Module (Join-Path $root 'src/Integration.psm1')
+Import-Module (Join-Path $root 'src/InstallerDiscovery.psm1')
+$manifestHash = 'B' * 64
+$testManifest = [pscustomobject]@{
+    sqlServer = 'FIXTURE-SQL'
+    sqlBackups = @([pscustomobject]@{ database = 'Surveillance' })
+}
+$lab = [pscustomobject]@{
+    schemaVersion = 1; status = 'laboratory-sql-checks-passed'; productionApproved = $false
+    manifestSha256 = $manifestHash; laboratoryServer = 'FIXTURE-LAB'
+    databases = @([pscustomobject]@{
+        originalDatabase = 'Surveillance'; laboratoryDatabase = ('DMS_LAB_' + ('a' * 32) + '_0001')
+        checkDb = 'passed'; status = 'restored-restricted'
+    })
+}
+Assert-True (Test-LabReportBinding -Report $lab -Manifest $testManifest -ManifestHash $manifestHash) 'Expected lab evidence binding.'
+Assert-Throws { Test-LabReportBinding -Report $lab -Manifest $testManifest -ManifestHash ('C' * 64) } 'Wrong package must be rejected.'
+$lab.databases[0].checkDb = 'failed'
+Assert-Throws { Test-LabReportBinding -Report $lab -Manifest $testManifest -ManifestHash $manifestHash } 'Failed integrity check must be rejected.'
+$lab.databases[0].checkDb = 'passed'
+$lab.databases += $lab.databases[0]
+Assert-Throws { Test-LabReportBinding -Report $lab -Manifest $testManifest -ManifestHash $manifestHash } 'Duplicate/incomplete coverage must fail.'
+$argument = New-InstallerDiscoveryArgument -Folder 'C:\Lab Folder\generated'
+Assert-True ($argument -ceq '--generateargsfile="C:\Lab Folder\generated"') 'Argument must be exact and quoted.'
+Assert-Throws { New-InstallerDiscoveryArgument -Folder 'C:\Lab" --quiet' } 'Argument injection must fail.'
+Assert-Throws { New-InstallerDiscoveryArgument -Folder '\\remote\share' } 'Remote path must fail.'
+Write-Host 'All integration and discovery argument assertions passed.'

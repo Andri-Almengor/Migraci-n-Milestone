@@ -39,3 +39,6 @@ Implementada interfaz WPF en español, selección de archivos, tareas en runspac
 
 ## Fase 09 — integración y certificación (pendiente)
 Completar adaptadores reales de instalación/migración/actualización y movimiento según edición/build; integrar operaciones externas con el coordinador y reconciliación real, asegurar credenciales y dependencias, verificar API, SQL y recuperación en laboratorio, resolver fallos de CI, validar instalación y uso en Windows Server, y probar escenario completo 2024 R2 antes de autorizar producción. No equiparar la finalización de las ocho primeras implementaciones con una migración automatizada lista para clientes.
+
+### Fase 09A — avance
+Correlación de evidencias del paquete, destino, instaladores y ensayo SQL; generación de expediente y plan vinculado. Adaptador de laboratorio para solicitar Arguments.xml al EXE oficial firmado, con registro previo y resultado. Pendiente 09B: ejecutar y validar descubrimiento con instaladores reales, certificar configuración específica y ensayar instalación/restauración. No se ha certificado producción.

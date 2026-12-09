@@ -2,7 +2,7 @@
 # No production installation, restoration or role-change execution is available.
 [CmdletBinding()]
 param(
-    [ValidateSet('Inventory','Plan','Backup','VerifyPackage','PrepareDestination','LabRestore','Workflow','UpgradeAssessment','RoleSwapAssessment')][string]$Mode,
+    [ValidateSet('Inventory','Plan','Backup','VerifyPackage','PrepareDestination','LabRestore','Workflow','UpgradeAssessment','RoleSwapAssessment','IntegratedPreparation','InstallerDiscovery')][string]$Mode,
     [ValidateSet('Origin','Destination')][string]$Role,
     [ValidateSet('Migrate','MigrateAndUpgrade','Swap','SwapAndUpgrade')][string]$Operation,
     [string]$OriginProfile,
@@ -16,6 +16,10 @@ param(
     [string]$WorkflowFolder,
     [string]$PlanPath,
     [string]$ExpectedManifestHash,
+    [string]$LabReport,
+    [string]$ExpectedInstallerHash,
+    [string]$OriginHost,
+    [string]$DestinationHost,
     [switch]$Advanced,
     [string]$SqlServer,
     [uri]$Gateway,
@@ -42,9 +46,12 @@ Import-Module (Join-Path $PSScriptRoot 'src/UpgradeConsole.psm1') -ErrorAction S
 
 Import-Module (Join-Path $PSScriptRoot 'src/RoleSwapConsole.psm1') -ErrorAction Stop
 
+Import-Module (Join-Path $PSScriptRoot 'src/Integration.psm1') -ErrorAction Stop
+Import-Module (Join-Path $PSScriptRoot 'src/InstallerDiscovery.psm1') -ErrorAction Stop
+
 try {
     if (-not $Mode) {
-        Write-Host 'DMS XProtect Migration Manager | Fase 07'
+        Write-Host 'DMS XProtect Migration Manager | Fase 09A'
         Write-Host '1. Inventario servidor A (origen)'
         Write-Host '2. Inventario servidor B (destino)'
         Write-Host '3. Crear plan (sin ejecutar cambios)'
@@ -56,6 +63,8 @@ try {
         Write-Host '9. Coordinador de migracion (preparacion o simulacion)'
         Write-Host '10. Evaluar compatibilidad de actualizacion'
         Write-Host '11. Evaluar intercambio de funciones y proteccion del historico'
+        Write-Host '12. Integrar evidencias y preparar expediente'
+        Write-Host '13. Obtener Arguments.xml (solo laboratorio aislado)'
         Write-Host '0. Salir'
         switch (Read-Host 'Seleccione una opcion') {
             '1' { $Mode = 'Inventory'; $Role = 'Origin' }
@@ -79,9 +88,43 @@ try {
             '9' { $Mode = 'Workflow' }
             '10' { $Mode = 'UpgradeAssessment' }
             '11' { $Mode = 'RoleSwapAssessment' }
+            '12' { $Mode = 'IntegratedPreparation' }
+            '13' { $Mode = 'InstallerDiscovery' }
             '0' { return }
             default { throw 'Opcion invalida.' }
         }
+    }
+
+    if ($Mode -eq 'IntegratedPreparation') {
+        if (-not $PackageFolder) { $PackageFolder = Read-Host 'Carpeta del paquete original' }
+        if (-not $ExpectedManifestHash) { $ExpectedManifestHash = Read-Host 'SHA-256 del manifiesto recibido desde origen por canal confiable' }
+        if (-not $DestinationProfile) { $DestinationProfile = Read-Host 'Perfil JSON de B' }
+        if (-not $Operation) {
+            $Operation = switch (Read-Host '1. Migrar | 2. Migrar y actualizar | 3. Intercambiar | 4. Intercambiar y actualizar') {
+                '1' { 'Migrate' }; '2' { 'MigrateAndUpgrade' }; '3' { 'Swap' }; '4' { 'SwapAndUpgrade' }
+                default { throw 'Operacion invalida.' }
+            }
+        }
+        if (-not $SourceInstaller) { $SourceInstaller = Read-Host 'Instalador original' }
+        if ($Operation -in @('MigrateAndUpgrade','SwapAndUpgrade') -and -not $TargetInstaller) { $TargetInstaller = Read-Host 'Instalador objetivo' }
+        if (-not $LabReport) { $LabReport = Read-Host 'Informe SQL de laboratorio (Enter si no existe)' }
+        if (-not $PSBoundParameters.ContainsKey('Workspace')) { $Workspace = Read-Host 'Carpeta local protegida existente' }
+        $result = New-IntegratedPreparation -PackageFolder $PackageFolder -ExpectedManifestHash $ExpectedManifestHash -DestinationProfile $DestinationProfile -SourceInstaller $SourceInstaller -TargetInstaller $TargetInstaller -LabReport $LabReport -Operation $Operation -Root $Workspace
+        $result | ConvertTo-Json -Depth 12
+        Write-Host 'Use migration-plan.json generado para iniciar el coordinador (opcion 9).'
+        return
+    }
+
+    if ($Mode -eq 'InstallerDiscovery') {
+        if (-not $OriginHost) { $OriginHost = Read-Host 'Nombre Windows real del servidor A' }
+        if (-not $DestinationHost) { $DestinationHost = Read-Host 'Nombre Windows real del servidor B' }
+        if (-not $SourceInstaller) { $SourceInstaller = Read-Host 'EXE oficial de Milestone' }
+        if (-not $ExpectedInstallerHash) { $ExpectedInstallerHash = Read-Host 'SHA-256 del instalador verificado por canal confiable' }
+        if (-not $PSBoundParameters.ContainsKey('Workspace')) { $Workspace = Read-Host 'Carpeta local protegida de laboratorio' }
+        Write-Host 'Solo laboratorio aislado. Se ejecutara el EXE con --generateargsfile; no se solicita instalacion.'
+        if ((Read-Host 'Escriba DESCUBRIR si confirma origen, aislamiento y autorizacion') -cne 'DESCUBRIR') { throw 'Cancelado.' }
+        Invoke-LabInstallerDiscovery -Installer $SourceInstaller -ExpectedSha256 $ExpectedInstallerHash -OriginHost $OriginHost -DestinationHost $DestinationHost -Root $Workspace -Confirm:$false | ConvertTo-Json -Depth 8
+        return
     }
 
     if ($Mode -eq 'RoleSwapAssessment') {
