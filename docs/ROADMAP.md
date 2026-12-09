@@ -90,3 +90,6 @@ CI 47 de 0.9.5 aprobado, distribución publicada. Nuevo expediente funcional der
 
 ### 10D.2 — 0.9.7
 CI 49 de 0.9.6 aprobado y artefacto publicado. Registro funcional gráfico, adjuntos SHA-256, resultados pendientes/fallidos/aprobados por operador, guardado y reapertura con validación. Nuevas pruebas sintéticas. Pendiente CI de esta revisión y entorno XProtect real; no habilita cambios A/B.
+
+### 10E.1 — 0.9.8
+CI 64 de 0.9.7 aprobado y artefacto disponible. Diario de observación de intercambio por lotes: piloto de un hardware, comparación acumulativa, intención previa, evidencia por cámara, bloqueo por diferencias/pendientes/fallos y revalidación de hashes. Solo PowerShell, no ejecuta Move Hardware. Pendiente CI de 0.9.8, interfaz y ensayo real. No habilita producción ni retiro de B.
