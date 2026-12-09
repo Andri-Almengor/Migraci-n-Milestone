@@ -28,7 +28,7 @@ function Start-MigrationDesktop {
         'LabCoordinatorConsole','LabCoordinatorFolder','BrowseLabCoordinator','LoadLabCoordinator','LabCoordinatorProgress','LabCoordinatorStatus',
         'LabManifestHash','LabInstallerHash','LabCreateConfirmation','CreateLabCoordinator','LabSteps','LabNextInfo','LabAfter','BrowseLabAfter','LabEvidence','BrowseLabEvidence','LabActionConfirmation','RunLabSafeStep','ReviewLabStep','AbandonLab','LabDiscover','LabInstall','LabRestorePreflight','LabTemplateInfo','LabArguments','LabArgumentsHash','BrowseLabArguments','LabLicense','BrowseLabLicense','LabSql','LabSqlName','LabPreflight','LabPreflightHash','LabBinding','LabBindingHash','BrowseLabPreflight','BrowseLabBinding','LabRestore',
         'FunctionalContext','FunctionalEvidenceFolder','BrowseFunctionalEvidence','FunctionalDraftFile','BrowseFunctionalDraft','LoadFunctional','FunctionalOperator','FunctionalCounts','FunctionalChecks','FunctionalInstruction','FunctionalResult','FunctionalFile','BrowseFunctionalFile','FunctionalHash','ApplyFunctional','FunctionalConfirmation','SaveFunctional',
-        'MoveProfile','BrowseMoveProfile','MoveSource','MoveTarget','MoveBatchSize','MovePlan','MoveFolder','BrowseMoveFolder','MoveHash','MoveStatus','MoveState','MoveProgress','MoveHardware','MoveConfirmation','MoveBegin','MoveTemplate','MoveReview','BrowseMoveReview','MoveEvidence','BrowseMoveEvidence','MoveRecord','MoveTemplatePath',
+        'MoveProfile','BrowseMoveProfile','MoveSource','MoveTarget','MoveBatchSize','MovePlan','MoveFolder','BrowseMoveFolder','MoveHash','MoveStatus','MoveState','MoveProgress','MoveHardware','MoveConfirmation','MoveBegin','MoveTemplate','MoveReview','BrowseMoveReview','MoveEvidence','BrowseMoveEvidence','MoveRecord','MoveTemplatePath','MoveReconcile','MoveReconcileState','MoveReconcileRows',
         'MoveLoadReview','MoveOperator','MoveReviewCounts','MoveChecks','MoveInstruction','MoveCheckResult','MoveAttachment','MoveAttach','MoveAttachmentHash','MoveApplyCheck','MoveSaveReview','MoveSaveConfirmation',
         'OpenReport','Output','Busy','Status')) {
         $controls[$name] = $window.FindName($name)
@@ -229,6 +229,9 @@ function Start-MigrationDesktop {
     $clearMove = {
         & $clearMoveEditor
         $controls.MoveLoadReview.IsEnabled = $false
+        $controls.MoveReconcile.IsEnabled = $false
+        $controls.MoveReconcileState.Text = ''
+        $controls.MoveReconcileRows.ItemsSource = $null
         $controls.MoveBegin.IsEnabled = $false
         $controls.MoveTemplate.IsEnabled = $false
         $controls.MoveRecord.IsEnabled = $false
@@ -282,12 +285,30 @@ function Start-MigrationDesktop {
                     $controls.MoveState.Text = "$($move.reviewedBatches) / $($move.totalBatches) | $($move.status)"
                     $controls.MoveProgress.Value = 100.0 * $move.reviewedBatches / $move.totalBatches
                     $controls.MoveHardware.Text = if ($null -ne $move.nextBatch) { "Lote $($move.nextBatch) | Hardware: " + ($move.nextHardware -join ', ') } else { 'Sin lotes restantes. Retiro de B bloqueado.' }
+                    $controls.MoveReconcile.IsEnabled = $true
                     $controls.MoveBegin.IsEnabled = $move.status -eq 'pending'
                     $controls.MoveTemplate.IsEnabled = $move.status -eq 'awaiting-observation'
                     $controls.MoveRecord.IsEnabled = $controls.MoveTemplate.IsEnabled
                     $controls.MoveLoadReview.IsEnabled = $controls.MoveTemplate.IsEnabled
                     $controls.MoveConfirmation.Clear()
                     if ($item.PSObject.Properties['moveTemplate']) { $controls.MoveTemplatePath.Text = $item.moveTemplate }
+                }
+                if ($item.PSObject.Properties['moveReconciliation']) {
+                    $r=$item.moveReconciliation
+                    $label=switch ($r.status) {
+                        'pending-baseline-matches' { 'Pendiente: coincide con el estado previo.' }
+                        'open-batch-on-source-no-retry' { 'Lote abierto en origen: no repetir; puede existir una tarea pendiente.' }
+                        'open-batch-on-target-functional-review-required' { 'Lote en destino: verificar tareas, video e historico antes de registrar.' }
+                        'partial-movement-stop' { 'Traslado parcial: detener y revisar cada tarea.' }
+                        'movement-without-intent-stop' { 'Movimiento sin intencion registrada: detener.' }
+                        'reviewed-topology-matches-history-unverified' { 'Topologia revisada; historico sin certificar.' }
+                        'journal-blocked-review-required' { 'Diario bloqueado; requiere revision.' }
+                        default { 'Topologia inesperada: detener y reconciliar.' }
+                    }
+                    $controls.MoveReconcileState.Text = "$label Origen: $($r.counts.source) | Destino: $($r.counts.target) | Desconocido: $($r.counts.unknown) | Diferencias: $(@($r.comparison.issues).Count)"
+                    $controls.MoveReconcileRows.ItemsSource = @($r.hardware)
+                    if ($r.status -ne 'pending-baseline-matches') { $controls.MoveBegin.IsEnabled=$false }
+                    if ($r.status -ne 'open-batch-on-target-functional-review-required') { $controls.MoveRecord.IsEnabled=$false }
                 }
                 if ($item.PSObject.Properties['moveDraft']) {
                     $state.moveDraft = $item.moveDraft
@@ -477,6 +498,8 @@ function Start-MigrationDesktop {
         if ($state.worker -or $state.console) { return }
         if ($Mode -eq 'Begin' -and -not $controls.MoveBegin.IsEnabled) { return }
         if ($Mode -eq 'Template' -and -not $controls.MoveTemplate.IsEnabled) { return }
+        if ($Mode -eq 'Reconcile' -and -not $controls.MoveReconcile.IsEnabled) { return }
+        if ($Mode -eq 'Reconcile' -and $state.moveDraft) { & $showError 'Guarde el borrador antes de reconciliar.'; return }
         if ($Mode -eq 'Record' -and -not $controls.MoveRecord.IsEnabled) { return }
         if ($Mode -eq 'Record' -and $state.moveDraft) { & $showError 'Guarde el borrador de revision antes de registrar el lote.'; return }
         $data = @{ mode=$Mode; workspace=$controls.Workspace.Text; profile=$controls.MoveProfile.Text
@@ -488,6 +511,7 @@ function Start-MigrationDesktop {
     }.GetNewClosure()
     $controls.MovePlan.Add_Click({ & $moveAction 'Plan' }.GetNewClosure())
     $controls.MoveStatus.Add_Click({ & $moveAction 'Status' }.GetNewClosure())
+    $controls.MoveReconcile.Add_Click({ & $moveAction 'Reconcile' }.GetNewClosure())
     $controls.MoveBegin.Add_Click({ & $moveAction 'Begin' }.GetNewClosure())
     $controls.MoveTemplate.Add_Click({ & $moveAction 'Template' }.GetNewClosure())
     $controls.MoveRecord.Add_Click({ & $moveAction 'Record' }.GetNewClosure())
@@ -843,7 +867,7 @@ function Start-MigrationDesktop {
             if ($state.functionalDraft.checks[0].result -ne 'passed' -or $controls.FunctionalCounts.Text -notmatch 'Aprobadas: 1') { throw 'Functional editor binding failed.' }
             $controls.FunctionalEvidenceFolder.Text = $fixture
             if ($state.functionalDraft -or $controls.SaveFunctional.IsEnabled) { throw 'Changing evidence folder did not invalidate draft.' }
-            if ($controls.MoveBegin.IsEnabled -or $controls.MoveRecord.IsEnabled -or $controls.MoveTemplate.IsEnabled) { throw 'Unloaded recorder journal must remain disabled.' }
+            if ($controls.MoveBegin.IsEnabled -or $controls.MoveRecord.IsEnabled -or $controls.MoveTemplate.IsEnabled -or $controls.MoveReconcile.IsEnabled) { throw 'Unloaded recorder journal must remain disabled.' }
             & $clickAndWait $controls.MovePlan
             if ($controls.Status.Text -notlike 'Error*' -or $controls.Output.Text -notmatch 'Confirme exactamente') { throw 'Recorder plan confirmation gate failed.' }
             $controls.MoveFolder.Text = $fixture

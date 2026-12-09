@@ -161,3 +161,6 @@ Nuevo modo ProbeApi en Start-RecorderTransition.ps1: inventario vivo y anuncio d
 
 ### Preview 0.9.12 — contrato de envío y seguimiento
 Simulación de envío con intención persistida, manejo de pérdida de respuesta y bloqueo de repetición; consulta real de tarea REST por GET desde lote piloto abierto. POST real deshabilitado; certificación pendiente. Consulte docs/ROLE-SWAP.md.
+
+### Preview 0.9.13 — reconciliación de traslado
+Diagnóstico CLI y WPF de lote interrumpido con comparación de topología parcial, captura preservada e informe SHA-256. No reintenta, revierte ni autoriza retiro. CI y laboratorio pendientes.

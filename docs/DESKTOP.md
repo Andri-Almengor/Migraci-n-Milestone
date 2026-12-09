@@ -52,3 +52,6 @@ Pestaña de observación del ensayo A/B con creación, consulta, intención, exp
 
 ### 0.9.10 — Editor de revisión por lote
 Carga comprobaciones de la intención abierta, permite registrar resultados y hashes de adjuntos y guardar/reabrir borrador. Guardar no cierra el lote; registrar resultado sigue separado. No editar JSON a mano es necesario para el flujo gráfico.
+
+### 0.9.13 — recuperación del traslado
+Botón Reconciliar tras interrupción, perfil Destination nuevo, tabla de GUID y ubicación por hardware del lote y resumen. Guarda evidencia diagnóstica; no avanza el diario. Guarde borradores antes de reconciliar.

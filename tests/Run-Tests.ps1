@@ -596,6 +596,29 @@ $checkpoint = Test-RecorderMoveCheckpoint -Before $sequenceBefore -After $allMov
 Assert-True ($checkpoint.status -eq 'topology-differences-detected') 'Moving future hardware prematurely must fail.'
 $checkpoint = Test-RecorderMoveCheckpoint -Before $sequenceBefore -After $allMoved -Sequence $sequence -CompletedBatches 2
 Assert-True ($checkpoint.status -eq 'checkpoint-matches-review-required' -and -not $checkpoint.retirementAllowed) 'Empty source does not authorize retirement.'
+# Phase 10E.5: a partial batch with two devices and unrelated topology intact.
+$unit3=$unit | ConvertTo-Json -Depth 8 | ConvertFrom-Json
+$unit3.hardware.id=[guid]::NewGuid().ToString()
+$unit3.cameras[0].id=[guid]::NewGuid().ToString()
+$units=@($unit,$unit2,$unit3)
+$threeBefore=New-FixtureRoleProfile -HostName 'FIX-B' -Role Destination -Recorders @(
+    (New-FixtureRecorder -Id $oldRecorder -Units $units),(New-FixtureRecorder -Id $newRecorder),(New-FixtureRecorder -Id $otherRecorder))
+$threePlan=New-RecorderMoveSequence -Before $threeBefore -SourceRecorder $oldRecorder -TargetRecorder $newRecorder -BatchSize 5
+$firstTwo=@($threePlan.batches[0].hardwareIds[0],$threePlan.batches[1].hardwareIds[0])
+$threePartial=New-FixtureRoleProfile -HostName 'FIX-B' -Role Destination -Recorders @(
+    (New-FixtureRecorder -Id $oldRecorder -Units @($units | Where-Object { $_.hardware.id -notin $firstTwo })),
+    (New-FixtureRecorder -Id $newRecorder -Units @($units | Where-Object { $_.hardware.id -in $firstTwo })),(New-FixtureRecorder -Id $otherRecorder))
+$r=Get-RecorderMoveReconciliation -Before $threeBefore -Observed $threePartial -Sequence $threePlan -ReviewedBatches 1 -JournalState awaiting-observation
+Assert-True ($r.status -eq 'partial-movement-stop' -and $r.counts.target -eq 1 -and $r.counts.source -eq 1 -and -not $r.automaticRetryAllowed) 'Partial batch is diagnostic only.'
+$r=Get-RecorderMoveReconciliation -Before $sequenceBefore -Observed $sequenceBefore -Sequence $sequence -ReviewedBatches 0 -JournalState awaiting-observation
+Assert-True ($r.status -eq 'open-batch-on-source-no-retry') 'Unmoved hardware is not proof of a failed submission.'
+$r=Get-RecorderMoveReconciliation -Before $sequenceBefore -Observed $sequenceAfter -Sequence $sequence -ReviewedBatches 0 -JournalState pending
+Assert-True ($r.status -eq 'movement-without-intent-stop') 'Unrecorded movement must stop.'
+$r=Get-RecorderMoveReconciliation -Before $sequenceBefore -Observed $allMoved -Sequence $sequence -ReviewedBatches 0 -JournalState awaiting-observation
+Assert-True ($r.status -eq 'unexpected-topology-stop') 'Movement beyond current batch must stop.'
+$r=Get-RecorderMoveReconciliation -Before $sequenceBefore -Observed $allMoved -Sequence $sequence -ReviewedBatches 2 -JournalState all-batches-reviewed-no-retirement
+Assert-True ($r.status -eq 'reviewed-topology-matches-history-unverified' -and -not $r.retirementAllowed) 'Completed topology cannot retire old recorder.'
+Assert-Throws { Test-RecorderMoveCheckpoint -Before $sequenceBefore -After $allMoved -Sequence $sequence -CompletedBatches 0 -PartialHardwareIds $remaining[0].hardware.id } 'Partial membership must belong to current batch.'
 $transitionTemp = Join-Path ([IO.Path]::GetTempPath()) ('DMS-TRANSITION-' + [guid]::NewGuid().ToString('N'))
 try {
     $null = New-Item -ItemType Directory -Path $transitionTemp
@@ -615,6 +638,14 @@ try {
     Assert-True ($opened.status -eq 'awaiting-observation' -and $opened.batchNumber -eq 1) 'Pilot intent expected.'
     Assert-Throws { & $runner -Mode Begin @context -Profile $beforePath -Confirmation 'REGISTRAR LOTE DE ENSAYO' } 'Open intent must block second begin.'
     $desktopWorker = Join-Path $root 'src/ui/DesktopTasks.ps1'
+    $reconcile = & $runner -Mode Reconcile @context -Profile $afterPath
+    Assert-True ($reconcile.status -eq 'open-batch-on-target-functional-review-required' -and (Test-Path -LiteralPath $reconcile.path) -and -not $reconcile.reconciliation.functionalCompletionVerified) 'Reconciliation persists a diagnostic only.'
+    $savedCapture=Join-Path $reconcile.folder 'reconciliation-profile.json'
+    Assert-True ((Get-FileHash -LiteralPath $savedCapture -Algorithm SHA256).Hash -eq $reconcile.reconciliation.observedProfileSha256) 'Observed profile preserved.'
+    $status = & $runner -Mode Status @context
+    Assert-True ($status.status -eq 'awaiting-observation') 'Reconciliation must not close intent.'
+    $desktopReconcile = & $desktopWorker -Root $root -Task MoveJournal -InputData @{ mode='Reconcile'; folder=$plan.folder; hash=$plan.planHash; profile=$afterPath }
+    Assert-True ($desktopReconcile.moveReconciliation.status -eq 'open-batch-on-target-functional-review-required' -and $desktopReconcile.moveSummary.status -eq 'awaiting-observation') 'Desktop diagnostic integration.'
     $loaded = & $desktopWorker -Root $root -Task LoadMoveReview -InputData @{ folder=$plan.folder; hash=$plan.planHash; review=''; evidence=$transitionTemp }
     Assert-True ($loaded.status -eq 'move-review-loaded' -and $loaded.moveDraft.mode -eq 'RecorderBatchReview') 'Desktop editor must load the current open batch.'
     $review = $loaded.moveDraft

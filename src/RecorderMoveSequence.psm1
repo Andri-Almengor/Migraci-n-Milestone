@@ -33,7 +33,8 @@ function New-RecorderMoveSequence {
 function Test-RecorderMoveCheckpoint {
     [CmdletBinding()]
     param([Parameter(Mandatory)]$Before,[Parameter(Mandatory)]$After,[Parameter(Mandatory)]$Sequence,
-        [Parameter(Mandatory)][ValidateRange(0,2147483647)][int]$CompletedBatches)
+        [Parameter(Mandatory)][ValidateRange(0,2147483647)][int]$CompletedBatches,
+        [string[]]$PartialHardwareIds=@())
     # Rebuild plan from baseline to prevent omitted or substituted hardware.
     $expected = New-RecorderMoveSequence -Before $Before -SourceRecorder $Sequence.sourceRecorder -TargetRecorder $Sequence.targetRecorder -BatchSize $Sequence.batchSize
     if ($Sequence.schemaVersion -ne 1 -or $Sequence.mode -ne $expected.mode -or $Sequence.executionAllowed -ne $false -or
@@ -51,6 +52,14 @@ function Test-RecorderMoveCheckpoint {
     if ($actual.siteId -ne $base.siteId) { throw 'Observed site changed.' }
     $moved = @{}
     for ($i=0; $i -lt $CompletedBatches; $i++) { foreach ($id in $expected.batches[$i].hardwareIds) { $moved[$id]=$true } }
+    # Optional partial checkpoint is only for diagnostics of the next batch.
+    # Existing callers continue to require complete batches.
+    $partialSeen=@{}
+    foreach ($id in $PartialHardwareIds) {
+        if ($CompletedBatches -ge $expected.batches.Count -or $id -cnotin @($expected.batches[$CompletedBatches].hardwareIds) -or $partialSeen.ContainsKey($id)) { throw 'Invalid partial checkpoint membership.' }
+        $partialSeen[$id]=$true
+        $moved[$id]=$true
+    }
     $issues = @(Get-TopologyStateIssues -Topology $actual -Label 'checkpoint')
     foreach ($kind in @('recorders','hardware','cameras')) {
         $old = $base.$kind; $new = $actual.$kind
@@ -70,6 +79,59 @@ function Test-RecorderMoveCheckpoint {
         siteId=$base.siteId; managementHost=$expected.managementHost; completedBatches=$CompletedBatches; totalBatches=$expected.batches.Count
         observedHardwareOnSource=@($actual.hardware.Values | Where-Object recorderId -eq $expected.sourceRecorder).Count
         expectedMovedHardware=$moved.Count; issues=$issues; executionAllowed=$false; productionApproved=$false; retirementAllowed=$false
+    }
+}
+
+function Get-RecorderMoveReconciliation {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Before,[Parameter(Mandatory)]$Observed,[Parameter(Mandatory)]$Sequence,
+        [Parameter(Mandatory)][int]$ReviewedBatches,[Parameter(Mandatory)][ValidateSet('pending','awaiting-observation','blocked-topology','blocked-functional','all-batches-reviewed-no-retirement')][string]$JournalState)
+    # Validate the immutable plan and observed site/host before interpreting any device.
+    $null=Test-RecorderMoveCheckpoint -Before $Before -After $Before -Sequence $Sequence -CompletedBatches 0
+    if ($ReviewedBatches -lt 0 -or $ReviewedBatches -gt $Sequence.batches.Count -or
+        (($ReviewedBatches -eq $Sequence.batches.Count) -ne ($JournalState -eq 'all-batches-reviewed-no-retirement'))) { throw 'Invalid journal position.' }
+    if ($Observed.operatorRole -ne 'Destination' -or $Observed.computerName -ne $Sequence.managementHost) { throw 'Observation host differs.' }
+    $actual=Get-RoleSwapTopology -Profile $Observed
+    if ($actual.siteId -ne $Sequence.siteId) { throw 'Observation site differs.' }
+    $nextIds=if ($ReviewedBatches -lt $Sequence.batches.Count) { @($Sequence.batches[$ReviewedBatches].hardwareIds) } else { @() }
+    $rows=@(foreach ($id in @($nextIds)) {
+        if (-not $id) { continue }
+        $owner=$null
+        $location='missing'
+        if ($actual.hardware.ContainsKey($id)) {
+            $owner=$actual.hardware[$id].recorderId
+            $location=if ($owner -eq $Sequence.sourceRecorder) { 'source' } elseif ($owner -eq $Sequence.targetRecorder) { 'target' } else { 'unexpected-recorder' }
+        }
+        [pscustomobject]@{ hardwareId=$id; recorderId=$owner; location=$location }
+    })
+    $atSource=@($rows | Where-Object location -eq 'source').Count
+    $atTarget=@($rows | Where-Object location -eq 'target').Count
+    $unknown=$rows.Count-$atSource-$atTarget
+    $movedIds=@($rows | Where-Object location -eq 'target' | ForEach-Object hardwareId)
+    $comparison=Test-RecorderMoveCheckpoint -Before $Before -After $Observed -Sequence $Sequence -CompletedBatches $ReviewedBatches -PartialHardwareIds $movedIds
+    $status=if ($comparison.status -ne 'checkpoint-matches-review-required' -or $unknown) { 'unexpected-topology-stop' }
+        elseif ($JournalState -in @('blocked-topology','blocked-functional')) { 'journal-blocked-review-required' }
+        elseif ($JournalState -eq 'all-batches-reviewed-no-retirement') { 'reviewed-topology-matches-history-unverified' }
+        elseif ($JournalState -eq 'pending' -and $atTarget -gt 0) { 'movement-without-intent-stop' }
+        elseif ($JournalState -eq 'pending') { 'pending-baseline-matches' }
+        elseif ($atTarget -eq 0) { 'open-batch-on-source-no-retry' }
+        elseif ($atSource -eq 0) { 'open-batch-on-target-functional-review-required' }
+        else { 'partial-movement-stop' }
+    $guidance=switch ($status) {
+        'pending-baseline-matches' { 'Pending batch has no recorded intent. Verify lab preconditions before using the normal workflow.' }
+        'open-batch-on-target-functional-review-required' { 'All current hardware is observed on target. Check task history, live video, new recordings and original playback before recording results.' }
+        'open-batch-on-source-no-retry' { 'Hardware remains on source. A delayed task may still exist. Inspect official task state and reconcile manually; never resubmit based on topology alone.' }
+        'partial-movement-stop' { 'Some hardware is observed on target. Stop; inspect each official task and recording availability. No automatic retry or rollback.' }
+        default { 'Stop and review the existing journal and official tools. No automatic retry, rollback, completion or recorder retirement.' }
+    }
+    [pscustomobject]@{
+        schemaVersion=1; mode='RecorderMoveReconciliationOnly'; status=$status; journalState=$JournalState
+        siteId=$Sequence.siteId; managementHost=$Sequence.managementHost; reviewedBatches=$ReviewedBatches
+        batchNumber=if ($ReviewedBatches -lt $Sequence.batches.Count) { $ReviewedBatches+1 } else { $null }
+        counts=[pscustomobject]@{ total=$rows.Count; source=$atSource; target=$atTarget; unknown=$unknown }
+        hardware=$rows; comparison=$comparison; guidance=$guidance
+        taskCompletionVerified=$false; functionalCompletionVerified=$false; automaticRetryAllowed=$false
+        executionAllowed=$false; productionApproved=$false; retirementAllowed=$false
     }
 }
 
@@ -107,4 +169,4 @@ function New-RecorderMoveReviewTemplate {
         productionApproved=$false; retirementAllowed=$false; upgradeApproved=$false
     }
 }
-Export-ModuleMember -Function New-RecorderMoveSequence, Test-RecorderMoveCheckpoint, New-RecorderMoveReviewTemplate
+Export-ModuleMember -Function New-RecorderMoveSequence, Test-RecorderMoveCheckpoint, New-RecorderMoveReviewTemplate, Get-RecorderMoveReconciliation

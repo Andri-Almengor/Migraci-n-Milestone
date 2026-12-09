@@ -2,7 +2,7 @@
 # This script cannot move hardware, change services, retire recorders or delete media.
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('Plan','Status','Begin','Template','Record','ProbeApi','InspectApiTask')][string]$Mode,
+    [Parameter(Mandatory)][ValidateSet('Plan','Status','Begin','Template','Record','ProbeApi','InspectApiTask','Reconcile')][string]$Mode,
     [string]$OutputRoot,[string]$JournalFolder,[string]$PlanHash,[string]$Profile,
     [guid]$SourceRecorder,[guid]$TargetRecorder,[ValidateRange(1,50)][int]$BatchSize=5,
     [string]$ResultsFile,[string]$EvidenceFolder,[string]$Confirmation,
@@ -111,6 +111,23 @@ try {
     if ($null -eq $next) { $state='all-batches-reviewed-no-retirement' }
     if ($Mode -eq 'Status') {
         [pscustomobject]@{ folder=$localFolder; status=$state; reviewedBatches=$reviewed; totalBatches=$sequence.batches.Count; nextBatch=$next; nextHardware=if ($null -ne $next) { $sequence.batches[$next-1].hardwareIds } else { @() }; productionApproved=$false; retirementAllowed=$false }
+        return
+    }
+    if ($Mode -eq 'Reconcile') {
+        $observed=Read-ObservedProfile $Profile
+        $report=Get-RecorderMoveReconciliation -Before $base.data -Observed $observed.data -Sequence $sequence -ReviewedBatches $reviewed -JournalState $state
+        $output=New-MigrationWorkspace -Root $localFolder
+        $capturePath=Join-Path $output 'reconciliation-profile.json'
+        Save-InputCopy $observed $capturePath
+        $report | Add-Member -NotePropertyName planSha256 -NotePropertyValue $PlanHash
+        $report | Add-Member -NotePropertyName baselineSha256 -NotePropertyValue $base.sha256
+        $report | Add-Member -NotePropertyName previousResultSha256 -NotePropertyValue $previousHash
+        $report | Add-Member -NotePropertyName intentSha256 -NotePropertyValue $(if ($state -in @('awaiting-observation','blocked-topology','blocked-functional')) { $intent.sha256 } else { '' })
+        $report | Add-Member -NotePropertyName observedProfileSha256 -NotePropertyValue $observed.sha256
+        $report | Add-Member -NotePropertyName createdAtUtc -NotePropertyValue ([DateTime]::UtcNow.ToString('o'))
+        $path=Join-Path $output 'reconciliation-report.json'
+        Write-MigrationJson -Path $path -Data $report
+        [pscustomobject]@{ folder=$output; path=$path; sha256=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash; status=$report.status; reconciliation=$report }
         return
     }
     if ($Mode -eq 'InspectApiTask') {

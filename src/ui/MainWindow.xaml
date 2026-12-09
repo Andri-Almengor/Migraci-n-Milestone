@@ -301,6 +301,16 @@
             <ProgressBar x:Name="MoveProgress" Height="12" Minimum="0" Maximum="100" Margin="0,8"/>
             <TextBlock x:Name="MoveState" TextWrapping="Wrap" Text="Consulte el diario antes de registrar acciones."/>
             <TextBlock x:Name="MoveHardware" TextWrapping="Wrap" Margin="0,8"/>
+            <Button x:Name="MoveReconcile" HorizontalAlignment="Left" IsEnabled="False" Content="Reconciliar tras interrupción"/>
+            <TextBlock TextWrapping="Wrap" Margin="0,4" Text="Seleccione un perfil Destination recién capturado. Diagnóstico de topología; no reenvía ni revierte movimientos."/>
+            <TextBlock x:Name="MoveReconcileState" TextWrapping="Wrap" Foreground="#92400E"/>
+            <DataGrid x:Name="MoveReconcileRows" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="150" Margin="0,4">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Hardware GUID" Binding="{Binding hardwareId}" Width="2*"/>
+                <DataGridTextColumn Header="Ubicación" Binding="{Binding location}" Width="*"/>
+                <DataGridTextColumn Header="Grabador GUID" Binding="{Binding recorderId}" Width="2*"/>
+              </DataGrid.Columns>
+            </DataGrid>
             <Label Content="Confirmación exacta según acción: ENSAYO AISLADO / REGISTRAR LOTE DE ENSAYO / REGISTRAR RESULTADO DE ENSAYO"/>
             <TextBox x:Name="MoveConfirmation"/>
             <Button x:Name="MoveBegin" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar intención del lote"/>

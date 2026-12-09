@@ -105,3 +105,6 @@ Integración oficial MIP VMS REST de solo lectura: ProbeApi comprueba topología
 
 ### 10E.4.2 — 0.9.12 (partial execution integration)
 Candidate POST descriptor, durable synthetic intent/receipt, no replay after uncertainty, strict numeric task ID and task/site validation, live GET InspectApiTask in an open single-hardware batch. The operator-supplied receipt is not proof of hardware association. No real POST transport or cleanup, no certification. Exact version schema, storage/device pack/connectivity preflight, live execution gate and recovery still outstanding. CI pending.
+
+### 10E.5 — 0.9.13 (reconciliación de observaciones)
+Modo Reconcile y panel WPF para recuperar posición del lote según perfil Destination reciente, detectar origen/destino/parcial/movimiento sin intención/topología inesperada, conservar captura e informe ligados a hashes del diario. No altera intención ni resultados ni reintenta o revierte. Pruebas sintéticas de lote parcial y persistencia; CI pendiente. Integración de recuperación del POST real pendiente de certificación de 10E.4.2.

@@ -58,7 +58,7 @@ switch ($Task) {
     }
     'MoveJournal' {
         $mode = $InputData.mode
-        if ($mode -notin @('Plan','Status','Begin','Template','Record')) { throw 'DMS_INPUT: Accion de traslado no admitida.' }
+        if ($mode -notin @('Plan','Status','Begin','Template','Record','Reconcile')) { throw 'DMS_INPUT: Accion de traslado no admitida.' }
         $runner = Join-Path $Root 'Start-RecorderTransition.ps1'
         $args = @{ Mode=$mode }
         if ($mode -in @('Plan','Begin','Record')) {
@@ -79,6 +79,7 @@ switch ($Task) {
             if ($InputData.hash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'DMS_INPUT: Introduzca el SHA-256 original del plan.' }
             $args.PlanHash = $InputData.hash
         }
+        if ($mode -eq 'Reconcile') { $args.Profile = Get-DesktopLocalItem -Path $InputData.profile -Kind File -Label 'el perfil Destination actual' -Extensions @('.json') }
         if ($mode -eq 'Record') {
             $args.ResultsFile = Get-DesktopLocalItem -Path $InputData.review -Kind File -Label 'la revision del lote' -Extensions @('.json')
             $args.EvidenceFolder = Get-DesktopLocalItem -Path $InputData.evidence -Kind Folder -Label 'las evidencias del lote'
@@ -90,6 +91,12 @@ switch ($Task) {
         $response = [ordered]@{ folder=$folder; status=$summary.status; message='Diario de observacion. No autoriza movimiento ni retiro.'; moveSummary=$summary }
         if ($mode -eq 'Plan') { $response.movePlanHash = $hash }
         if ($mode -in @('Begin','Template')) { $response.moveTemplate = $result.reviewTemplate }
+        if ($mode -eq 'Reconcile') {
+            $response.moveReconciliation=$result.reconciliation
+            $response.folder=$result.folder
+            $response.path=$result.path
+            $response.message='Diagnostico solamente; no cambia el diario ni autoriza reintentos.'
+        }
         return [pscustomobject]$response
     }
     'Inventory' {
