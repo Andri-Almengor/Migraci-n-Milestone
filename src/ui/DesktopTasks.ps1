@@ -89,10 +89,14 @@ switch ($Task) {
         if ($Task -eq 'SaveMoveReview' -and $InputData.confirmation -cne 'GUARDAR REVISION DE LOTE') { throw 'DMS_INPUT: Confirme GUARDAR REVISION DE LOTE.' }
         $runner = Join-Path $Root 'Start-RecorderTransition.ps1'
         $kind=if ($InputData.ContainsKey('reviewKind')) { $InputData.reviewKind } else { 'batch' }
-        if ($kind -cnotin @('batch','pre','post')) { throw 'DMS_INPUT: Tipo de revision no admitido.' }
+        if ($kind -cnotin @('batch','pre','post','pilot')) { throw 'DMS_INPUT: Tipo de revision no admitido.' }
         if ($kind -eq 'batch') {
             $open = & $runner -Mode Template -JournalFolder $folder -PlanHash $InputData.hash
             $templatePath=$open.reviewTemplate
+        } elseif ($kind -eq 'pilot') {
+            $lab=Get-DesktopLocalItem -Path $InputData.lab -Kind Folder -Label 'el coordinador de laboratorio'
+            $open=& $runner -Mode ApiPilotTemplate -JournalFolder $folder -PlanHash $InputData.hash -LabFolder $lab
+            $templatePath=$open.path
         } else {
             $profile=Get-DesktopLocalItem -Path $InputData.profile -Kind File -Label 'el perfil Destination actual' -Extensions @('.json')
             $mode=if ($kind -eq 'pre') { 'HistoryPreTemplate' } else { 'HistoryTemplate' }
@@ -118,7 +122,34 @@ switch ($Task) {
         $output = New-MigrationWorkspace -Root $workspace
         $draftPath = Join-Path $output ($kind+'-review-draft.json')
         Write-MigrationJson -Path $draftPath -Data $draft
-        return [pscustomobject]@{ folder=$output; status='move-review-draft-saved'; message=("Borrador guardado; lote no cerrado. Aprobadas: " + $report.counts.passed + " | Fallidas: " + $report.counts.failed + " | Pendientes: " + $report.counts.pending); moveSaved=$draftPath }
+        return [pscustomobject]@{ folder=$output; status='move-review-draft-saved'; message=("Borrador guardado; lote no cerrado. Aprobadas: " + $report.counts.passed + " | Fallidas: " + $report.counts.failed + " | Pendientes: " + $report.counts.pending); moveSaved=$draftPath; moveSavedKind=$kind; moveSavedHash=(Get-FileHash -LiteralPath $draftPath -Algorithm SHA256).Hash }
+    }
+    'ApiPilot' {
+        $mode=$InputData.mode
+        if ($mode -cnotin @('SubmitApiPilot','ObserveApiPilot')) { throw 'DMS_INPUT: Accion de piloto no admitida.' }
+        $confirmation=if ($mode -eq 'SubmitApiPilot') { 'EJECUTAR UN PILOTO API AISLADO' } else { 'CONSULTAR PILOTO API' }
+        if ($InputData.confirmation -cne $confirmation) { throw 'DMS_INPUT: Confirme exactamente la accion de piloto.' }
+        $journal=Get-DesktopLocalItem -Path $InputData.folder -Kind Folder -Label 'el diario de traslado'
+        if ($InputData.hash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'DMS_INPUT: Introduzca el SHA-256 original del plan.' }
+        $lab=Get-DesktopLocalItem -Path $InputData.lab -Kind Folder -Label 'el coordinador de laboratorio'
+        if ($InputData.token -isnot [securestring] -or $InputData.token.Length -eq 0) { throw 'DMS_INPUT: Introduzca un token temporal; no se guarda.' }
+        Import-Module (Join-Path $Root 'src/XProtectInventory.psm1') -ErrorAction Stop
+        $gateway=$null
+        if (-not [uri]::TryCreate([string]$InputData.gateway,[UriKind]::Absolute,[ref]$gateway)) { throw 'DMS_INPUT: Introduzca el Gateway HTTPS local.' }
+        $null=Get-XProtectApiBase -Gateway $gateway
+        $runner=Join-Path $Root 'Start-RecorderTransition.ps1'
+        $parameters=@{ Mode=$mode; JournalFolder=$journal; PlanHash=$InputData.hash; LabFolder=$lab; Gateway=$gateway; Token=$InputData.token; Confirmation=$confirmation }
+        if ($mode -eq 'SubmitApiPilot') {
+            if ($InputData.preflightHash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'DMS_INPUT: Introduzca el hash independiente del preflight.' }
+            $parameters.PreflightHash=$InputData.preflightHash
+            $parameters.ResultsFile=Get-DesktopLocalItem -Path $InputData.review -Kind File -Label 'el preflight revisado' -Extensions @('.json')
+            $parameters.EvidenceFolder=Get-DesktopLocalItem -Path $InputData.evidence -Kind Folder -Label 'las evidencias del preflight'
+        }
+        $result=& $runner @parameters
+        $summary=& $runner -Mode Status -JournalFolder $journal -PlanHash $InputData.hash
+        $progress=if ($result.PSObject.Properties['progress']) { $result.progress } else { $null }
+        $path=if ($result.PSObject.Properties['path']) { $result.path } else { $null }
+        return [pscustomobject]@{ folder=$journal; path=$path; status=$summary.status; message='Piloto experimental: no repetir. Verifique tarea y grabaciones.'; moveSummary=$summary; pilotObservation=[pscustomobject]@{ status=$result.status; taskId=$result.taskId; progress=$progress; path=$path } }
     }
     'MoveJournal' {
         $mode = $InputData.mode

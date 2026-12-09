@@ -141,6 +141,15 @@ try {
     $pilotTemplate=& $transition -Mode ApiPilotTemplate @ctx -LabFolder $lab
     Assert-True ($pilotTemplate.status -eq 'pilot-preflight-template-ready' -and (Test-Path -LiteralPath $pilotTemplate.path)) 'Isolated pilot template uses correlated journal.'
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $plan.folder 'batch-000001-api-intent.json'))) 'Read-only preparation must not create submission intent.'
+    $worker=Join-Path $root 'src/ui/DesktopTasks.ps1'
+    $pilotDraft=& $worker -Root $root -Task LoadMoveReview -InputData @{ folder=$plan.folder; hash=$plan.planHash; review=''; evidence=$evidence; reviewKind='pilot'; lab=$lab }
+    Assert-True ($pilotDraft.status -eq 'move-review-loaded' -and $pilotDraft.moveDraft.checks.Count -eq 8) 'Desktop loads pilot checklist.'
+    $savedPilot=& $worker -Root $root -Task SaveMoveReview -InputData @{ folder=$plan.folder; hash=$plan.planHash; evidence=$evidence; reviewKind='pilot'; lab=$lab; workspace=$temp; draft=(Complete-ReviewFixture $pilotDraft.moveDraft $historyEvidence); confirmation='GUARDAR REVISION DE LOTE' }
+    Assert-True ($savedPilot.moveSavedKind -eq 'pilot' -and $savedPilot.moveSavedHash -eq (Get-Hash $savedPilot.moveSaved)) 'Pilot draft and independent hash available.'
+    $blockedPilot=& $worker -Root $root -Task ApiPilot -InputData @{ mode='SubmitApiPilot'; confirmation='incorrect' }
+    Assert-True ($blockedPilot.status -eq 'desktop-error') 'Desktop blocks missing exact confirmation before any dispatch.'
+    $blockedPilot=& $worker -Root $root -Task ApiPilot -InputData @{ mode='SubmitApiPilot'; confirmation='EJECUTAR UN PILOTO API AISLADO'; folder=$plan.folder; hash=$plan.planHash; lab=$lab; token=$null }
+    Assert-True ($blockedPilot.status -eq 'desktop-error' -and -not (Test-Path -LiteralPath (Join-Path $plan.folder 'batch-000001-api-intent.json'))) 'Desktop blocks missing token without any submission.'
     $reviewPath=Join-Path $temp 'batch.json'
     New-ReviewFixture $open.reviewTemplate $reviewPath $moveEvidence
     $null=& $transition -Mode Record @ctx -Profile $afterPath -ResultsFile $reviewPath -EvidenceFolder $evidence -Confirmation 'REGISTRAR RESULTADO DE ENSAYO'

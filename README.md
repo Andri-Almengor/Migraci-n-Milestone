@@ -182,3 +182,6 @@ Job CI independiente de auditoría de extremo a extremo con evidencias sintétic
 
 ### Preview 0.9.19 — piloto API experimental
 CLI aislado para un único hardware con preflight, intención persistida, POST oficial candidato y seguimiento GET. No reintentos ni producción. Compatibilidad exacta y ensayo real pendientes; no usar en producción.
+
+### Preview 0.9.20 — panel de piloto API
+Interfaz de preflight y envío experimental único, seguimiento manual por ID persistido, sin reintentos. Solo laboratorio; CI y certificación real pendientes.

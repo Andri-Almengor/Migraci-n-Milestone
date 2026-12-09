@@ -30,6 +30,7 @@ function Start-MigrationDesktop {
         'FunctionalContext','FunctionalEvidenceFolder','BrowseFunctionalEvidence','FunctionalDraftFile','BrowseFunctionalDraft','LoadFunctional','FunctionalOperator','FunctionalCounts','FunctionalChecks','FunctionalInstruction','FunctionalResult','FunctionalFile','BrowseFunctionalFile','FunctionalHash','ApplyFunctional','FunctionalConfirmation','SaveFunctional',
         'MoveProfile','BrowseMoveProfile','MoveSource','MoveTarget','MoveBatchSize','MovePlan','MoveFolder','BrowseMoveFolder','MoveHash','MoveStatus','MoveState','MoveProgress','MoveHardware','MoveConfirmation','MoveBegin','MoveTemplate','MoveReview','BrowseMoveReview','MoveEvidence','BrowseMoveEvidence','MoveRecord','MoveTemplatePath','MoveReconcile','MoveReconcileState','MoveReconcileRows',
         'MoveLoadReview','MoveOperator','MoveReviewCounts','MoveChecks','MoveInstruction','MoveCheckResult','MoveAttachment','MoveAttach','MoveAttachmentHash','MoveApplyCheck','MoveSaveReview','MoveSaveConfirmation','MoveHistoryPreLoad','MoveHistoryPostLoad','MoveHistoryPreAssess','MoveHistoryPostAssess','MoveHistoryState','MoveHistoryComparison',
+        'PilotGateway','PilotBrowse','PilotFile','PilotLoad','PilotSavedHash','PilotHash','PilotToken','PilotConfirmation','PilotSubmit','PilotObserve','PilotState','PilotProgress','PilotDetail',
         'DashLab','BrowseDashLab','DashFunctional','BrowseDashFunctional','DashFunctionalEvidence','BrowseDashFunctionalEvidence','DashMove','BrowseDashMove','DashProfile','BrowseDashProfile','DashHistory','BrowseDashHistory','DashHistoryEvidence','BrowseDashHistoryEvidence','DashInventory','DashPlan','DashBackup','DashPrepare','DashWorkflow','DashLabNav','DashFunctionalNav','DashMoveNav','DashHash','DashCopy','DashRefresh','DashAudit','DashStatus','DashRows','DashBlockers','DashReport',
         'OpenReport','Output','Busy','Status')) {
         $controls[$name] = $window.FindName($name)
@@ -230,6 +231,14 @@ function Start-MigrationDesktop {
     }.GetNewClosure()
     $clearMove = {
         & $clearMoveEditor
+        $controls.PilotLoad.IsEnabled=$false
+        $controls.PilotSubmit.IsEnabled=$false
+        $controls.PilotObserve.IsEnabled=$false
+        $controls.PilotToken.Clear()
+        $controls.PilotConfirmation.Clear()
+        $controls.PilotProgress.Value=0
+        $controls.PilotDetail.Text=''
+        $controls.PilotState.Text='Consulte el diario. No repita un intento incierto.'
         $controls.MoveLoadReview.IsEnabled = $false
         $controls.MoveHistoryPreLoad.IsEnabled = $false
         $controls.MoveHistoryPostLoad.IsEnabled = $false
@@ -313,7 +322,12 @@ function Start-MigrationDesktop {
                     $controls.MoveHistoryState.Text = if ($move.preHistoryRegistered) { 'Existe referencia previa registrada; se revalida al evaluar el historico.' } else { 'Sin referencia historica previa registrada.' }
                     $controls.MoveBegin.IsEnabled = $move.status -eq 'pending'
                     $controls.MoveTemplate.IsEnabled = $move.status -eq 'awaiting-observation'
-                    $controls.MoveRecord.IsEnabled = $controls.MoveTemplate.IsEnabled
+                    $pilotOpen=$move.status -eq 'awaiting-observation' -and $move.nextBatch -eq 1 -and $move.preHistoryRegistered
+                    $controls.PilotLoad.IsEnabled=$pilotOpen -and $move.apiPilotStatus -eq 'not-submitted'
+                    $controls.PilotSubmit.IsEnabled=$controls.PilotLoad.IsEnabled
+                    $controls.PilotObserve.IsEnabled=$pilotOpen -and $move.apiPilotStatus -in @('task-known-no-retry','server-success-functional-review-required')
+                    $controls.PilotState.Text="$($move.apiPilotStatus) | Tarea: $($move.apiPilotTaskId)"
+                    $controls.MoveRecord.IsEnabled = $controls.MoveTemplate.IsEnabled -and ($move.nextBatch -ne 1 -or $move.apiPilotStatus -in @('not-submitted','server-success-functional-review-required'))
                     $controls.MoveLoadReview.IsEnabled = $controls.MoveTemplate.IsEnabled
                     $controls.MoveConfirmation.Clear()
                     if ($item.PSObject.Properties['moveTemplate']) { $controls.MoveTemplatePath.Text = $item.moveTemplate }
@@ -334,6 +348,14 @@ function Start-MigrationDesktop {
                     $controls.MoveReconcileRows.ItemsSource = @($r.hardware)
                     if ($r.status -ne 'pending-baseline-matches') { $controls.MoveBegin.IsEnabled=$false }
                     if ($r.status -ne 'open-batch-on-target-functional-review-required') { $controls.MoveRecord.IsEnabled=$false }
+                    $controls.PilotLoad.IsEnabled=$false
+                    $controls.PilotSubmit.IsEnabled=$false
+                }
+                if ($item.PSObject.Properties['pilotObservation']) {
+                    $p=$item.pilotObservation
+                    $controls.PilotState.Text="$($p.status) | Tarea: $($p.taskId)"
+                    $controls.PilotProgress.Value=if ($null -ne $p.progress) { [double]$p.progress } else { 0 }
+                    $controls.PilotDetail.Text=if ($null -ne $p.progress) { "Progreso informado: $($p.progress)% | $($p.path)" } else { "Sin porcentaje informado | $($p.path)" }
                 }
                 if ($item.PSObject.Properties['historyAssessment']) {
                     $h=$item.historyAssessment
@@ -358,7 +380,11 @@ function Start-MigrationDesktop {
                     }
                 }
                 if ($item.PSObject.Properties['moveSaved']) {
-                    $controls.MoveReview.Text = $item.moveSaved
+                    if ($item.moveSavedKind -eq 'pilot') {
+                        $controls.PilotFile.Text=$item.moveSaved
+                        $controls.PilotSavedHash.Text="SHA-256 generado (conserve por separado): $($item.moveSavedHash)"
+                        & $clearMoveEditor
+                    } else { $controls.MoveReview.Text = $item.moveSaved }
                     $controls.MoveSaveConfirmation.Clear()
                 }
                 if ($item.PSObject.Properties['functionalDraft']) {
@@ -558,6 +584,37 @@ function Start-MigrationDesktop {
         & $clearDashboard
         & $startTask 'IntegrationAudit' @{ workspace=$controls.Workspace.Text; lab=$controls.DashLab.Text; functional=$controls.DashFunctional.Text; functionalEvidence=$controls.DashFunctionalEvidence.Text; move=$controls.DashMove.Text; hash=$controls.DashHash.Text; profile=$controls.DashProfile.Text; history=$controls.DashHistory.Text; historyEvidence=$controls.DashHistoryEvidence.Text }
     }.GetNewClosure())
+    $controls.PilotBrowse.Add_Click({ & $pickFile 'PilotFile' 'JSON (*.json)|*.json' }.GetNewClosure())
+    $controls.PilotFile.Add_TextChanged({
+        if ($state.moveReviewKind -eq 'pilot') { & $clearMoveEditor }
+        $controls.PilotSavedHash.Text=''
+        $controls.PilotHash.Clear()
+        $controls.PilotConfirmation.Clear()
+        $controls.PilotToken.Clear()
+    }.GetNewClosure())
+    $controls.PilotGateway.Add_TextChanged({ $controls.PilotToken.Clear(); $controls.PilotConfirmation.Clear() }.GetNewClosure())
+    $controls.PilotHash.Add_TextChanged({ $controls.PilotConfirmation.Clear() }.GetNewClosure())
+    $controls.LabCoordinatorFolder.Add_TextChanged({ & $clearMove }.GetNewClosure())
+    $controls.PilotLoad.Add_Click({
+        if ($state.worker -or $state.console -or $state.moveDraft -or -not $controls.PilotLoad.IsEnabled) { return }
+        & $clearMoveEditor
+        & $startTask 'LoadMoveReview' @{ folder=$controls.MoveFolder.Text; hash=$controls.MoveHash.Text; review=$controls.PilotFile.Text; evidence=$controls.MoveEvidence.Text; reviewKind='pilot'; lab=$controls.LabCoordinatorFolder.Text }
+    }.GetNewClosure())
+    $pilotAction={
+        param([string]$Mode)
+        if ($state.worker -or $state.console -or $state.moveDraft) { return }
+        if ($Mode -eq 'SubmitApiPilot' -and -not $controls.PilotSubmit.IsEnabled) { return }
+        if ($Mode -eq 'ObserveApiPilot' -and -not $controls.PilotObserve.IsEnabled) { return }
+        $expected=if ($Mode -eq 'SubmitApiPilot') { 'EJECUTAR UN PILOTO API AISLADO' } else { 'CONSULTAR PILOTO API' }
+        if ($controls.PilotConfirmation.Text -cne $expected) { & $showError 'Confirme exactamente la accion de piloto.'; return }
+        $token=$controls.PilotToken.SecurePassword
+        if ($token.Length -eq 0) { $token.Dispose(); & $showError 'Introduzca un token temporal.'; return }
+        $data=@{ mode=$Mode; folder=$controls.MoveFolder.Text; hash=$controls.MoveHash.Text; lab=$controls.LabCoordinatorFolder.Text; gateway=$controls.PilotGateway.Text; token=$token; review=$controls.PilotFile.Text; preflightHash=$controls.PilotHash.Text; evidence=$controls.MoveEvidence.Text; confirmation=$controls.PilotConfirmation.Text }
+        & $clearMove
+        & $startTask 'ApiPilot' $data
+    }.GetNewClosure()
+    $controls.PilotSubmit.Add_Click({ & $pilotAction 'SubmitApiPilot' }.GetNewClosure())
+    $controls.PilotObserve.Add_Click({ & $pilotAction 'ObserveApiPilot' }.GetNewClosure())
     $controls.MoveFolder.Add_TextChanged({ & $clearMove }.GetNewClosure())
     $controls.MoveHash.Add_TextChanged({ & $clearMove }.GetNewClosure())
     $controls.BrowseMoveProfile.Add_Click({ & $pickFile 'MoveProfile' 'JSON (*.json)|*.json' }.GetNewClosure())
@@ -656,7 +713,7 @@ function Start-MigrationDesktop {
         if ($state.worker -or $state.console -or -not $state.moveDraft) { return }
         if ([string]::IsNullOrWhiteSpace($controls.MoveOperator.Text)) { & $showError 'Indique el responsable de pruebas.'; return }
         $state.moveDraft.operator = $controls.MoveOperator.Text.Trim()
-        & $startTask 'SaveMoveReview' @{ workspace=$controls.Workspace.Text; folder=$controls.MoveFolder.Text; hash=$controls.MoveHash.Text; draft=$state.moveDraft; evidence=$controls.MoveEvidence.Text; confirmation=$controls.MoveSaveConfirmation.Text; reviewKind=$state.moveReviewKind; profile=$controls.MoveProfile.Text }
+        & $startTask 'SaveMoveReview' @{ workspace=$controls.Workspace.Text; folder=$controls.MoveFolder.Text; hash=$controls.MoveHash.Text; draft=$state.moveDraft; evidence=$controls.MoveEvidence.Text; confirmation=$controls.MoveSaveConfirmation.Text; reviewKind=$state.moveReviewKind; profile=$controls.MoveProfile.Text; lab=$controls.LabCoordinatorFolder.Text }
     }.GetNewClosure())
 
     $controls.BrowseWorkspace.Add_Click({ & $pickFolder 'Workspace' }.GetNewClosure())
@@ -973,6 +1030,10 @@ function Start-MigrationDesktop {
             if ($state.moveDraft.checks[0].result -ne 'passed' -or $controls.MoveReviewCounts.Text -notmatch 'Aprobadas: 1') { throw 'Move editor binding failed.' }
             $controls.MoveEvidence.Text = $fixture
             if ($state.moveDraft -or $controls.MoveSaveReview.IsEnabled) { throw 'Evidence path change must invalidate move draft.' }
+            if ($controls.PilotLoad.IsEnabled -or $controls.PilotSubmit.IsEnabled -or $controls.PilotObserve.IsEnabled) { throw 'Unloaded pilot actions must stay disabled.' }
+            $controls.PilotToken.Password='synthetic-only'
+            $controls.PilotGateway.Text='https://localhost'
+            if ($controls.PilotToken.Password.Length -ne 0) { throw 'Gateway edit must clear token.' }
             & $clickAndWait $controls.DashMoveNav
             if ($controls.Pages.SelectedIndex -ne 8) { throw 'Dashboard navigation failed.' }
             $controls.Pages.SelectedIndex=0

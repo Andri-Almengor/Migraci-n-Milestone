@@ -61,3 +61,6 @@ En Traslado por lotes, use botones de carga y registro histórico según estado 
 
 ### 0.9.17 — panel central
 Inicio incluye navegación, consulta de diarios y auditoría integral. Copie rutas de pestañas o seleccione resultados finales guardados; verifique mismo ensayo y hash original. Consultar progreso no correlaciona sitios; Generar auditoría integral usa motor 11A. Revise bloqueos y abra carpeta de informe. Resultados puntuales, no se actualizan automáticamente ni autorizan producción o retiro.
+
+### 0.9.20 — piloto API experimental
+Solo VM aislada autorizada. Seleccione coordinador revisado en Laboratorio, diario con histórico previo y primer lote abierto; pulse Consultar diario. En piloto API indique Gateway local y carpeta de evidencias común, cargue ocho comprobaciones en editor inferior. Guarde borrador con GUARDAR REVISION DE LOTE; se guarda en campo piloto separado y muestra hash para conservar por canal independiente. Introduzca ese hash, token temporal y confirmación EJECUTAR UN PILOTO API AISLADO. No combinar traslado manual y API. Tras intento, consulte estado y tarea con token nuevo y CONSULTAR PILOTO API. Si error, consulte diario, no repita. Success no verifica vídeo: complete revisión funcional normal. No se autoriza producción ni retiro. Token no persistido; progreso puntual, no polling automático.

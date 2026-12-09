@@ -126,3 +126,6 @@ CI independiente de integración sintética, ejecuta el punto de entrada de audi
 
 ### 11D.1 — 0.9.19
 Adaptador experimental de POST MoveHardware para primer hardware de ensayo aislado: contrato de cadena corregido, checklist de preflight ligado a diario y coordinador, Gateway local HTTPS, histórico previo revalidado, topología viva y anuncio de tarea, intención exclusiva y recibo persistido, consulta GET y bloqueo de cierre hasta Success observado. Sin reintento, cleanup, retiro ni producción. No prueba compatibilidad real 2024 R2, aislamiento físico ni almacenamiento asignado; exige revisión humana. CI y laboratorio pendientes. Adaptadores de corte A/B, upgrade y rollback siguen pendientes.
+
+### 11D.2 — 0.9.20
+Panel piloto API en Traslado por lotes, editor común de ocho checks, archivo/hash separados, token seguro en memoria, confirmaciones explícitas, worker restringido a SubmitApiPilot/ObserveApiPilot, estado y task ID persistido, porcentaje consultado manualmente. Acciones deshabilitadas al cambiar diario o tras reconciliar; revalidación en motor. Sin ejecución real en CI. Compatibilidad y ensayo Milestone pendientes.

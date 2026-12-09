@@ -310,7 +310,7 @@
         <TabItem Header="Traslado por lotes">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
             <TextBlock FontSize="22" FontWeight="SemiBold" Text="Ensayo de traslado de hardware A/B"/>
-            <TextBlock TextWrapping="Wrap" Margin="0,8" Foreground="#92400E" Text="Solo laboratorio aislado y autorizado. Este diario NO mueve hardware. Conserve B y sus medios; el retiro nunca se habilita."/>
+            <TextBlock TextWrapping="Wrap" Margin="0,8" Foreground="#92400E" Text="Solo laboratorio aislado y autorizado. El diario manual no mueve hardware; el piloto API experimental puede enviar un traslado real. Conserve B y sus medios."/>
             <Label Content="Perfil avanzado Destination (B): baseline, antes o después según acción"/>
             <DockPanel><Button x:Name="BrowseMoveProfile" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveProfile"/></DockPanel>
             <Label Content="GUID del grabador original B"/><TextBox x:Name="MoveSource"/>
@@ -339,11 +339,30 @@
             <Button x:Name="MoveBegin" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar intención del lote"/>
             <Button x:Name="MoveTemplate" HorizontalAlignment="Left" IsEnabled="False" Content="Exportar plantilla del lote abierto"/>
             <TextBlock x:Name="MoveTemplatePath" TextWrapping="Wrap"/>
-            <TextBlock TextWrapping="Wrap" Margin="0,8" Text="Realice el traslado únicamente con Move Hardware oficial en laboratorio. Complete las comprobaciones en el editor o importe un JSON compatible; use un perfil posterior nuevo. No repita una operación incierta."/>
+            <TextBlock TextWrapping="Wrap" Margin="0,8" Text="Elija traslado manual oficial O piloto API, nunca ambos para el mismo hardware. Complete las comprobaciones y use un perfil posterior nuevo. No repita una operación incierta."/>
             <Label Content="JSON de revisión completado"/>
             <DockPanel><Button x:Name="BrowseMoveReview" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveReview"/></DockPanel>
             <Label Content="Carpeta local de evidencias"/>
             <DockPanel><Button x:Name="BrowseMoveEvidence" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveEvidence"/></DockPanel>
+            <GroupBox Header="Piloto API experimental — solo laboratorio" Margin="0,12"><StackPanel Margin="8">
+              <TextBlock Foreground="#92400E" TextWrapping="Wrap" Text="Puede mover un hardware real. Requiere coordinador revisado en este host aislado, histórico previo, primer lote abierto y ocho comprobaciones con evidencias. No usar producción ni repetir tras error."/>
+              <Label Content="Coordinador de laboratorio (pestaña Laboratorio)"/>
+              <TextBlock TextWrapping="Wrap" Text="{Binding ElementName=LabCoordinatorFolder,Path=Text}"/>
+              <Label Content="Gateway HTTPS local"/><TextBox x:Name="PilotGateway"/>
+              <Label Content="Preflight revisado (JSON)"/>
+              <DockPanel><Button x:Name="PilotBrowse" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="PilotFile"/></DockPanel>
+              <Button x:Name="PilotLoad" Content="Cargar ocho comprobaciones en el editor inferior" HorizontalAlignment="Left" IsEnabled="False"/>
+              <TextBlock x:Name="PilotSavedHash" TextWrapping="Wrap"/>
+              <Label Content="SHA-256 del preflight conservado independientemente"/><TextBox x:Name="PilotHash"/>
+              <Label Content="Token temporal (solo memoria)"/><PasswordBox x:Name="PilotToken" Padding="7" Margin="0,4,0,8"/>
+              <TextBlock TextWrapping="Wrap" Text="Confirmación exacta: EJECUTAR UN PILOTO API AISLADO o CONSULTAR PILOTO API"/>
+              <TextBox x:Name="PilotConfirmation"/>
+              <WrapPanel><Button x:Name="PilotSubmit" Content="Enviar único piloto real" IsEnabled="False"/><Button x:Name="PilotObserve" Content="Consultar tarea registrada" IsEnabled="False"/></WrapPanel>
+              <TextBlock x:Name="PilotState" TextWrapping="Wrap" FontWeight="SemiBold" Text="Consulte el diario."/>
+              <ProgressBar x:Name="PilotProgress" Minimum="0" Maximum="100" Height="12" Margin="0,8"/>
+              <TextBlock x:Name="PilotDetail" TextWrapping="Wrap"/>
+              <TextBlock TextWrapping="Wrap" Text="Si falta recibo o hay incertidumbre, detenga el ensayo y concilie con herramientas oficiales. Success no verifica vídeo ni histórico. La consulta es manual; no se reenvía."/>
+            </StackPanel></GroupBox>
             <TextBlock FontSize="18" FontWeight="SemiBold" Margin="0,12,0,4" Text="Validación histórica y comprobaciones"/>
             <TextBlock TextWrapping="Wrap" Text="Antes del primer lote: registre muestras UTC. Tras el último lote: repita esos mismos intervalos y compruebe las grabaciones nuevas. Use el perfil actual y una carpeta protegida de evidencias."/>
             <Button x:Name="MoveHistoryPreLoad" HorizontalAlignment="Left" IsEnabled="False" Content="Cargar revisión histórica previa"/>

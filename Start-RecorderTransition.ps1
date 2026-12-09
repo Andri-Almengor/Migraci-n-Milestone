@@ -166,7 +166,7 @@ try {
         return
     }
     if ($Mode -eq 'Status') {
-        [pscustomobject]@{ folder=$localFolder; status=$state; reviewedBatches=$reviewed; totalBatches=$sequence.batches.Count; nextBatch=$next; nextHardware=if ($null -ne $next) { $sequence.batches[$next-1].hardwareIds } else { @() }; preHistoryRegistered=$preExists; apiPilotStatus=$pilotStatus; productionApproved=$false; retirementAllowed=$false }
+        [pscustomobject]@{ folder=$localFolder; status=$state; reviewedBatches=$reviewed; totalBatches=$sequence.batches.Count; nextBatch=$next; nextHardware=if ($null -ne $next) { $sequence.batches[$next-1].hardwareIds } else { @() }; preHistoryRegistered=$preExists; apiPilotStatus=$pilotStatus; apiPilotTaskId=if ($pilotReceipt) { $pilotReceipt.data.taskId } else { $null }; productionApproved=$false; retirementAllowed=$false }
         return
     }
     if ($Mode -in @('HistoryPreTemplate','HistoryPreAssess')) {
