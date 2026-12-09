@@ -2,7 +2,7 @@
 
 Herramienta interna de DMS para preparar migraciones y actualizaciones de Milestone XProtect en Windows Server.
 
-**Estado: fase 01 — diagnóstico y planificación. No ejecuta instalaciones, respaldos SQL ni cambios en Milestone.**
+**Estado: fase 02 — diagnóstico avanzado y planificación. No ejecuta instalaciones, respaldos SQL ni cambios en Milestone.**
 
 ## Inicio rápido
 
@@ -22,8 +22,21 @@ También se puede ejecutar sin menú:
 
 Copiar los perfiles entre equipos por un canal autorizado. Cada ejecución crea una carpeta nueva con un JSON; los perfiles contienen información interna de infraestructura y deben mantenerse fuera del repositorio. El rol seleccionado es la intención del operador, no una afirmación de la función detectada.
 
+## Diagnóstico avanzado
+
+Usar opción 4 del menú o ejecutar:
+
+```powershell
+.\Start-Migration.ps1 -Mode Inventory -Role Origin -Advanced -SqlServer "SQLHOST\INSTANCE" -Gateway "https://management.example" -Workspace D:\DMS-Migrations
+```
+
+SQL usa la identidad Windows actual y un certificado confiable. El token XProtect debe obtenerse por el flujo oficial y se pide de forma oculta. No se desactiva TLS. El endpoint SQL lo confirma el operador; una instancia detectada no demuestra que sea la usada por XProtect. Consultar [diagnóstico avanzado](docs/ADVANCED-INVENTORY.md).
+
 ## Estructura
 
+- `src/SqlInventory.psm1`: metadatos SQL mediante autenticación Windows y TLS.
+- `src/XProtectInventory.psm1`: topología por API HTTPS, solo GET.
+- `src/AdvancedInventory.psm1`: integra evidencias y errores.
 - `src/Inventory.psm1`: recopilación de información local sin modificar servicios.
 - `src/Planning.psm1`: validación de perfiles e instaladores, diseño de etapas y bloqueos.
 - `src/Workspace.psm1`: carpetas de ejecución y escritura de resultados.
@@ -34,6 +47,6 @@ Copiar los perfiles entre equipos por un canal autorizado. Cada ejecución crea 
 
 ## Seguridad
 
-No se recopilan contraseñas, claves privadas ni datos de cámaras. No se copian grabaciones, no se modifican servicios y no se ejecutan instaladores. La firma Authenticode y los hashes son evidencia preliminar, no certificación de compatibilidad. Un perfil parcial nunca autoriza una migración. Mantener la carpeta de trabajo en almacenamiento protegido con ACL restrictivas; no subirla a GitHub. El repositorio no debe contener datos de clientes, instaladores ni licencias.
+No se recopilan contraseñas, claves privadas ni vídeo. El diagnóstico avanzado puede recopilar nombres, IDs y metadatos de cámaras y servidores. No se copian grabaciones, no se modifican servicios y no se ejecutan instaladores. La firma Authenticode y los hashes son evidencia preliminar, no certificación de compatibilidad. Un perfil parcial nunca autoriza una migración. Mantener la carpeta de trabajo en almacenamiento protegido con ACL restrictivas; no subirla a GitHub. El repositorio no debe contener datos de clientes, instaladores ni licencias.
 
 Consultar [arquitectura](docs/ARCHITECTURE.md), [hoja de ruta](docs/ROADMAP.md) y [guía inicial](docs/USAGE.md).

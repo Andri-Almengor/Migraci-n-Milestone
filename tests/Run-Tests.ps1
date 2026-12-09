@@ -52,3 +52,25 @@ finally {
     if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force }
 }
 Write-Host 'All foundation assertions passed.'
+
+# Phase 02: test boundaries without touching SQL, network, or real credentials.
+Import-Module (Join-Path $root 'src/SqlInventory.psm1')
+Import-Module (Join-Path $root 'src/XProtectInventory.psm1')
+Import-Module (Join-Path $root 'src/AdvancedInventory.psm1')
+$connectionString = New-SqlInventoryConnectionString -Server 'LAB\SQL'
+$builder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder($connectionString)
+Assert-True ($builder.IntegratedSecurity -and $builder.Encrypt -and -not $builder.TrustServerCertificate) 'SQL secure defaults missing.'
+Assert-True ($builder.DataSource -eq 'LAB\SQL') 'Incorrect SQL endpoint.'
+$base = Get-XProtectApiBase -Gateway 'https://lab.example:443/'
+Assert-True ($base -eq 'https://lab.example/api/rest/v1') 'Wrong API base.'
+Assert-Throws { Get-XProtectApiBase -Gateway 'http://lab.example' } 'HTTP must be rejected.'
+Assert-Throws { Get-XProtectApiBase -Gateway 'https://user:pass@lab.example' } 'URI credentials must be rejected.'
+Assert-Throws { Get-XProtectApiBase -Gateway 'https://lab.example/?token=example' } 'URI query must be rejected.'
+$fixture = [pscustomobject]@{ id = 'sample-id'; name = 'LAB camera'; enabled = $true; password = 'never-export'; address = 'https://user:password@lab.example'; nested = @{ secret = 'never-export' } }
+$item = ConvertTo-XProtectInventoryItem -Item $fixture -Kind camera
+Assert-True ($item.enabled -and $item.name -eq 'LAB camera') 'Metadata projection failed.'
+Assert-True (-not $item.PSObject.Properties['password'] -and -not $item.PSObject.Properties['address'] -and -not $item.PSObject.Properties['nested']) 'Sensitive or unexpected fields leaked.'
+$advancedProfile = Add-AdvancedMigrationInventory -Profile $origin
+Assert-True ($advancedProfile.status -eq 'partial') 'Missing advanced evidence must remain partial.'
+Assert-True (@($advancedProfile.advancedProbes | Where-Object status -eq 'not-requested').Count -eq 2) 'Skipped probe status incorrect.'
+Write-Host 'All advanced inventory assertions passed.'

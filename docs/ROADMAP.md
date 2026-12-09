@@ -15,3 +15,6 @@
 XProtect 2024 R2 a destino con la misma compilación y parches, luego actualización a una versión objetivo verificada. Comprobar edición, SQL, Windows, espacio, identidad, licencias y ruta de actualización antes de elegir instaladores. No afirmar soporte universal por el solo hecho de cargar archivos.
 
 No implementar restauración con sobrescritura, eliminación de componentes o movimiento de medios sin gates y procedimientos oficiales.
+
+## Avance fase 02
+Implementados adaptadores SQL de metadatos y XProtect REST GET, integrados a perfiles. Pendientes: verificar endpoints y visibilidad con 2024 R2, automatizar detección de instancia vinculada, edición/build exactos, inventario completo de plugins, certificados, almacenamiento y retención, y matriz de compatibilidad. No habilitar ejecución.

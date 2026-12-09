@@ -64,7 +64,7 @@ function New-MigrationPlan {
         'SQL topology and backup/restore test not verified.',
         'System configuration password, license and certificates require operator verification.',
         'Camera inventory, media retention and recording history preservation not verified.',
-        'No production execution adapter is implemented in phase 01.'
+        'No production execution adapter is implemented in phase 02.'
     )
     if ($Origin.status -ne 'collected' -or $Destination.status -ne 'collected') {
         $blockers += 'One or both inventories are partial.'
@@ -78,6 +78,17 @@ function New-MigrationPlan {
     if ($SourceInstaller.signatureStatus -ne 'Valid' -or
         ($upgrade -and $TargetInstaller.signatureStatus -ne 'Valid')) {
         $blockers += 'Installer signature requires independent verification.'
+    }
+
+    foreach ($profile in @($Origin, $Destination)) {
+        if (-not $profile.PSObject.Properties['advancedProbes']) {
+            $blockers += "Advanced evidence missing on $($profile.computerName)."
+        }
+        else {
+            foreach ($probe in @($profile.advancedProbes | Where-Object status -ne 'observed')) {
+                $blockers += "Advanced probe $($probe.name) not observed on $($profile.computerName)."
+            }
+        }
     }
 
     $stages = @(

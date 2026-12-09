@@ -59,6 +59,7 @@ function Get-MigrationInventory {
     if ($env:OS -ne 'Windows_NT') {
         throw 'Inventory requires Windows.'
     }
+    if (-not [Environment]::Is64BitProcess) { throw 'Use 64-bit PowerShell for registry inventory.' }
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     $principal = New-Object Security.Principal.WindowsPrincipal($identity)
     $elevated = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -100,8 +101,8 @@ function Get-MigrationInventory {
     )
     $productProbe = $probes | Where-Object name -eq 'products'
     $serviceProbe = $probes | Where-Object name -eq 'services'
-    $names = @($productProbe.data | ForEach-Object { $_.DisplayName }) +
-        @($serviceProbe.data | ForEach-Object { $_.DisplayName })
+    $names = @($productProbe.data | Where-Object { $null -ne $_ } | ForEach-Object { $_.DisplayName }) +
+        @($serviceProbe.data | Where-Object { $null -ne $_ } | ForEach-Object { $_.DisplayName })
     $roles = @()
     if ($names -match 'Management Server') { $roles += 'ManagementServer' }
     if ($names -match 'Recording Server') { $roles += 'RecordingServer' }

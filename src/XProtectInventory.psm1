@@ -1,0 +1,104 @@
+# Responsibility: read an explicitly selected HTTPS XProtect API Gateway.
+# Fixed GET routes, allowlisted output, no redirects or credential persistence.
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+function Get-XProtectApiBase {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][uri]$Gateway)
+
+    if (-not $Gateway.IsAbsoluteUri -or $Gateway.Scheme -ne 'https' -or
+        $Gateway.UserInfo -or $Gateway.Query -or $Gateway.Fragment -or
+        $Gateway.AbsolutePath -notin @('/', '/api/rest/v1', '/api/rest/v1/')) {
+        throw 'Provide an HTTPS Gateway origin or /api/rest/v1 URL without credentials, query or fragment.'
+    }
+    return ($Gateway.GetLeftPart([System.UriPartial]::Authority) + '/api/rest/v1')
+}
+
+function ConvertTo-XProtectInventoryItem {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Item, [Parameter(Mandatory)][string]$Kind)
+
+    $result = [ordered]@{ kind = $Kind }
+    # Only explicitly approved scalar metadata; never serialize full API objects.
+    foreach ($name in @('id','name','displayName','enabled','address','hostname','hostName','port','version','productVersion','productName','path','retentionTime','retentionTimeInDays','maxSize','recordingEnabled')) {
+        $property = $Item.PSObject.Properties[$name]
+        if ($property -and ($property.Value -is [bool] -or $property.Value -is [ValueType] -or $property.Value -is [string])) {
+            # Addresses and paths containing URL credentials are not needed in reports.
+            if ($property.Value -is [string] -and ($property.Value -match '://[^/]*@|(?i)(password|token|secret)=')) { continue }
+            $result[$name] = $property.Value
+        }
+    }
+    if (-not $result.Contains('id')) { throw 'API object lacks an ID.' }
+    return [pscustomobject]$result
+}
+
+function Get-XProtectCollection {
+    param([string]$Base, [string]$Route, [hashtable]$Headers)
+
+    $response = Invoke-RestMethod -Method Get -Uri ($Base + $Route) -Headers $Headers -MaximumRedirection 0 -TimeoutSec 30 -ErrorAction Stop
+    if (-not $response.PSObject.Properties['data'] -or $null -eq $response.data) {
+        throw 'Unexpected Configuration API response.'
+    }
+    # Do not silently follow unknown pagination URLs or send the token to other hosts.
+    if ($response.PSObject.Properties['next'] -or $response.PSObject.Properties['nextLink'] -or $response.PSObject.Properties['pagination']) {
+        throw 'Pagination requires a validated version-specific adapter.'
+    }
+    return @($response.data)
+}
+
+function Get-XProtectConfigurationInventory {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][uri]$Gateway,
+        [Parameter(Mandatory)][securestring]$Token
+    )
+
+    $base = Get-XProtectApiBase -Gateway $Gateway
+    $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Token)
+    $headers = @{}
+    try {
+        $headers.Authorization = 'Bearer ' + [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
+        $sites = @(Get-XProtectCollection $base '/sites' $headers | ForEach-Object {
+            ConvertTo-XProtectInventoryItem -Item $_ -Kind 'site'
+        })
+        $recorders = @(Get-XProtectCollection $base '/recordingServers?disabled' $headers | ForEach-Object {
+            ConvertTo-XProtectInventoryItem -Item $_ -Kind 'recordingServer'
+        })
+        $topology = foreach ($recorder in $recorders) {
+            $id = [guid]::Empty
+            if (-not [guid]::TryParse([string]$recorder.id, [ref]$id)) { throw 'Unexpected recorder ID.' }
+            $prefix = '/recordingServers/' + $id.ToString()
+            $hardware = @(Get-XProtectCollection $base ($prefix + '/hardware?disabled') $headers | ForEach-Object {
+                ConvertTo-XProtectInventoryItem -Item $_ -Kind 'hardware'
+            })
+            $storage = @(Get-XProtectCollection $base ($prefix + '/storages') $headers | ForEach-Object {
+                ConvertTo-XProtectInventoryItem -Item $_ -Kind 'storage'
+            })
+            $devices = foreach ($unit in $hardware) {
+                $hardwareId = [guid]::Empty
+                if (-not [guid]::TryParse([string]$unit.id, [ref]$hardwareId)) { throw 'Unexpected hardware ID.' }
+                $cameras = @(Get-XProtectCollection $base ('/hardware/' + $hardwareId.ToString() + '/cameras?disabled') $headers | ForEach-Object {
+                    ConvertTo-XProtectInventoryItem -Item $_ -Kind 'camera'
+                })
+                [pscustomobject]@{ hardware = $unit; cameras = $cameras; cameraCount = $cameras.Count }
+            }
+            [pscustomobject]@{ recorder = $recorder; storage = $storage; hardware = @($devices); hardwareCount = $hardware.Count }
+        }
+        [pscustomobject]@{
+            status = 'observed'
+            gateway = $base
+            visibility = 'permission-and-version-dependent'
+            sites = $sites
+            recorders = @($topology)
+            recorderCount = $recorders.Count
+            completeness = 'unverified'
+        }
+    }
+    finally {
+        $headers.Clear()
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)
+    }
+}
+
+Export-ModuleMember -Function Get-XProtectApiBase, ConvertTo-XProtectInventoryItem, Get-XProtectConfigurationInventory

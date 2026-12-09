@@ -25,3 +25,6 @@ Un manifiesto futuro por edición, versión y build debe registrar documentació
 - [Server components, 2026 R2](https://doc.milestonesys.com/xprotect/xprotect-system-architecture-guide/2026r2/en/server-components)
 
 Las fuentes son referencias de diseño, no una matriz de compatibilidad validada.
+
+## Adaptadores fase 02
+SQL: ADO.NET integrado, TLS con validación de certificado, consultas fijas a vistas de catálogo, sin consultar tablas internas XProtect. La visibilidad depende de permisos. XProtect: REST HTTPS con token temporal de operador, GET sin redirecciones, proyección de campos permitidos y jerarquía de grabadores/hardware/cámaras/almacenamiento. No usar resultados como prueba de cobertura completa. El contrato schema-1 conserva campos previos y añade advancedProbes y advancedStatus.

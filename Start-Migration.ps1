@@ -1,4 +1,4 @@
-# Entry point: interactive menu or explicit CLI. The only writes in phase 01
+# Entry point: interactive menu or explicit CLI. The only writes in phase 02
 # are new local report directories. No execution mode exists for production changes.
 [CmdletBinding()]
 param(
@@ -9,6 +9,9 @@ param(
     [string]$DestinationProfile,
     [string]$SourceInstaller,
     [string]$TargetInstaller,
+    [switch]$Advanced,
+    [string]$SqlServer,
+    [uri]$Gateway,
     [string]$Workspace = (Join-Path $PSScriptRoot 'workspace/migration-runs')
 )
 
@@ -18,17 +21,31 @@ Import-Module (Join-Path $PSScriptRoot 'src/Workspace.psm1') -ErrorAction Stop
 Import-Module (Join-Path $PSScriptRoot 'src/Inventory.psm1') -ErrorAction Stop
 Import-Module (Join-Path $PSScriptRoot 'src/Planning.psm1') -ErrorAction Stop
 
+Import-Module (Join-Path $PSScriptRoot 'src/AdvancedInventory.psm1') -ErrorAction Stop
+
 try {
     if (-not $Mode) {
-        Write-Host 'DMS XProtect Migration Manager | Fase 01'
+        Write-Host 'DMS XProtect Migration Manager | Fase 02'
         Write-Host '1. Inventario servidor A (origen)'
         Write-Host '2. Inventario servidor B (destino)'
         Write-Host '3. Crear plan (sin ejecutar cambios)'
+        Write-Host '4. Diagnostico avanzado (origen o destino)'
         Write-Host '0. Salir'
         switch (Read-Host 'Seleccione una opcion') {
             '1' { $Mode = 'Inventory'; $Role = 'Origin' }
             '2' { $Mode = 'Inventory'; $Role = 'Destination' }
             '3' { $Mode = 'Plan' }
+            '4' {
+                $Mode = 'Inventory'; $Advanced = $true
+                $Role = switch (Read-Host '1. Origen | 2. Destino') {
+                    '1' { 'Origin' }
+                    '2' { 'Destination' }
+                    default { throw 'Rol invalido.' }
+                }
+                $SqlServer = Read-Host 'Instancia SQL (Enter para omitir)'
+                $gatewayInput = Read-Host 'URL HTTPS API Gateway (Enter para omitir)'
+                if ($gatewayInput) { $Gateway = [uri]$gatewayInput }
+            }
             '0' { return }
             default { throw 'Opcion invalida.' }
         }
@@ -37,6 +54,14 @@ try {
     if ($Mode -eq 'Inventory') {
         if ($Role -notin @('Origin','Destination')) { throw 'Especifique -Role Origin o Destination.' }
         $report = Get-MigrationInventory -Role $Role
+        if ($Advanced -or $SqlServer -or $Gateway) {
+            $token = $null
+            try {
+                if ($Gateway) { $token = Read-Host 'Token de acceso XProtect (no se guardara)' -AsSecureString }
+                $report = Add-AdvancedMigrationInventory -Profile $report -SqlServer $SqlServer -Gateway $Gateway -Token $token
+            }
+            finally { if ($token) { $token.Dispose() } }
+        }
         $folder = New-MigrationWorkspace -Root $Workspace
         $output = Join-Path $folder ('inventory-{0}.json' -f $Role.ToLowerInvariant())
     }
