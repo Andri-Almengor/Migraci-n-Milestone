@@ -230,16 +230,22 @@
               <Button x:Name="LabInstall" IsEnabled="False" HorizontalAlignment="Left" Content="Instalar versión original (solo VM)"/>
             </StackPanel></GroupBox>
             <GroupBox Header="Comprobación previa SQL (sin restaurar)" Margin="0,8"><StackPanel Margin="8">
-              <TextBlock TextWrapping="Wrap" Text="Detenga manualmente servicios XProtect e IIS del laboratorio. Verifique que SQL pertenece a la instalación desechable. No reemplaza la base ni crea respaldo preventivo; la restauración efectiva sigue en consola."/>
+              <TextBlock TextWrapping="Wrap" Text="Detenga manualmente servicios XProtect e IIS del laboratorio. Verifique que SQL pertenece a la instalación desechable. La comprobación no reemplaza la base ni crea respaldo preventivo. La restauración siguiente reemplaza Surveillance únicamente en VM desechable, con revisión explícita."/>
               <Label Content="Endpoint SQL local"/><TextBox x:Name="LabSql"/>
               <Label Content="Nombre exacto de la instancia SQL"/><TextBox x:Name="LabSqlName"/>
               <Button x:Name="LabRestorePreflight" IsEnabled="False" HorizontalAlignment="Left" Content="Comprobar restauración sin ejecutarla"/>
+              <Label Content="Informe previo SQL revisado"/><DockPanel><Button x:Name="BrowseLabPreflight" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabPreflight"/></DockPanel>
+              <Label Content="SHA-256 del informe previo"/><TextBox x:Name="LabPreflightHash"/>
+              <Label Content="Atestación separada de vinculación SQL, snapshot y autorización"/><DockPanel><Button x:Name="BrowseLabBinding" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabBinding"/></DockPanel>
+              <Label Content="SHA-256 de atestación revisada"/><TextBox x:Name="LabBindingHash"/>
+              <TextBlock Foreground="#92400E" TextWrapping="Wrap" Text="Verifique manualmente la instancia que utiliza Management Server. La herramienta no certifica dicha vinculación. RESTAURAR LABORATORIO reemplaza la base desechable después de un respaldo preventivo; nunca ejecutar en A/B."/>
+              <Button x:Name="LabRestore" IsEnabled="False" HorizontalAlignment="Left" Content="Restaurar Surveillance (solo VM aislada)"/>
             </StackPanel></GroupBox>
             <Label Content="Perfil avanzado posterior del laboratorio (validación)"/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabAfter" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabAfter"/></DockPanel>
             <Label Content="Archivo local de evidencia revisada o reconciliación"/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabEvidence" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabEvidence"/></DockPanel>
-            <Label Content="Confirmación: EJECUTAR ENSAYO / GENERAR ARGUMENTOS / INSTALAR LABORATORIO / COMPROBAR SQL / REVISADO / ABANDONAR"/>
+            <Label Content="Confirmación: EJECUTAR ENSAYO / GENERAR ARGUMENTOS / INSTALAR LABORATORIO / COMPROBAR SQL / RESTAURAR LABORATORIO / REVISADO / ABANDONAR"/>
             <TextBox x:Name="LabActionConfirmation"/>
             <WrapPanel><Button x:Name="RunLabSafeStep" IsEnabled="False" Content="Ejecutar preparación / validación"/><Button x:Name="ReviewLabStep" IsEnabled="False" Content="Registrar revisión"/><Button x:Name="AbandonLab" IsEnabled="False" Content="Abandonar ensayo"/></WrapPanel>
             <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Text="El progreso cuenta etapas revisadas. Si una etapa se interrumpe, revise los diarios y el estado real; no repita automáticamente."/>

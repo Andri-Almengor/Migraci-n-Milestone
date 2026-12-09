@@ -81,3 +81,6 @@ Formulario de respaldo, enumeración SQL local, selección manual, revisión de 
 
 ### 10C.6 — seguridad de restauración
 CI 43 de 0.9.4 aprobado. Se añade preflight obligatorio ligado a identidad de base, archivos e instalación; atestación separada con hash en CLI y coordinador. Comparación de estados desconocidos ya no se trata como coincidencia. Nuevas pruebas sintéticas y checklist 2024 R2. Pendiente CI de esta revisión y laboratorio real.
+
+### 10C.6 — interfaz de restauración 0.9.5
+El formulario gráfico de restore reutiliza los nuevos controles de preflight y atestación, solo LAB. Pruebas de bloqueo de acciones fuera de etapa; pendiente CI y ensayo real. 0.9.4 es la distribución aprobada anterior.

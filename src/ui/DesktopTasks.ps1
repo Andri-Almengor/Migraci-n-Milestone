@@ -233,7 +233,7 @@ switch ($Task) {
         }
         return [pscustomobject]@{ folder=$folder; path=$path; status=$report.status; message=("Hardware: " + $report.hardwareToMove.Count + " | Cameras: " + $report.cameraChecks.Count + " | " + $report.topologyComparison + [Environment]::NewLine + ($report.blockers -join [Environment]::NewLine)) }
     }
-    { $_ -in @('CreateLabCoordinator','LoadLabCoordinator','LabReview','LabAbandon','LabPrepare','LabValidate','LabDiscover','LabInstall','LabRestorePreflight') } {
+    { $_ -in @('CreateLabCoordinator','LoadLabCoordinator','LabReview','LabAbandon','LabPrepare','LabValidate','LabDiscover','LabInstall','LabRestorePreflight','LabRestore') } {
         Import-Module (Join-Path $Root 'src/LabCoordinator.psm1') -ErrorAction Stop
         if ($Task -eq 'CreateLabCoordinator') {
             if ($InputData.confirmation -cne 'ENSAYO AISLADO') { throw 'DMS_INPUT: Confirme ENSAYO AISLADO tras verificar la VM y su snapshot.' }
@@ -283,6 +283,15 @@ switch ($Task) {
                     if ([string]::IsNullOrWhiteSpace($InputData.sql) -or [string]::IsNullOrWhiteSpace($InputData.sqlName)) { throw 'DMS_INPUT: Indique el endpoint y nombre exacto de la instancia SQL local.' }
                     $preflight = Test-LabCoordinatorRestorePreflight -Folder $folder -SqlServer $InputData.sql -ExpectedSqlName $InputData.sqlName
                 }
+                'LabRestore' {
+                    if ($InputData.confirmation -cne 'RESTAURAR LABORATORIO' -or $current.status -ne 'pending' -or $InputData.step -ne 'restore') { throw 'DMS_INPUT: Confirme RESTAURAR LABORATORIO solo en VM desechable tras revisar SQL y snapshot.' }
+                    if ([string]::IsNullOrWhiteSpace($InputData.sql) -or [string]::IsNullOrWhiteSpace($InputData.sqlName)) { throw 'DMS_INPUT: Indique endpoint y nombre SQL local.' }
+                    $report = Get-DesktopLocalItem -Path $InputData.preflight -Kind File -Label 'el informe SQL previo' -Extensions @('.json')
+                    $evidence = Get-DesktopLocalItem -Path $InputData.binding -Kind File -Label 'la atestacion de vinculacion SQL'
+                    if ($report -eq $evidence -or $InputData.preflightHash -notmatch '\A[A-Fa-f0-9]{64}\z' -or $InputData.bindingHash -notmatch '\A[A-Fa-f0-9]{64}\z' -or
+                        (Get-FileHash -LiteralPath $report -Algorithm SHA256).Hash -ne $InputData.preflightHash -or (Get-FileHash -LiteralPath $evidence -Algorithm SHA256).Hash -ne $InputData.bindingHash) { throw 'DMS_INPUT: Revise ambos archivos y sus SHA-256; deben ser distintos.' }
+                    $null = Invoke-LabCoordinatorStep -Folder $folder -Step restore -SqlServer $InputData.sql -ExpectedSqlName $InputData.sqlName -PreflightReport $report -PreflightHash $InputData.preflightHash -BindingEvidence $evidence -BindingEvidenceHash $InputData.bindingHash -Confirm:$false
+                }
                 'LabValidate' {
                     if ($InputData.confirmation -cne 'EJECUTAR ENSAYO' -or $current.status -ne 'pending' -or $InputData.step -ne 'validate') { throw 'DMS_INPUT: Confirme EJECUTAR ENSAYO tras comprobar servicios y aislamiento.' }
                     $after = Get-DesktopLocalItem -Path $InputData.after -Kind File -Label 'el perfil avanzado posterior de laboratorio' -Extensions @('.json')
@@ -293,7 +302,7 @@ switch ($Task) {
         $labSummary = Get-LabCoordinatorStatus -Folder $folder
         $message = @($labSummary.steps | ForEach-Object { "$($_.id): $($_.status)" }) -join [Environment]::NewLine
         if ($preflight) { $message += [Environment]::NewLine + 'Comprobaciones SQL previas superadas. No se restauro ni se creo checkpoint. Revise vinculacion SQL y el informe: ' + $preflight.path }
-        return [pscustomobject]@{ folder=$labSummary.folder; path=$null; status=$labSummary.status; message=$message; labSummary=$labSummary }
+        return [pscustomobject]@{ folder=$labSummary.folder; path=$null; status=$labSummary.status; message=$message; labSummary=$labSummary; preflight=$preflight }
     }
     default { throw 'Unsupported desktop task.' }
 }

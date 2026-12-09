@@ -21,3 +21,6 @@ Si el proceso termina tras guardar intent, incluso por reinicio, la etapa queda 
 
 ## Interfaz 0.9.3
 Descubrimiento e instalación de ensayo están disponibles desde la GUI con confirmaciones independientes. La prevalidación SQL usa WhatIf bajo el bloqueo del coordinador, registra un informe separado sin marcar intención, consumir instalación, crear checkpoint ni cambiar datos. El estado continúa pendiente de restore. La consola permanece para restaurar, con los controles existentes y confirmación de instancia y vinculación real. Las evidencias nuevas enlazan host y servidores A/B; las antiguas sin estos campos requieren ensayo nuevo sobre snapshot limpio. La validación de espacio agrupa tamaños por unidad, pero no certifica espacio adicional de checkpoint ni vinculación de la aplicación.
+
+## 0.9.5
+Restore exige preflight revisado, SHA-256, atestación separada de SQL/snapshot y SHA-256. Puede iniciarse desde GUI o consola con confirmación expresa. Preflight antiguo sin identidad de base/instalación no sirve. No certifica vinculación SQL ni éxito funcional; conservar aislamiento y revisar después de cada etapa.

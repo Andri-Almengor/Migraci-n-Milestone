@@ -140,3 +140,6 @@ Descubrimiento e instalación de ensayo desde GUI, preflight de SQL sin restaura
 
 ### Preview 0.9.4
 Respaldo SQL COPY_ONLY guiado desde GUI, selección explícita de bases, hashes de insumos, progreso por etapas y paquete verificado. Requiere host SQL local y CNF manual; excluye vídeo histórico. No certifica migración real.
+
+### Preview 0.9.5
+Restauración de ensayo guiada con preflight, hashes y atestación separada; no certifica vinculación SQL ni migración productiva. Comparaciones de topología rechazan coincidencias de estados desconocidos. Checklist 2024 R2 en docs/VALIDATION-CHECKLIST.md. 0.9.4 aprobó CI completo; 0.9.5 pendiente.

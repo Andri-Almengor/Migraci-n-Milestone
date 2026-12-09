@@ -40,3 +40,6 @@ La etapa discover genera argumentos oficiales desde la interfaz con GENERAR ARGU
 
 ### 0.9.4 — respaldo gráfico
 En el host físico SQL original, seleccione carpeta protegida, perfil A, endpoint SQL local y CNF exportado manualmente. Consulte bases (no se seleccionan automáticamente), revise cobertura/espacio y hashes de perfil/CNF, seleccione bases elegibles y confirme CREAR RESPALDO SQL. El motor vuelve a verificar identidad de instancia, elegibilidad y hashes copiados. El progreso indica bases iniciadas, no porcentaje de bytes SQL; VERIFYONLY y hash no prueban restauración ni incluyen vídeo. Si falla, conserve y revise carpetas incompletas y vuelva a consultar. El respaldo real todavía requiere ensayo; CI usa archivos sintéticos sin SQL. No se cambia el adaptador de restauración ni se permite producción.
+
+### 0.9.5
+Restauración de ensayo integrada en Laboratorio, exige comprobación previa SQL, informe y hash, atestación separada y hash, confirmación RESTAURAR LABORATORIO. No habilita producción; mantiene guardas y respaldo preventivo. No certifica vinculación real SQL. Pruebas reales pendientes.
