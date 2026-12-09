@@ -10,7 +10,7 @@ Antes de ejecutar: crear carpeta local con ACL restrictivas, dar acceso necesari
 2. Abrir la herramienta, opción 5. Indicar perfil de origen, endpoint SQL, bases de datos exactas, .cnf y carpeta existente.
 3. Revisar SQL detectado, selección y capacidad. Escribir RESPALDAR para autorizar. Los respaldos se ejecutan uno a uno, con COPY_ONLY, CHECKSUM, STOP_ON_ERROR, sin INIT/FORMAT. SQL verifica encabezado y VERIFYONLY con checksum. El servicio SQL debe tener permiso de escritura en la carpeta recién creada.
 4. Transferir carpeta completa por medio seguro; conservar original inmutable. Opción 6 verifica nombres, tamaños y SHA-256, sin SQL ni escritura de bases.
-5. Validar una restauración en laboratorio aislado, DBCC CHECKDB y configuración con el procedimiento oficial XProtect. Registrar aceptación por separado. Todavía no se automatiza esta etapa.
+5. Validar una restauración en laboratorio aislado, DBCC CHECKDB y configuración con el procedimiento oficial XProtect. Registrar aceptación por separado. La fase 04 incorpora el ensayo SQL aislado (opción 8); la validación funcional XProtect permanece manual y pendiente de laboratorio.
 
 ## Formato
 Carpeta plana: origin-profile.json, configuration.cnf, database-0001.bak (y sucesivos), manifest.json. No es un instalador ni un paquete firmado o cifrado. El .cnf es aportado por el operador, no interpretado ni validado semánticamente. Los hashes no autentican el origen; comparar mediante canal confiable. La verificación SQL no equivale a restauración real. No existe consistencia atómica entre .cnf y varios respaldos SQL. Un error conserva evidencias; no reutilizar carpetas incompletas ni las que fallen verificación. Nunca publicar respaldos o perfiles.

@@ -176,4 +176,4 @@ function New-MigrationBackupPackage {
     }
 }
 
-Export-ModuleMember -Function Get-PackageArtifact, New-MigrationBackupPackage, Test-MigrationBackupPackage
+Export-ModuleMember -Function Assert-PackageLocalPath, Get-PackageArtifact, New-MigrationBackupPackage, Test-MigrationBackupPackage

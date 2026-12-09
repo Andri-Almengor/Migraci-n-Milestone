@@ -1,8 +1,8 @@
 # Entry point: read-only diagnostics and explicit, approved backup creation.
-# No installation, restoration or role-change execution is available.
+# No production installation, restoration or role-change execution is available.
 [CmdletBinding()]
 param(
-    [ValidateSet('Inventory','Plan','Backup','VerifyPackage')][string]$Mode,
+    [ValidateSet('Inventory','Plan','Backup','VerifyPackage','PrepareDestination','LabRestore')][string]$Mode,
     [ValidateSet('Origin','Destination')][string]$Role,
     [ValidateSet('Migrate','MigrateAndUpgrade','Swap','SwapAndUpgrade')][string]$Operation,
     [string]$OriginProfile,
@@ -12,6 +12,7 @@ param(
     [string]$ConfigurationFile,
     [string[]]$Databases,
     [string]$PackageFolder,
+    [string]$ExpectedManifestHash,
     [switch]$Advanced,
     [string]$SqlServer,
     [uri]$Gateway,
@@ -29,15 +30,20 @@ Import-Module (Join-Path $PSScriptRoot 'src/AdvancedInventory.psm1') -ErrorActio
 Import-Module (Join-Path $PSScriptRoot 'src/SqlBackup.psm1') -ErrorAction Stop
 Import-Module (Join-Path $PSScriptRoot 'src/BackupPackage.psm1') -ErrorAction Stop
 
+Import-Module (Join-Path $PSScriptRoot 'src/DestinationPreparation.psm1') -ErrorAction Stop
+Import-Module (Join-Path $PSScriptRoot 'src/SqlRestoreLab.psm1') -ErrorAction Stop
+
 try {
     if (-not $Mode) {
-        Write-Host 'DMS XProtect Migration Manager | Fase 03'
+        Write-Host 'DMS XProtect Migration Manager | Fase 04'
         Write-Host '1. Inventario servidor A (origen)'
         Write-Host '2. Inventario servidor B (destino)'
         Write-Host '3. Crear plan (sin ejecutar cambios)'
         Write-Host '4. Diagnostico avanzado (origen o destino)'
         Write-Host '5. Crear respaldo SQL y paquete de migracion'
         Write-Host '6. Verificar paquete transferido (SHA-256)'
+        Write-Host '7. Preparar destino e instalador original (sin instalar)'
+        Write-Host '8. Restauracion SQL de ensayo (solo laboratorio separado)'
         Write-Host '0. Salir'
         switch (Read-Host 'Seleccione una opcion') {
             '1' { $Mode = 'Inventory'; $Role = 'Origin' }
@@ -56,9 +62,38 @@ try {
             }
             '5' { $Mode = 'Backup' }
             '6' { $Mode = 'VerifyPackage' }
+            '7' { $Mode = 'PrepareDestination' }
+            '8' { $Mode = 'LabRestore' }
             '0' { return }
             default { throw 'Opcion invalida.' }
         }
+    }
+
+    if ($Mode -in @('PrepareDestination','LabRestore')) {
+        if (-not $PackageFolder) { $PackageFolder = Read-Host 'Carpeta del paquete' }
+        if (-not $DestinationProfile) { $DestinationProfile = Read-Host 'Perfil JSON del servidor B' }
+        $destination = Read-MigrationProfile -Path $DestinationProfile -Role Destination
+        if ($Mode -eq 'PrepareDestination') {
+            $verified = Test-MigrationBackupPackage -Folder $PackageFolder
+            $origin = Read-MigrationProfile -Path (Join-Path $PackageFolder 'origin-profile.json') -Role Origin
+            if (-not $SourceInstaller) { $SourceInstaller = Read-Host 'Instalador de la version original' }
+            $installer = Get-InstallerEvidence -Path $SourceInstaller
+            $report = New-DestinationPreparation -Origin $origin -Destination $destination -Installer $installer -PackageVerification $verified
+            $folder = New-MigrationWorkspace -Root $Workspace
+            $output = Join-Path $folder 'destination-preparation.json'
+            Write-MigrationJson -Path $output -Data $report
+            Write-Host "Resultado: $output"
+            $report.blockers | ForEach-Object { Write-Host "- $_" }
+            return
+        }
+        if (-not $ExpectedManifestHash) { $ExpectedManifestHash = Read-Host 'SHA-256 de manifest.json recibido por canal confiable desde origen' }
+        if (-not $SqlServer) { $SqlServer = Read-Host 'Instancia SQL LOCAL de laboratorio (no A ni B)' }
+        if (-not $PSBoundParameters.ContainsKey('Workspace')) { $Workspace = Read-Host 'Carpeta local de laboratorio existente y protegida' }
+        Write-Host 'Solo laboratorio dedicado, aislado de produccion, sin XProtect ni bases de usuario.'
+        Write-Host 'Confirme procedencia del paquete, aislamiento, ACL, recursos SQL y permiso de escritura.'
+        if ((Read-Host 'Escriba LABORATORIO para autorizar el ensayo') -cne 'LABORATORIO') { throw 'Ensayo cancelado.' }
+        Invoke-LabRestoreRehearsal -PackageFolder $PackageFolder -ExpectedManifestHash $ExpectedManifestHash -Destination $destination -SqlServer $SqlServer -Root $Workspace -Confirm:$false | ConvertTo-Json -Depth 12
+        return
     }
 
     if ($Mode -eq 'VerifyPackage') {

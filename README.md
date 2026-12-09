@@ -2,7 +2,7 @@
 
 Herramienta interna de DMS para preparar migraciones y actualizaciones de Milestone XProtect en Windows Server.
 
-**Estado: fase 03 — diagnóstico, planificación y creación de respaldos SQL con aprobación. No ejecuta restauraciones, instalaciones ni cambios en Milestone.**
+**Estado: fase 04 — diagnóstico, respaldos, preparación del destino y ensayo SQL aislado. No ejecuta instalaciones ni restauraciones de producción.**
 
 ## Inicio rápido
 
@@ -36,8 +36,14 @@ SQL usa la identidad Windows actual y un certificado confiable. El token XProtec
 
 Opción 5 crea respaldos SQL COPY_ONLY con checksum y empaqueta un .cnf manual y un perfil de origen. Opción 6 verifica integridad SHA-256 del paquete. Consultar [requisitos, pausas y límites](docs/BACKUP.md). No ejecutar en producción hasta validar con SQL y XProtect reales.
 
+## Preparar destino y ensayo
+
+Opción 7 genera comparación de configuración e instalador original. Opción 8 permite restaurar únicamente en un laboratorio SQL separado, vacío y autorizado. Consultar [preparación y ensayo](docs/DESTINATION.md). No habilita migración de producción.
+
 ## Estructura
 
+- `src/DestinationPreparation.psm1`: comparación de perfiles y propuesta bloqueada.
+- `src/SqlRestoreLab.psm1`: ensayo aislado con MOVE, CHECKDB y reporte.
 - `src/SqlBackup.psm1`: creación y comprobación SQL de respaldos completos.
 - `src/BackupPackage.psm1`: paquete y verificación de archivos sin restauración.
 - `src/SqlInventory.psm1`: metadatos SQL mediante autenticación Windows y TLS.

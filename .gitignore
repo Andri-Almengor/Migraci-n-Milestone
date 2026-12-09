@@ -27,3 +27,7 @@ obj/
 *.cnf
 **/manifest.json
 **/origin-profile.json
+
+**/destination-preparation.json
+**/lab-restore-report.json
+**/lab-restore-failure.json

@@ -31,3 +31,6 @@ SQL: ADO.NET integrado, TLS con validación de certificado, consultas fijas a vi
 
 ## Adaptadores fase 03
 SqlBackup implementa backup full COPY_ONLY, encabezado y VERIFYONLY con parámetros ADO.NET y selección expresa. BackupPackage copia perfil y CNF, construye manifiesto y verifica integridad; solo archivos planos permitidos, sin extracción de archivos ni sobrescritura. La identidad del SQL físico debe corresponder al host actual. El paquete es material sensible y no prueba autenticidad ni restaurabilidad. La acción requiere aprobación expresa por consola.
+
+## Adaptadores fase 04
+DestinationPreparation compara evidencia observada sin convertirla en configuración ejecutable. SqlRestoreLab valida paquete contra hash de manifiesto recibido por canal confiable, requiere tercero local SQL vacío y sin servicios XProtect, genera nombres y MOVE únicos y conserva reportes de ensayo. No permite REPLACE ni eliminación. El aislamiento real es requisito del operador; la restauración de ensayo no certifica migración XProtect.

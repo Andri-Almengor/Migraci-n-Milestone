@@ -21,3 +21,6 @@ Implementados adaptadores SQL de metadatos y XProtect REST GET, integrados a per
 
 ## Avance fase 03
 Implementados respaldo SQL full COPY_ONLY con checksum, encabezado, VERIFYONLY, pausa manual .cnf y paquete SHA-256. Pendientes: pruebas SQL reales, restauración aislada y DBCC CHECKDB, coherencia y dependencias entre bases, TDE/HA, exportación automatizada oficial si está soportada, controles de espacio y custodia/cifrado. No aprobar restauración en producción.
+
+## Avance fase 04
+Implementadas comparación de productos y configuración observada, preparación bloqueada de destino, y restauración SQL de ensayo en laboratorio dedicado. Pendientes: ejecutar pruebas Windows/SQL, validar instalación original 2024 R2 con build/edición reales, adaptadores de instalación por versión, restauración nativa XProtect, prueba funcional y corte. No habilitar producción.

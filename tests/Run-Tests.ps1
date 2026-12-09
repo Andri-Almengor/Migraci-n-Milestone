@@ -121,3 +121,28 @@ finally {
     if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force }
 }
 Write-Host 'All backup package assertions passed.'
+
+# Phase 04: pure destination comparisons and generated file mappings.
+Import-Module (Join-Path $root 'src/DestinationPreparation.psm1')
+Import-Module (Join-Path $root 'src/SqlRestoreLab.psm1')
+$origin.probes = @([pscustomobject]@{ name = 'products'; status = 'ok'; data = @([pscustomobject]@{ DisplayName = 'XProtect Management Server'; DisplayVersion = '24.2.0' }) })
+$destination.probes = @([pscustomobject]@{ name = 'products'; status = 'ok'; data = @([pscustomobject]@{ DisplayName = 'XProtect Recording Server'; DisplayVersion = '24.2.0' }) })
+$verification = [pscustomobject]@{ status = 'hashes-verified'; originHost = $origin.computerName }
+$prep = New-DestinationPreparation -Origin $origin -Destination $destination -Installer $installer -PackageVerification $verification
+Assert-True (-not $prep.executionAllowed) 'Destination preparation must not authorize execution.'
+Assert-True (@($prep.productComparison | Where-Object comparison -eq 'destination-only-preserve-until-reviewed').Count -eq 1) 'Existing recorder must be preserved.'
+$verification.originHost = 'OTHER'
+Assert-Throws { New-DestinationPreparation -Origin $origin -Destination $destination -Installer $installer -PackageVerification $verification } 'Wrong package origin must be rejected.'
+$files = @(
+    [pscustomobject]@{ LogicalName = 'data'; Type = 'D'; Size = 1024; IsPresent = $true },
+    [pscustomobject]@{ LogicalName = 'log'; Type = 'L'; Size = 512; IsPresent = $true }
+)
+$temp = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
+$mapping = @(New-LabFileMapping -Files $files -Folder $temp)
+Assert-True ($mapping.Count -eq 2 -and $mapping[0].targetPath.EndsWith('.mdf') -and $mapping[1].targetPath.EndsWith('.ldf')) 'Expected unique data/log paths.'
+$files[1].Type = 'S'
+Assert-Throws { New-LabFileMapping -Files $files -Folder $temp } 'Unsupported storage type must fail.'
+$files[1].Type = 'L'
+$files[1].LogicalName = 'data'
+Assert-Throws { New-LabFileMapping -Files $files -Folder $temp } 'Duplicate logical names must fail.'
+Write-Host 'All destination and laboratory restore planning assertions passed.'
