@@ -21,3 +21,36 @@ Para cada cámara aplicable comprobar Smart Client: video en vivo, reproducción
 - https://doc.milestonesys.com/xprotect/xprotect-management-client/2026r2/en/moving-the-management-server
 
 Validar estos procedimientos en la edición y compilación originales y objetivo. No se incluye automatización de producción, traslado físico de medios ni recuperación automática.
+
+
+## 10E.1 — Diario de lotes (preview 0.9.8)
+Solo observación de ensayo aislado y autorizado. Primero completar el traslado de gestión en B mediante procedimiento oficial, confirmar que A ya no ejecuta gestión, registrar A como grabador distinto y mantener el grabador B operativo. El software no instala roles ni mueve hardware con este diario. Capturar perfil avanzado Destination en el nuevo Management B antes de mover nada; verificar GUID físicos, cobertura, almacenamiento, Device Packs, conectividad y retención manualmente. Un hardware puede incluir varias cámaras y dispositivos asociados.
+
+En PowerShell autorizado desde la carpeta instalada, con una carpeta de trabajo existente:
+
+```powershell
+$plan = .\Start-RecorderTransition.ps1 -Mode Plan -Profile 'D:\Lab\baseline-B.json' -OutputRoot 'D:\Lab\expedientes' -SourceRecorder 'GUID-B' -TargetRecorder 'GUID-A' -BatchSize 5 -Confirmation 'ENSAYO AISLADO'
+$plan
+
+```
+Sustituir GUID-B y GUID-A por los GUID reales observados. Guardar carpeta y planHash por canal independiente. El primer lote contiene un único hardware; siguientes lotes tienen hasta BatchSize (1–50). Orden determinista por GUID. No equivale a priorización por criticidad; revisar el piloto antes de ejecutar cualquier acción.
+
+
+```powershell
+$ctx = @{JournalFolder=$plan.folder; PlanHash=$plan.planHash}
+.\Start-RecorderTransition.ps1 -Mode Status @ctx
+$open = .\Start-RecorderTransition.ps1 -Mode Begin @ctx -Profile 'D:\Lab\before-pilot.json' -Confirmation 'REGISTRAR LOTE DE ENSAYO'
+$open
+
+```
+Begin registra intención y comprueba topología esperada antes del lote; NO mueve hardware ni autoriza producción. Usar solo el asistente oficial Move Hardware en laboratorio y exclusivamente los hardwareIds indicados. Si hay una interrupción, consultar Status y reconciliar antes de actuar: no volver a Begin ni repetir la acción a ciegas. Template permite volver a exportar la plantilla del lote abierto. Copiar la plantilla a review.json y completar operator y las comprobaciones passed/failed/not-tested; adjuntar nombre simple y SHA-256 de cada evidencia comprobada dentro de carpeta local protegida. Verificar vídeo nuevo y anterior, Evidence Lock, retención, estados y dispositivos no cámara, documentando ausencia comprobada cuando corresponda. No incluir secretos.
+
+
+```powershell
+.\Start-RecorderTransition.ps1 -Mode Record @ctx -Profile 'D:\Lab\after-pilot.json' -ResultsFile 'D:\Lab\review.json' -EvidenceFolder 'D:\Lab\capturas' -Confirmation 'REGISTRAR RESULTADO DE ENSAYO'
+.\Start-RecorderTransition.ps1 -Mode Status @ctx
+
+```
+Record contrasta el inventario con el baseline original y todos los lotes acumulados; verifica también dispositivos que no debían cambiar. Si hay diferencias, bloquea el diario; si la topología coincide pero hay resultados fallidos o pendientes, también bloquea. No se permite saltar o repetir lotes. Cada consulta vuelve a comprobar hashes del plan, snapshots, cadena de resultados y archivos de evidencia. Mantenerlos bajo ACL restrictivas y conservar copias externas; los hashes no autentican contenido ni detectan todos los posibles truncamientos o manipulación local deliberada. El diario no comprueba que la operación externa ocurrió ni certifica acceso al vídeo: depende de observación y revisión humana. Tras completar todos los lotes, el retiro de B sigue bloqueado. En caso de fallo, detener, conservar diarios, reconciliar manualmente y preparar un nuevo plan solo después de revisión autorizada; no borrar registros.
+
+Referencia SDK: https://doc.developer.milestonesys.com/mipsdk/gettingstarted/intro_movehardware.html — explica que los GUID se conservan mientras el histórico permanece en el servidor original. La API del SDK no se integra todavía: requiere validar compatibilidad de edición/build, autenticación y tareas del servidor en laboratorio real.
