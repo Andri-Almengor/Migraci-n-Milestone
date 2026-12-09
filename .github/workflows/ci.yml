@@ -62,6 +62,12 @@ jobs:
         run: |
           powershell.exe -NoProfile -NonInteractive -STA -File .\Start-Desktop.ps1 -SmokeTest
           if ($LASTEXITCODE -ne 0) { throw 'Desktop smoke test failed.' }
+      - name: Exercise synthetic WPF interactions
+        shell: powershell
+        timeout-minutes: 5
+        run: |
+          powershell.exe -NoProfile -NonInteractive -STA -File .\Start-Desktop.ps1 -InteractionTest
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop interaction test failed.' }
   distribution:
     name: Build and verify distribution
     needs: [unit, smoke]
@@ -82,7 +88,7 @@ jobs:
       - name: Upload verified preview distribution
         uses: actions/upload-artifact@v4
         with:
-          name: DMS-XProtect-Migration-Manager-0.9.1-preview
+          name: DMS-XProtect-Migration-Manager-0.9.2-preview
           path: artifacts/
           if-no-files-found: error
           retention-days: 14

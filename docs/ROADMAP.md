@@ -63,3 +63,6 @@ Separación de CI en unit, smoke y distribution; diagnósticos por fase, regresi
 
 ### Fase 10A.2
 CI 29/30: sintaxis y arranque aprobados, unitarias 01–04 aprobadas, timeout en fase 05. Corregida colisión de variable de acción del coordinador y añadidas regresiones, pendiente CI del nuevo commit. Distribución sigue condicionada a todas las pruebas.
+
+### 10C.1 — interfaz 0.9.2
+Inventario HTTPS con token en memoria, seguimiento gráfico de preparación/simulación con acciones explícitas, validación local de rutas y comprobaciones de interacción WPF sintética. Aprobado CI completo de 0.9.1; arranque de 0.9.0 confirmado por el operador tras configurar la política permitida. 0.9.2 pendiente de CI y ensayo interactivo. No se integra todavía el coordinador real ni se habilita producción.

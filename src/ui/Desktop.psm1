@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 
 function Start-MigrationDesktop {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$Root,[switch]$SmokeTest)
+    param([Parameter(Mandatory)][string]$Root,[switch]$SmokeTest,[switch]$InteractionTest)
 
     Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Windows.Forms
     $xamlPath = Join-Path $Root 'src/ui/MainWindow.xaml'
@@ -17,19 +17,19 @@ function Start-MigrationDesktop {
     finally { $reader.Dispose() }
 
     $controls = @{}
-    foreach ($name in @('Workspace','BrowseWorkspace','Pages','InventoryRole','InventorySql','RunInventory','AdvancedConsole',
+    foreach ($name in @('Workspace','BrowseWorkspace','Pages','InventoryRole','InventorySql','InventoryGateway','InventoryToken','RunInventory','AdvancedConsole',
         'Operation','OriginProfile','DestinationProfile','SourceInstaller','TargetInstaller','BrowseOrigin','BrowseDestination',
         'BrowseSource','BrowseTarget','RunPlan','PackageFolder','BrowsePackage','BackupConsole','LabConsole','VerifyPackage',
         'PrepareDestination','UpgradeConsole','SwapConsole','PlanFile','BrowsePlan','WorkflowMode','CreateWorkflow',
         'WorkflowFolder','BrowseWorkflow','LoadWorkflow','WorkflowConsole','WorkflowProgress','WorkflowStatus',
+        'WorkflowSteps','WorkflowAction','WorkflowEvidence','BrowseWorkflowEvidence','WorkflowConfirmation','ApplyWorkflowAction',
         'LabCoordinatorConsole','LabCoordinatorFolder','BrowseLabCoordinator','LoadLabCoordinator','LabCoordinatorProgress','LabCoordinatorStatus',
         'OpenReport','Output','Busy','Status')) {
         $controls[$name] = $window.FindName($name)
         if ($null -eq $controls[$name]) { throw "Missing desktop control: $name" }
     }
-    if ($SmokeTest) { $window.Close(); Write-Output 'WPF desktop controls loaded.'; return }
-
-    $state = @{ worker = $null; pending = $null; task = $null; lastFolder = $null; console = $null }
+    $state = @{ worker = $null; pending = $null; task = $null; lastFolder = $null; console = $null; token = $null
+        workflowSummary = $null; workflowFolder = $null }
     $timer = New-Object Windows.Threading.DispatcherTimer
     $timer.Interval = [TimeSpan]::FromMilliseconds(250)
     $taskPath = Join-Path $Root 'src/ui/DesktopTasks.ps1'
@@ -59,7 +59,8 @@ function Start-MigrationDesktop {
     }.GetNewClosure()
     $startTask = {
         param([string]$Task,[hashtable]$Data)
-        if ($state.worker -or $state.console) { return }
+        if ($state.worker -or $state.console) { if ($Data.ContainsKey('token') -and $Data.token) { $Data.token.Dispose() }; return }
+        if ($Data.ContainsKey('token')) { $state.token = $Data.token }
         $controls.OpenReport.IsEnabled = $false
         $state.lastFolder = $null
         $controls.Pages.IsEnabled = $false
@@ -79,6 +80,7 @@ function Start-MigrationDesktop {
             if ($state.worker) { $state.worker.Dispose() }
             $state.worker = $null
             $state.pending = $null
+            if ($state.token) { $state.token.Dispose(); $state.token = $null }
             $controls.Pages.IsEnabled = $true
             $controls.Workspace.IsEnabled = $true
             $controls.BrowseWorkspace.IsEnabled = $true
@@ -107,6 +109,18 @@ function Start-MigrationDesktop {
         catch { & $showError 'No se pudo abrir la consola.' }
     }.GetNewClosure()
 
+    $clearWorkflowActions = {
+        $state.workflowSummary = $null
+        $state.workflowFolder = $null
+        $controls.WorkflowSteps.ItemsSource = $null
+        $controls.WorkflowAction.Items.Clear()
+        $controls.WorkflowAction.IsEnabled = $false
+        $controls.ApplyWorkflowAction.IsEnabled = $false
+        $controls.WorkflowProgress.Value = 0
+        $controls.WorkflowStatus.Text = 'Consulte el flujo para habilitar acciones.'
+        $controls.WorkflowConfirmation.Clear()
+        $controls.WorkflowEvidence.Clear()
+    }.GetNewClosure()
     $timer.Add_Tick({
         if ($state.console) {
             if (-not $state.console.HasExited) { return }
@@ -140,6 +154,31 @@ function Start-MigrationDesktop {
                 if ($item.PSObject.Properties['summary']) {
                     $summary = $item.summary
                     $controls.WorkflowFolder.Text = $item.folder
+                    $state.workflowSummary = $summary
+                    $state.workflowFolder = $item.folder
+                    $controls.WorkflowSteps.ItemsSource = @($summary.steps)
+                    $controls.WorkflowAction.Items.Clear()
+                    $controls.WorkflowConfirmation.Clear()
+                    $controls.WorkflowEvidence.Clear()
+                    $available = @()
+                    if ($summary.nextStep) {
+                        switch ($summary.nextStep.status) {
+                            'pending' { $available = @('Begin') }
+                            'awaiting-manual' { $available = @('Approve','Fail') }
+                            'running' { $available = @('Approve','RecoverInterrupted','Fail') }
+                            'recovery-required' { $available = @('Reconcile') }
+                        }
+                    }
+                    $labels = @{ Begin='Iniciar etapa'; Approve='Registrar revision / completar simulacion'; Fail='Registrar fallo'; RecoverInterrupted='Registrar interrupcion'; Reconcile='Reconciliar y volver a pendiente' }
+                    foreach ($action in $available) {
+                        $choice = New-Object Windows.Controls.ComboBoxItem
+                        $choice.Tag = $action
+                        $choice.Content = $labels[$action]
+                        $null = $controls.WorkflowAction.Items.Add($choice)
+                    }
+                    $controls.WorkflowAction.IsEnabled = $available.Count -gt 0
+                    $controls.ApplyWorkflowAction.IsEnabled = $available.Count -gt 0
+                    if ($available.Count) { $controls.WorkflowAction.SelectedIndex = 0 }
                     $done = @($summary.steps | Where-Object status -in @('reviewed','simulated')).Count
                     $controls.WorkflowProgress.Value = 100.0 * $done / @($summary.steps).Count
                     $controls.WorkflowStatus.Text = "$($summary.mode) | Revision $($summary.revision) | $done / $(@($summary.steps).Count) | $($summary.status)"
@@ -147,13 +186,18 @@ function Start-MigrationDesktop {
                 }
             }
             catch {
-                # Do not expose raw SQL/API messages that might contain credentials.
-                & $showError ("Operacion no completada. Tipo de error: " + $_.Exception.GetType().Name)
+                # Only explicitly generated form errors are safe to display.
+                $message = $_.Exception.Message
+                if ($state.worker.Streams.Error.Count -gt 0) { $message = $state.worker.Streams.Error[0].Exception.Message }
+                if ($message -match '\ADMS_INPUT: ([^\r\n]{1,180})\z') { & $showError $Matches[1] }
+                else { & $showError ("Operacion no completada. Revise los datos. Tipo: " + $_.Exception.GetType().Name) }
+                if ($state.task -in @('LoadWorkflow','CreateWorkflow','WorkflowAction')) { & $clearWorkflowActions }
             }
             finally {
                 $state.worker.Dispose()
                 $state.worker = $null
                 $state.pending = $null
+                if ($state.token) { $state.token.Dispose(); $state.token = $null }
             }
         }
         $timer.Stop()
@@ -173,12 +217,30 @@ function Start-MigrationDesktop {
     $controls.BrowsePackage.Add_Click({ & $pickFolder 'PackageFolder' }.GetNewClosure())
     $controls.BrowsePlan.Add_Click({ & $pickFile 'PlanFile' 'JSON (*.json)|*.json' }.GetNewClosure())
     $controls.BrowseWorkflow.Add_Click({ & $pickFolder 'WorkflowFolder' }.GetNewClosure())
-    $controls.RunInventory.Add_Click({ & $startTask 'Inventory' @{ workspace=$controls.Workspace.Text; role=[string]$controls.InventoryRole.SelectedItem.Tag; sql=$controls.InventorySql.Text } }.GetNewClosure())
+    $controls.RunInventory.Add_Click({
+        if ($state.worker -or $state.console) { return }
+        $token = $controls.InventoryToken.SecurePassword
+        $controls.InventoryToken.Clear()
+        & $startTask 'Inventory' @{ workspace=$controls.Workspace.Text; role=[string]$controls.InventoryRole.SelectedItem.Tag; sql=$controls.InventorySql.Text; gateway=$controls.InventoryGateway.Text; token=$token }
+    }.GetNewClosure())
     $controls.RunPlan.Add_Click({ & $startTask 'Plan' @{ workspace=$controls.Workspace.Text; origin=$controls.OriginProfile.Text; destination=$controls.DestinationProfile.Text; source=$controls.SourceInstaller.Text; target=$controls.TargetInstaller.Text; operation=[string]$controls.Operation.SelectedItem.Tag } }.GetNewClosure())
     $controls.VerifyPackage.Add_Click({ & $startTask 'Verify' @{ package=$controls.PackageFolder.Text } }.GetNewClosure())
     $controls.PrepareDestination.Add_Click({ & $startTask 'Prepare' @{ workspace=$controls.Workspace.Text; package=$controls.PackageFolder.Text; destination=$controls.DestinationProfile.Text; source=$controls.SourceInstaller.Text } }.GetNewClosure())
     $controls.CreateWorkflow.Add_Click({ & $startTask 'CreateWorkflow' @{ workspace=$controls.Workspace.Text; plan=$controls.PlanFile.Text; mode=[string]$controls.WorkflowMode.SelectedItem.Tag } }.GetNewClosure())
     $controls.LoadWorkflow.Add_Click({ & $startTask 'LoadWorkflow' @{ folder=$controls.WorkflowFolder.Text } }.GetNewClosure())
+    $controls.WorkflowFolder.Add_TextChanged({
+        if ($state.workflowSummary -and $controls.WorkflowFolder.Text -ine $state.workflowFolder) { & $clearWorkflowActions }
+    }.GetNewClosure())
+    $controls.BrowseWorkflowEvidence.Add_Click({ & $pickFile 'WorkflowEvidence' 'Archivos de evidencia (*.*)|*.*' }.GetNewClosure())
+    $controls.ApplyWorkflowAction.Add_Click({
+        $summary = $state.workflowSummary
+        if (-not $summary -or -not $summary.nextStep -or $controls.WorkflowFolder.Text -ine $state.workflowFolder -or -not $controls.WorkflowAction.SelectedItem) {
+            & $showError 'Consulte el flujo y seleccione una accion.'
+            return
+        }
+        & $startTask 'WorkflowAction' @{ folder=$state.workflowFolder; workflowId=$summary.workflowId; revision=$summary.revision; step=$summary.nextStep.id
+            action=[string]$controls.WorkflowAction.SelectedItem.Tag; evidence=$controls.WorkflowEvidence.Text; confirmation=$controls.WorkflowConfirmation.Text }
+    }.GetNewClosure())
     $controls.AdvancedConsole.Add_Click({ & $startConsole 'Menu' }.GetNewClosure())
     $controls.BackupConsole.Add_Click({ & $startConsole 'Backup' }.GetNewClosure())
     $controls.LabConsole.Add_Click({ & $startConsole 'LabRestore' }.GetNewClosure())
@@ -200,6 +262,52 @@ function Start-MigrationDesktop {
             $controls.Status.Text = 'Complete o cierre la operacion activa antes de salir.'
         }
     }.GetNewClosure())
+    if ($SmokeTest) { $window.Close(); Write-Output 'WPF desktop controls and handlers loaded.'; return }
+    if ($InteractionTest) {
+        # Synthetic WPF events only, no network, SQL, installers or production data.
+        $fixture = Join-Path ([IO.Path]::GetTempPath()) ('DMS-UI-' + [guid]::NewGuid().ToString('N'))
+        try {
+            $null = New-Item -ItemType Directory -Path $fixture
+            $plan = Join-Path $fixture 'plan.json'
+            [IO.File]::WriteAllText($plan,'{"schemaVersion":1,"status":"blocked-planning-only","executionAllowed":false,"origin":"FIX-A","destination":"FIX-B","operation":"Migrate"}')
+            $clickAndWait = {
+                param($Button)
+                $Button.RaiseEvent((New-Object Windows.RoutedEventArgs([Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
+                $watch = [Diagnostics.Stopwatch]::StartNew()
+                while ($state.worker -and $watch.Elapsed.TotalSeconds -lt 30) {
+                    $window.Dispatcher.Invoke([Action]{},[Windows.Threading.DispatcherPriority]::Background)
+                    Start-Sleep -Milliseconds 40
+                }
+                if ($state.worker) { throw 'WPF interaction test timed out.' }
+            }
+            & $clickAndWait $controls.RunPlan
+            if ($controls.Status.Text -notlike 'Error*' -or $controls.Output.Text -notmatch 'carpeta de trabajo') { throw 'Missing workspace validation not displayed.' }
+            $controls.Workspace.Text = $fixture
+            $controls.PlanFile.Text = $plan
+            $controls.WorkflowMode.SelectedIndex = 1
+            & $clickAndWait $controls.CreateWorkflow
+            if (-not $state.workflowSummary -or $state.workflowSummary.revision -ne 0 -or -not $controls.ApplyWorkflowAction.IsEnabled) { throw 'Workflow creation binding failed.' }
+            & $clickAndWait $controls.ApplyWorkflowAction
+            if (-not $state.workflowSummary -or $state.workflowSummary.revision -ne 1 -or $state.workflowSummary.nextStep.status -ne 'running') { throw 'Workflow begin binding failed.' }
+            & $clickAndWait $controls.ApplyWorkflowAction
+            if (-not $state.workflowSummary -or $state.workflowSummary.revision -ne 2 -or $controls.WorkflowProgress.Value -le 0) { throw 'Workflow approve/progress binding failed.' }
+            $saved = $controls.WorkflowFolder.Text
+            $controls.WorkflowFolder.Text = $fixture
+            if ($controls.ApplyWorkflowAction.IsEnabled) { throw 'Stale workflow action remains enabled.' }
+            $controls.WorkflowFolder.Text = $saved
+            & $clickAndWait $controls.LoadWorkflow
+            if (-not $state.workflowSummary -or $state.workflowSummary.revision -ne 2) { throw 'Reopen workflow binding failed.' }
+            Write-Output 'WPF synthetic interaction checks passed.'
+        }
+        finally {
+            $timer.Stop()
+            if ($state.worker) { $state.worker.Stop(); $state.worker.Dispose(); $state.worker = $null }
+            if ($state.token) { $state.token.Dispose(); $state.token = $null }
+            $window.Close()
+            if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+        }
+        return
+    }
     try { $null = $window.ShowDialog() }
     finally { $timer.Stop() }
 }

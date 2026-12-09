@@ -127,3 +127,6 @@ La revisión 10A.2 corrige una colisión de ámbito del coordinador detectada du
 
 ### Preview 0.9.1 — corrección de arranque
 Los accesos directos usan lanzadores CMD para conservar errores y elegir PowerShell de 64 bits. No se cambian políticas de ejecución. Consultar docs/DISTRIBUTION.md para diagnosticar fallos de inicio.
+
+### Preview 0.9.2 — seguimiento gráfico
+Acciones de preparación/simulación desde Seguimiento, inventario HTTPS con token en memoria y validación de formularios. CI incluye interacción sintética WPF. Las operaciones reales de laboratorio siguen usando sus consolas. Pendiente validación de la nueva compilación y pruebas de Milestone.

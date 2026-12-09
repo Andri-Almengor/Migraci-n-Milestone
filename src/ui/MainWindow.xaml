@@ -85,8 +85,12 @@
             <ComboBox x:Name="InventoryRole" SelectedIndex="0"><ComboBoxItem Content="Servidor A · Origen" Tag="Origin"/><ComboBoxItem Content="Servidor B · Destino" Tag="Destination"/></ComboBox>
             <Label Content="Instancia SQL (opcional, autenticación Windows y TLS)" Target="{Binding ElementName=InventorySql}"/>
             <TextBox x:Name="InventorySql"/>
-            <WrapPanel><Button x:Name="RunInventory" Style="{StaticResource Primary}" Content="Generar inventario"/><Button x:Name="AdvancedConsole" Content="Diagnóstico avanzado HTTPS (consola)"/></WrapPanel>
-            <TextBlock TextWrapping="Wrap" Text="El diagnóstico con token de XProtect se realiza en la consola segura existente. No guarde tokens en archivos."/>
+            <Label Content="API Gateway HTTPS (opcional)" Target="{Binding ElementName=InventoryGateway}"/>
+            <TextBox x:Name="InventoryGateway" ToolTip="https://servidor o https://servidor/api/rest/v1"/>
+            <Label Content="Token de acceso (solo para la consulta HTTPS)" Target="{Binding ElementName=InventoryToken}"/>
+            <PasswordBox x:Name="InventoryToken" Padding="7" Margin="0,4,0,8"/>
+            <WrapPanel><Button x:Name="RunInventory" Style="{StaticResource Primary}" Content="Generar inventario"/><Button x:Name="AdvancedConsole" Content="Abrir consola avanzada"/></WrapPanel>
+            <TextBlock TextWrapping="Wrap" Text="SQL y HTTPS son opcionales. El token se utiliza solo en memoria y se limpia al iniciar la consulta. No se guarda en informes ni parámetros de consola."/>
           </StackPanel></ScrollViewer>
         </TabItem>
         <TabItem Header="Plan">
@@ -138,9 +142,24 @@
             <Button x:Name="CreateWorkflow" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Crear flujo"/>
             <Label Content="Carpeta del flujo existente" Target="{Binding ElementName=WorkflowFolder}"/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseWorkflow" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="WorkflowFolder"/></DockPanel>
-            <WrapPanel><Button x:Name="LoadWorkflow" Content="Consultar progreso"/><Button x:Name="WorkflowConsole" Content="Reanudar / revisar etapas (consola)"/></WrapPanel>
+            <WrapPanel><Button x:Name="LoadWorkflow" Content="Consultar / reabrir flujo"/><Button x:Name="WorkflowConsole" Content="Consola alternativa"/></WrapPanel>
             <ProgressBar x:Name="WorkflowProgress" Height="12" Minimum="0" Maximum="100" Value="0" Margin="0,8"/>
             <TextBlock x:Name="WorkflowStatus" TextWrapping="Wrap" Text="Sin flujo consultado."/>
+            <DataGrid x:Name="WorkflowSteps" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" Height="205" Margin="0,10,0,8" HeadersVisibility="Column">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Etapa" Binding="{Binding title}" Width="*"/>
+                <DataGridTextColumn Header="Estado" Binding="{Binding status}" Width="150"/>
+                <DataGridTextColumn Header="Intentos" Binding="{Binding attempts}" Width="65"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <Label Content="Acción sobre la siguiente etapa" Target="{Binding ElementName=WorkflowAction}"/>
+            <ComboBox x:Name="WorkflowAction" IsEnabled="False"/>
+            <TextBlock TextWrapping="Wrap" Text="En preparación, aprobar o reconciliar exige revisar la evidencia y escribir REVISADO. La simulación no ejecuta cambios externos."/>
+            <Label Content="Archivo de evidencia revisado (sin secretos)" Target="{Binding ElementName=WorkflowEvidence}"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseWorkflowEvidence" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="WorkflowEvidence"/></DockPanel>
+            <Label Content="Confirmación de revisión (REVISADO)" Target="{Binding ElementName=WorkflowConfirmation}"/>
+            <TextBox x:Name="WorkflowConfirmation"/>
+            <Button x:Name="ApplyWorkflowAction" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Registrar acción" IsEnabled="False"/>
           </StackPanel></ScrollViewer>
         </TabItem>
         <TabItem Header="Laboratorio">
