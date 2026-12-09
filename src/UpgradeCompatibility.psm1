@@ -272,7 +272,7 @@ function New-UpgradePostTemplate {
         @('sql-integrity','site','Review database availability, vendor schema upgrade and DBCC CHECKDB evidence; do not modify database.'),
         @('management','site','Verify management, login, certificates, licensing, roles, rules, events and integrations.'),
         @('clients-failover','site','Verify clients, encryption, stream consumers, failover and remote sites as applicable; document absence if not applicable.'),
-        @('logs','site','Review log retention and migration; document old log accessibility and changes.'),
+        @('logs','site','Review log retention and migration; document old log accessibility and changes.')
         foreach ($rec in $Observation.recorders) {
             ,@("recorder-$($rec.recorderId)",$rec.recorderId,'Verify actual recorder build, Device Pack, live video, new and old playback, storage capacity, retention and Evidence Locks for all associated cameras; document gaps.')
         }
