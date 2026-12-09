@@ -108,3 +108,6 @@ Candidate POST descriptor, durable synthetic intent/receipt, no replay after unc
 
 ### 10E.5 — 0.9.13 (reconciliación de observaciones)
 Modo Reconcile y panel WPF para recuperar posición del lote según perfil Destination reciente, detectar origen/destino/parcial/movimiento sin intención/topología inesperada, conservar captura e informe ligados a hashes del diario. No altera intención ni resultados ni reintenta o revierte. Pruebas sintéticas de lote parcial y persistencia; CI pendiente. Integración de recuperación del POST real pendiente de certificación de 10E.4.2.
+
+### 10F.1 — 0.9.14
+Expediente de muestreo histórico tras revisar todos los lotes: HistoryTemplate y HistoryAssess, topología, comprobaciones por cámara incluso deshabilitada, Evidence Lock, retención y recuperación remota. Perfil/resultados e informe ligados al último resultado. No autoriza retiro ni certifica cobertura total. CI y ensayo real pendientes; editor gráfico y comprobación previa al corte quedan para 10F.2.

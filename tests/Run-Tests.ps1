@@ -633,6 +633,7 @@ try {
     $context = @{ JournalFolder=$plan.folder; PlanHash=$plan.planHash }
     $status = & $runner -Mode Status @context
     Assert-True ($status.status -eq 'pending' -and $status.nextBatch -eq 1) 'Initial batch must be pending.'
+    Assert-Throws { & $runner -Mode HistoryTemplate @context -Profile $beforePath } 'History review requires all batches reviewed.'
     Assert-Throws { & $runner -Mode Begin @context -Profile $afterPath -Confirmation 'REGISTRAR LOTE DE ENSAYO' } 'Unexpected movement before intent rejected.'
     $opened = & $runner -Mode Begin @context -Profile $beforePath -Confirmation 'REGISTRAR LOTE DE ENSAYO'
     Assert-True ($opened.status -eq 'awaiting-observation' -and $opened.batchNumber -eq 1) 'Pilot intent expected.'
@@ -680,6 +681,38 @@ try {
     $status = & $runner -Mode Status @context
     Assert-True ($status.status -eq 'blocked-functional' -and -not $status.retirementAllowed) 'Blocked state persists.'
     Assert-Throws { & $runner -Mode Begin @context -Profile $allPath -Confirmation 'REGISTRAR LOTE DE ENSAYO' } 'Blocked journal cannot proceed.'
+    # Independent successful synthetic journal for final history sampling.
+    $historyPlan=& $runner -Mode Plan -OutputRoot $transitionTemp -Profile $beforePath -SourceRecorder $oldRecorder -TargetRecorder $newRecorder -Confirmation 'ENSAYO AISLADO'
+    $historyContext=@{ JournalFolder=$historyPlan.folder; PlanHash=$historyPlan.planHash }
+    $profiles=@($beforePath,$afterPath,$allPath)
+    for ($i=0; $i -lt 2; $i++) {
+        $openHistory=& $runner -Mode Begin @historyContext -Profile $profiles[$i] -Confirmation 'REGISTRAR LOTE DE ENSAYO'
+        $batchReview=Get-Content -LiteralPath $openHistory.reviewTemplate -Raw -Encoding UTF8 | ConvertFrom-Json
+        $batchReview.operator='Synthetic fixture'
+        foreach ($row in $batchReview.checks) { $row.result='passed'; $row.evidenceFile='fixture.txt'; $row.evidenceSha256=$hash }
+        $batchReviewPath=Join-Path $transitionTemp ('history-batch-'+$i+'.json')
+        Write-MigrationJson -Path $batchReviewPath -Data $batchReview
+        $batchResult=& $runner -Mode Record @historyContext -Profile $profiles[$i+1] -ResultsFile $batchReviewPath -EvidenceFolder $transitionTemp -Confirmation 'REGISTRAR RESULTADO DE ENSAYO'
+        Assert-True ($batchResult.status -eq 'reviewed') 'Complete synthetic batch for history.'
+    }
+    Assert-Throws { & $runner -Mode HistoryTemplate @historyContext -Profile $afterPath } 'Current topology must match full migration.'
+    $historyTemplate=& $runner -Mode HistoryTemplate @historyContext -Profile $allPath
+    $historyReview=Get-Content -LiteralPath $historyTemplate.path -Raw -Encoding UTF8 | ConvertFrom-Json
+    Assert-True ($historyReview.mode -eq 'RecorderHistorySampleReview' -and @($historyReview.checks | Where-Object id -like '*-old-early').Count -eq $sequence.cameraCount) 'Every moved camera has a historical sample.'
+    $historyReview.operator='Synthetic fixture'
+    $pendingPath=Join-Path $transitionTemp 'history-pending.json'
+    Write-MigrationJson -Path $pendingPath -Data $historyReview
+    $historyResult=& $runner -Mode HistoryAssess @historyContext -Profile $allPath -ResultsFile $pendingPath -EvidenceFolder $transitionTemp -Confirmation 'REGISTRAR MUESTREO HISTORICO'
+    Assert-True ($historyResult.status -eq 'history-samples-pending' -and -not $historyResult.historyAssessment.retirementAllowed) 'Pending samples cannot certify history.'
+    foreach ($row in $historyReview.checks) { $row.result='passed'; $row.evidenceFile='fixture.txt'; $row.evidenceSha256=$hash }
+    $historyPath=Join-Path $transitionTemp 'history-complete.json'
+    Write-MigrationJson -Path $historyPath -Data $historyReview
+    $historyResult=& $runner -Mode HistoryAssess @historyContext -Profile $allPath -ResultsFile $historyPath -EvidenceFolder $transitionTemp -Confirmation 'REGISTRAR MUESTREO HISTORICO'
+    Assert-True ($historyResult.status -eq 'history-samples-reported-complete-independent-review-required' -and -not $historyResult.historyAssessment.fullHistoricalCoverageVerified -and -not $historyResult.historyAssessment.retirementAllowed) 'Sampling cannot authorize retirement.'
+    $historyReview.validationSha256=('0'*64)
+    $badHistory=Join-Path $transitionTemp 'history-wrong-basis.json'
+    Write-MigrationJson -Path $badHistory -Data $historyReview
+    Assert-Throws { & $runner -Mode HistoryAssess @historyContext -Profile $allPath -ResultsFile $badHistory -EvidenceFolder $transitionTemp -Confirmation 'REGISTRAR MUESTREO HISTORICO' } 'Wrong history basis rejected.'
     [IO.File]::AppendAllText($evidence,'changed')
     Assert-Throws { & $runner -Mode Status @context } 'Changed prior evidence must invalidate journal review.'
 }

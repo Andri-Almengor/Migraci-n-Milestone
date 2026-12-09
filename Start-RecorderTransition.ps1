@@ -2,7 +2,7 @@
 # This script cannot move hardware, change services, retire recorders or delete media.
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('Plan','Status','Begin','Template','Record','ProbeApi','InspectApiTask','Reconcile')][string]$Mode,
+    [Parameter(Mandatory)][ValidateSet('Plan','Status','Begin','Template','Record','ProbeApi','InspectApiTask','Reconcile','HistoryTemplate','HistoryAssess')][string]$Mode,
     [string]$OutputRoot,[string]$JournalFolder,[string]$PlanHash,[string]$Profile,
     [guid]$SourceRecorder,[guid]$TargetRecorder,[ValidateRange(1,50)][int]$BatchSize=5,
     [string]$ResultsFile,[string]$EvidenceFolder,[string]$Confirmation,
@@ -111,6 +111,42 @@ try {
     if ($null -eq $next) { $state='all-batches-reviewed-no-retirement' }
     if ($Mode -eq 'Status') {
         [pscustomobject]@{ folder=$localFolder; status=$state; reviewedBatches=$reviewed; totalBatches=$sequence.batches.Count; nextBatch=$next; nextHardware=if ($null -ne $next) { $sequence.batches[$next-1].hardwareIds } else { @() }; productionApproved=$false; retirementAllowed=$false }
+        return
+    }
+    if ($Mode -in @('HistoryTemplate','HistoryAssess')) {
+        if ($state -ne 'all-batches-reviewed-no-retirement') { throw 'All batches must be reviewed before final history sampling.' }
+        $observed=Read-ObservedProfile $Profile
+        $checkpoint=Test-RecorderMoveCheckpoint -Before $base.data -After $observed.data -Sequence $sequence -CompletedBatches $reviewed
+        if ($checkpoint.status -ne 'checkpoint-matches-review-required') { throw 'Current topology differs; reconcile before history review.' }
+        $template=New-RecorderHistoryTemplate -Before $base.data -Sequence $sequence -PlanHash $PlanHash -LastResultHash $previousHash -BaselineHash $base.sha256
+        if ($Mode -eq 'HistoryTemplate') {
+            $output=New-MigrationWorkspace -Root $localFolder
+            $path=Join-Path $output 'history-review-template.json'
+            Write-MigrationJson -Path $path -Data $template
+            [pscustomobject]@{ folder=$output; path=$path; status='history-template-ready'; checks=@($template.checks).Count; retirementAllowed=$false }
+            return
+        }
+        if ($Confirmation -cne 'REGISTRAR MUESTREO HISTORICO') { throw 'Explicit history review confirmation required.' }
+        $entry=Read-LocalJson $ResultsFile
+        $evidence=Assert-PackageLocalPath -Path $EvidenceFolder
+        $assessment=Test-LabFunctionalEvidence -Template $template -Results $entry.data -EvidenceFolder $evidence
+        $output=New-MigrationWorkspace -Root $localFolder
+        Save-InputCopy $observed (Join-Path $output 'history-current-profile.json')
+        Save-InputCopy $entry (Join-Path $output 'history-operator-results.json')
+        $status=if ($assessment.counts.failed -gt 0) { 'history-sample-failures-stop' }
+            elseif ($assessment.counts.pending -gt 0) { 'history-samples-pending' }
+            else { 'history-samples-reported-complete-independent-review-required' }
+        $report=[pscustomobject]@{
+            schemaVersion=1; mode='RecorderHistorySamplingOnly'; status=$status; createdAtUtc=[DateTime]::UtcNow.ToString('o')
+            siteId=$sequence.siteId; managementHost=$sequence.managementHost; sourceRecorder=$sequence.sourceRecorder; targetRecorder=$sequence.targetRecorder
+            planSha256=$PlanHash; lastResultSha256=$previousHash; baselineSha256=$base.sha256; currentProfileSha256=$observed.sha256
+            resultsSha256=$entry.sha256; evidenceFolder=$evidence; assessment=$assessment; comparison=$checkpoint
+            strategy='KeepOldRecorder'; fullHistoricalCoverageVerified=$false; evidenceContentVerified=$false
+            executionAllowed=$false; productionApproved=$false; retirementAllowed=$false
+        }
+        $path=Join-Path $output 'history-assessment.json'
+        Write-MigrationJson -Path $path -Data $report
+        [pscustomobject]@{ folder=$output; path=$path; sha256=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash; status=$status; historyAssessment=$report }
         return
     }
     if ($Mode -eq 'Reconcile') {

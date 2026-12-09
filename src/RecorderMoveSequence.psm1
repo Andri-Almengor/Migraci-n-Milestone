@@ -169,4 +169,45 @@ function New-RecorderMoveReviewTemplate {
         productionApproved=$false; retirementAllowed=$false; upgradeApproved=$false
     }
 }
-Export-ModuleMember -Function New-RecorderMoveSequence, Test-RecorderMoveCheckpoint, New-RecorderMoveReviewTemplate, Get-RecorderMoveReconciliation
+# Independent post-migration sampling; never certifies complete history.
+function New-RecorderHistoryTemplate {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Before,[Parameter(Mandatory)]$Sequence,
+        [Parameter(Mandatory)][string]$PlanHash,[Parameter(Mandatory)][string]$LastResultHash,[Parameter(Mandatory)][string]$BaselineHash)
+    foreach ($hash in @($PlanHash,$LastResultHash,$BaselineHash)) {
+        if ($hash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'Invalid history basis hash.' }
+    }
+    $null=Test-RecorderMoveCheckpoint -Before $Before -After $Before -Sequence $Sequence -CompletedBatches 0
+    $topology=Get-RoleSwapTopology -Profile $Before
+    $checks=New-Object 'System.Collections.Generic.List[object]'
+    function Add-HistoryCheck([string]$Id,[string]$Subject,[string]$Instruction) {
+        $checks.Add([pscustomobject]@{ id=$Id; subjectId=$Subject; instruction=$Instruction; result='not-tested'; evidenceFile=''; evidenceSha256='' })
+    }
+    Add-HistoryCheck 'source-online-media' $Sequence.sourceRecorder 'Verify original recorder is online and recording and archive storage is accessible. Do not delete or retire.'
+    Add-HistoryCheck 'source-retention' $Sequence.sourceRecorder 'Document recording/archive retention, capacity, upcoming expiry and client preservation requirements. Escalate gaps or imminent expiry.'
+    Add-HistoryCheck 'target-recording-storage' $Sequence.targetRecorder 'Verify destination recording/archives, assigned storage, capacity and retention.'
+    Add-HistoryCheck 'site-locks' 'site' 'Review Evidence Lock inventory, permissions, protected periods and expiry including indefinite locks. Never unlock for this check.'
+    Add-HistoryCheck 'remote-retrievals' 'site' 'Review edge-storage and remote retrievals; document canceled or pending retrievals and gaps.'
+    Add-HistoryCheck 'preservation-owner' 'site' 'Document responsible reviewer, required retention, verified export needs and protected storage. Keep original recorder.'
+    foreach ($camera in @($topology.cameras.Values | Where-Object recorderId -eq $Sequence.sourceRecorder | Sort-Object id)) {
+        $id=$camera.id
+        $prefix="history-$id"
+        Add-HistoryCheck "$prefix-baseline" $id 'Document pre-move available time range, known gaps, recording rules, retention and verified lack of history if applicable. Include UTC and camera GUID.'
+        Add-HistoryCheck "$prefix-old-early" $id 'Play early representative pre-move footage; document UTC, duration, camera GUID and result, or verified absence. Unexplained gaps fail.'
+        Add-HistoryCheck "$prefix-old-middle" $id 'Play distinct middle pre-move sample; record UTC, duration and result or verified absence or short range. Unexplained gaps fail.'
+        Add-HistoryCheck "$prefix-old-cutover" $id 'Play pre-move footage nearest documented cutover; record UTC, duration, interruption or verified absence.'
+        Add-HistoryCheck "$prefix-locks" $id 'Verify camera Evidence Locks and associated audio/metadata where applicable, protected intervals and expiry or verified absence.'
+        if ($camera.enabled -and $camera.recordingEnabled) {
+            Add-HistoryCheck "$prefix-new" $id 'Play newly recorded footage after cutover; document UTC, duration and target storage evidence. Live video is insufficient.'
+        } else {
+            Add-HistoryCheck "$prefix-config" $id 'Verify disabled/non-recording configuration unchanged. Do not enable recording for this review. Historical checks still apply.'
+        }
+        Add-HistoryCheck "$prefix-disposition" $id 'Document required history kept on original recorder and any independently verified export; list gaps and protection needs. Keep original recorder.'
+    }
+    [pscustomobject]@{
+        schemaVersion=1; mode='RecorderHistorySampleReview'; configSha256=$PlanHash; validationSha256=$LastResultHash; manifestSha256=$BaselineHash
+        host=$Sequence.managementHost; siteId=$Sequence.siteId; operator=''; checks=@($checks.ToArray())
+        productionApproved=$false; retirementAllowed=$false; upgradeApproved=$false
+    }
+}
+Export-ModuleMember -Function New-RecorderMoveSequence, Test-RecorderMoveCheckpoint, New-RecorderMoveReviewTemplate, Get-RecorderMoveReconciliation, New-RecorderHistoryTemplate

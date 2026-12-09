@@ -164,3 +164,6 @@ Simulación de envío con intención persistida, manejo de pérdida de respuesta
 
 ### Preview 0.9.13 — reconciliación de traslado
 Diagnóstico CLI y WPF de lote interrumpido con comparación de topología parcial, captura preservada e informe SHA-256. No reintenta, revierte ni autoriza retiro. CI y laboratorio pendientes.
+
+### Preview 0.9.14 — revisión de histórico
+Plantilla y evaluación por cámara tras revisar todos los lotes, muestras anteriores/posteriores, retención, Evidence Lock y evidencias SHA-256. Solo CLI; no certifica cobertura ni permite retirar grabador. CI pendiente.
