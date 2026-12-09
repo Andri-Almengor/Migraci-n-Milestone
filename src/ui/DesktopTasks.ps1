@@ -27,6 +27,35 @@ if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','A
     $workspace = Get-DesktopLocalItem -Path $InputData.workspace -Kind Folder -Label 'la carpeta de trabajo'
 }
 switch ($Task) {
+    { $_ -in @('LoadMoveReview','SaveMoveReview') } {
+        Import-Module (Join-Path $Root 'src/FunctionalEvidence.psm1') -ErrorAction Stop
+        $folder = Get-DesktopLocalItem -Path $InputData.folder -Kind Folder -Label 'el diario de traslado'
+        if ($InputData.hash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'DMS_INPUT: Introduzca el SHA-256 original del plan.' }
+        $evidence = Get-DesktopLocalItem -Path $InputData.evidence -Kind Folder -Label 'las evidencias del lote'
+        if ($Task -eq 'SaveMoveReview' -and $InputData.confirmation -cne 'GUARDAR REVISION DE LOTE') { throw 'DMS_INPUT: Confirme GUARDAR REVISION DE LOTE.' }
+        $runner = Join-Path $Root 'Start-RecorderTransition.ps1'
+        $open = & $runner -Mode Template -JournalFolder $folder -PlanHash $InputData.hash
+        $template = Get-Content -LiteralPath $open.reviewTemplate -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($Task -eq 'LoadMoveReview') {
+            $draft = $template
+            if ($InputData.review) {
+                $path = Get-DesktopLocalItem -Path $InputData.review -Kind File -Label 'el borrador del lote' -Extensions @('.json')
+                if ((Get-Item -LiteralPath $path).Length -gt 32MB) { throw 'DMS_INPUT: El borrador supera 32 MB.' }
+                $bytes = [IO.File]::ReadAllBytes($path)
+                if ($bytes.Length -gt 32MB) { throw 'DMS_INPUT: El borrador supera 32 MB.' }
+                $draft = [Text.Encoding]::UTF8.GetString($bytes).TrimStart([char]0xFEFF) | ConvertFrom-Json
+                $null = Test-LabFunctionalEvidence -Template $template -Results $draft -EvidenceFolder $evidence
+            }
+            return [pscustomobject]@{ folder=$null; status='move-review-loaded'; message='Registre solo pruebas observadas del lote abierto.'; moveDraft=$draft }
+        }
+        $workspace = Get-DesktopLocalItem -Path $InputData.workspace -Kind Folder -Label 'la carpeta de trabajo'
+        $draft = $InputData.draft
+        $report = Test-LabFunctionalEvidence -Template $template -Results $draft -EvidenceFolder $evidence
+        $output = New-MigrationWorkspace -Root $workspace
+        $draftPath = Join-Path $output 'batch-review-draft.json'
+        Write-MigrationJson -Path $draftPath -Data $draft
+        return [pscustomobject]@{ folder=$output; status='move-review-draft-saved'; message=("Borrador guardado; lote no cerrado. Aprobadas: " + $report.counts.passed + " | Fallidas: " + $report.counts.failed + " | Pendientes: " + $report.counts.pending); moveSaved=$draftPath }
+    }
     'MoveJournal' {
         $mode = $InputData.mode
         if ($mode -notin @('Plan','Status','Begin','Template','Record')) { throw 'DMS_INPUT: Accion de traslado no admitida.' }
@@ -340,15 +369,18 @@ switch ($Task) {
         if ($preflight) { $message += [Environment]::NewLine + 'Comprobaciones SQL previas superadas. No se restauro ni se creo checkpoint. Revise vinculacion SQL y el informe: ' + $preflight.path }
         return [pscustomobject]@{ folder=$labSummary.folder; path=$null; status=$labSummary.status; message=$message; labSummary=$labSummary; preflight=$preflight }
     }
-    { $_ -in @('LoadFunctional','AttachFunctional','SaveFunctional') } {
+    { $_ -in @('LoadFunctional','AttachFunctional','AttachMoveReview','SaveFunctional') } {
         Import-Module (Join-Path $Root 'src/FunctionalEvidence.psm1') -ErrorAction Stop
-        if ($Task -eq 'AttachFunctional') {
+        if ($Task -in @('AttachFunctional','AttachMoveReview')) {
             $root = Get-DesktopLocalItem -Path $InputData.evidenceFolder -Kind Folder -Label 'la carpeta de evidencias'
             $file = Get-DesktopLocalItem -Path $InputData.file -Kind File -Label 'la evidencia seleccionada'
             $name = [IO.Path]::GetFileName($file)
             if ((Split-Path -Parent $file).TrimEnd('\') -ine $root.TrimEnd('\') -or
                 $name -notmatch '\A[A-Za-z0-9][A-Za-z0-9_.-]{0,126}\.(txt|json|csv|png|jpg|jpeg|pdf|mp4)\z' -or (Get-Item -LiteralPath $file).Length -gt 1GB) { throw 'DMS_INPUT: Seleccione un archivo admitido dentro de la carpeta de evidencias (maximo 1 GB).' }
             $attachment = [pscustomobject]@{ evidenceFile=$name; evidenceSha256=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash }
+            if ($Task -eq 'AttachMoveReview') {
+                return [pscustomobject]@{ folder=$null; status='attachment-hashed'; message='Hash calculado. No certifica contenido.'; moveAttachment=$attachment; checkId=$InputData.checkId }
+            }
             return [pscustomobject]@{ folder=$null; path=$null; status='attachment-hashed'; message='Hash calculado. No certifica contenido.'; attachment=$attachment; checkId=$InputData.checkId }
         }
         Import-Module (Join-Path $Root 'src/LabCoordinator.psm1') -ErrorAction Stop

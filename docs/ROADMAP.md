@@ -96,3 +96,6 @@ CI 64 de 0.9.7 aprobado y artefacto disponible. Diario de observación de interc
 
 ### 10E.2 — 0.9.9
 CI de 0.9.8 (run 48340853231) aprobado. Pestaña gráfica de diario por lotes: Plan, Status, Begin, Template y Record mediante el mismo motor, confirmaciones explícitas, progreso, GUID del lote y bloqueo visual tras cambios de carpeta/hash o errores. Pruebas WPF negativas añadidas. Revisión JSON aún manual; CI propio y ensayo real pendientes. No ejecuta Move Hardware ni habilita producción/retiro.
+
+### 10E.3 — 0.9.10
+Editor gráfico de revisión del lote abierto, adjuntos SHA-256 y guardado/reapertura de borradores ligados a la intención vigente. Registro definitivo separado; cambiar carpeta/hash/evidencias invalida el editor. Pruebas sintéticas positivas, borrador obsoleto y bloqueo de aprobación sin evidencia. CI y ensayo real pendientes; no se ejecuta Move Hardware ni retiro.

@@ -306,11 +306,32 @@
             <Button x:Name="MoveBegin" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar intención del lote"/>
             <Button x:Name="MoveTemplate" HorizontalAlignment="Left" IsEnabled="False" Content="Exportar plantilla del lote abierto"/>
             <TextBlock x:Name="MoveTemplatePath" TextWrapping="Wrap"/>
-            <TextBlock TextWrapping="Wrap" Margin="0,8" Text="Realice el traslado únicamente con Move Hardware oficial en laboratorio. Complete una copia de la plantilla JSON con resultados y hashes; use un perfil posterior nuevo. No repita una operación incierta."/>
+            <TextBlock TextWrapping="Wrap" Margin="0,8" Text="Realice el traslado únicamente con Move Hardware oficial en laboratorio. Complete las comprobaciones en el editor o importe un JSON compatible; use un perfil posterior nuevo. No repita una operación incierta."/>
             <Label Content="JSON de revisión completado"/>
             <DockPanel><Button x:Name="BrowseMoveReview" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveReview"/></DockPanel>
             <Label Content="Carpeta local de evidencias"/>
             <DockPanel><Button x:Name="BrowseMoveEvidence" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveEvidence"/></DockPanel>
+            <Button x:Name="MoveLoadReview" HorizontalAlignment="Left" IsEnabled="False" Content="Cargar comprobaciones / reabrir borrador"/>
+            <TextBlock TextWrapping="Wrap" Text="Guarde el borrador antes de cambiar de diario, lote o carpeta. Deje vacío el JSON de revisión para empezar desde la plantilla del lote abierto."/>
+            <Label Content="Responsable de las pruebas"/><TextBox x:Name="MoveOperator" IsEnabled="False"/>
+            <TextBlock x:Name="MoveReviewCounts" Text="Sin comprobaciones." TextWrapping="Wrap"/>
+            <DataGrid x:Name="MoveChecks" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" Height="230" Margin="0,8">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Comprobación" Binding="{Binding id}" Width="2*"/>
+                <DataGridTextColumn Header="Resultado" Binding="{Binding result}" Width="120"/>
+                <DataGridTextColumn Header="Evidencia" Binding="{Binding evidenceFile}" Width="*"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock x:Name="MoveInstruction" TextWrapping="Wrap" Text="Seleccione una comprobación."/>
+            <ComboBox x:Name="MoveCheckResult" SelectedIndex="0" IsEnabled="False">
+              <ComboBoxItem Tag="not-tested" Content="Pendiente"/><ComboBoxItem Tag="passed" Content="Aprobada por operador"/><ComboBoxItem Tag="failed" Content="Fallida"/>
+            </ComboBox>
+            <DockPanel><Button x:Name="MoveAttach" DockPanel.Dock="Right" Content="Adjuntar evidencia" IsEnabled="False" Margin="8,4,0,8"/><TextBox x:Name="MoveAttachment" IsReadOnly="True"/></DockPanel>
+            <TextBlock x:Name="MoveAttachmentHash" TextWrapping="Wrap"/>
+            <Button x:Name="MoveApplyCheck" IsEnabled="False" HorizontalAlignment="Left" Content="Registrar comprobación seleccionada"/>
+            <Label Content="Confirmación de guardado: GUARDAR REVISION DE LOTE"/><TextBox x:Name="MoveSaveConfirmation"/>
+            <Button x:Name="MoveSaveReview" IsEnabled="False" HorizontalAlignment="Left" Content="Guardar borrador de revisión"/>
+            <TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Guardar un borrador no cierra el lote. Registrar resultado es definitivo: los fallos o pendientes bloquean el diario; no se permite repetir. Revise el borrador y el perfil posterior antes de registrar."/>
             <Button x:Name="MoveRecord" Style="{StaticResource Primary}" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar resultado y verificar lote"/>
           </StackPanel></ScrollViewer>
         </TabItem>

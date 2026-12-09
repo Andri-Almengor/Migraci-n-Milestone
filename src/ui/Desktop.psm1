@@ -29,12 +29,13 @@ function Start-MigrationDesktop {
         'LabManifestHash','LabInstallerHash','LabCreateConfirmation','CreateLabCoordinator','LabSteps','LabNextInfo','LabAfter','BrowseLabAfter','LabEvidence','BrowseLabEvidence','LabActionConfirmation','RunLabSafeStep','ReviewLabStep','AbandonLab','LabDiscover','LabInstall','LabRestorePreflight','LabTemplateInfo','LabArguments','LabArgumentsHash','BrowseLabArguments','LabLicense','BrowseLabLicense','LabSql','LabSqlName','LabPreflight','LabPreflightHash','LabBinding','LabBindingHash','BrowseLabPreflight','BrowseLabBinding','LabRestore',
         'FunctionalContext','FunctionalEvidenceFolder','BrowseFunctionalEvidence','FunctionalDraftFile','BrowseFunctionalDraft','LoadFunctional','FunctionalOperator','FunctionalCounts','FunctionalChecks','FunctionalInstruction','FunctionalResult','FunctionalFile','BrowseFunctionalFile','FunctionalHash','ApplyFunctional','FunctionalConfirmation','SaveFunctional',
         'MoveProfile','BrowseMoveProfile','MoveSource','MoveTarget','MoveBatchSize','MovePlan','MoveFolder','BrowseMoveFolder','MoveHash','MoveStatus','MoveState','MoveProgress','MoveHardware','MoveConfirmation','MoveBegin','MoveTemplate','MoveReview','BrowseMoveReview','MoveEvidence','BrowseMoveEvidence','MoveRecord','MoveTemplatePath',
+        'MoveLoadReview','MoveOperator','MoveReviewCounts','MoveChecks','MoveInstruction','MoveCheckResult','MoveAttachment','MoveAttach','MoveAttachmentHash','MoveApplyCheck','MoveSaveReview','MoveSaveConfirmation',
         'OpenReport','Output','Busy','Status')) {
         $controls[$name] = $window.FindName($name)
         if ($null -eq $controls[$name]) { throw "Missing desktop control: $name" }
     }
     $state = @{ worker = $null; pending = $null; task = $null; lastFolder = $null; console = $null; token = $null
-        workflowSummary = $null; workflowFolder = $null; recorderSelection = $null; labSummary = $null; labFolder = $null; backupSelection = $null; backupInputs = $null; functionalDraft = $null; functionalFolder = $null; functionalAttachment = $null }
+        workflowSummary = $null; workflowFolder = $null; recorderSelection = $null; labSummary = $null; labFolder = $null; backupSelection = $null; backupInputs = $null; functionalDraft = $null; functionalFolder = $null; functionalAttachment = $null; moveDraft = $null; moveAttachment = $null }
     $timer = New-Object Windows.Threading.DispatcherTimer
     $timer.Interval = [TimeSpan]::FromMilliseconds(250)
     $taskPath = Join-Path $Root 'src/ui/DesktopTasks.ps1'
@@ -200,7 +201,34 @@ function Start-MigrationDesktop {
         $controls.FunctionalFile.Clear()
         $controls.FunctionalHash.Text = ''
     }.GetNewClosure()
+    $refreshMoveReview = {
+        if ($state.moveDraft) {
+            $checks = @($state.moveDraft.checks)
+            $passed = @($checks | Where-Object result -eq 'passed').Count
+            $failed = @($checks | Where-Object result -eq 'failed').Count
+            $pending = @($checks | Where-Object result -eq 'not-tested').Count
+            $controls.MoveReviewCounts.Text = "Total: $($checks.Count) | Aprobadas: $passed | Fallidas: $failed | Pendientes: $pending"
+        }
+    }.GetNewClosure()
+    $clearMoveEditor = {
+        $state.moveDraft = $null
+        $state.moveAttachment = $null
+        $controls.MoveChecks.ItemsSource = $null
+        $controls.MoveOperator.Clear()
+        $controls.MoveOperator.IsEnabled = $false
+        $controls.MoveSaveReview.IsEnabled = $false
+        $controls.MoveApplyCheck.IsEnabled = $false
+        $controls.MoveAttach.IsEnabled = $false
+        $controls.MoveCheckResult.IsEnabled = $false
+        $controls.MoveReviewCounts.Text = 'Sin comprobaciones.'
+        $controls.MoveInstruction.Text = 'Seleccione una comprobacion.'
+        $controls.MoveAttachment.Clear()
+        $controls.MoveAttachmentHash.Text = ''
+        $controls.MoveSaveConfirmation.Clear()
+    }.GetNewClosure()
     $clearMove = {
+        & $clearMoveEditor
+        $controls.MoveLoadReview.IsEnabled = $false
         $controls.MoveBegin.IsEnabled = $false
         $controls.MoveTemplate.IsEnabled = $false
         $controls.MoveRecord.IsEnabled = $false
@@ -257,8 +285,29 @@ function Start-MigrationDesktop {
                     $controls.MoveBegin.IsEnabled = $move.status -eq 'pending'
                     $controls.MoveTemplate.IsEnabled = $move.status -eq 'awaiting-observation'
                     $controls.MoveRecord.IsEnabled = $controls.MoveTemplate.IsEnabled
+                    $controls.MoveLoadReview.IsEnabled = $controls.MoveTemplate.IsEnabled
                     $controls.MoveConfirmation.Clear()
                     if ($item.PSObject.Properties['moveTemplate']) { $controls.MoveTemplatePath.Text = $item.moveTemplate }
+                }
+                if ($item.PSObject.Properties['moveDraft']) {
+                    $state.moveDraft = $item.moveDraft
+                    $controls.MoveOperator.Text = $item.moveDraft.operator
+                    $controls.MoveOperator.IsEnabled = $true
+                    $controls.MoveChecks.ItemsSource = @($item.moveDraft.checks)
+                    $controls.MoveSaveReview.IsEnabled = $true
+                    $controls.MoveSaveConfirmation.Clear()
+                    & $refreshMoveReview
+                }
+                if ($item.PSObject.Properties['moveAttachment']) {
+                    if ($controls.MoveChecks.SelectedItem -and $controls.MoveChecks.SelectedItem.id -ceq $item.checkId) {
+                        $state.moveAttachment = $item.moveAttachment
+                        $controls.MoveAttachment.Text = $item.moveAttachment.evidenceFile
+                        $controls.MoveAttachmentHash.Text = $item.moveAttachment.evidenceSha256
+                    }
+                }
+                if ($item.PSObject.Properties['moveSaved']) {
+                    $controls.MoveReview.Text = $item.moveSaved
+                    $controls.MoveSaveConfirmation.Clear()
                 }
                 if ($item.PSObject.Properties['functionalDraft']) {
                     $state.functionalDraft = $item.functionalDraft
@@ -429,6 +478,7 @@ function Start-MigrationDesktop {
         if ($Mode -eq 'Begin' -and -not $controls.MoveBegin.IsEnabled) { return }
         if ($Mode -eq 'Template' -and -not $controls.MoveTemplate.IsEnabled) { return }
         if ($Mode -eq 'Record' -and -not $controls.MoveRecord.IsEnabled) { return }
+        if ($Mode -eq 'Record' -and $state.moveDraft) { & $showError 'Guarde el borrador de revision antes de registrar el lote.'; return }
         $data = @{ mode=$Mode; workspace=$controls.Workspace.Text; profile=$controls.MoveProfile.Text
             source=$controls.MoveSource.Text; target=$controls.MoveTarget.Text; size=$controls.MoveBatchSize.Text
             folder=$controls.MoveFolder.Text; hash=$controls.MoveHash.Text; confirmation=$controls.MoveConfirmation.Text
@@ -441,6 +491,62 @@ function Start-MigrationDesktop {
     $controls.MoveBegin.Add_Click({ & $moveAction 'Begin' }.GetNewClosure())
     $controls.MoveTemplate.Add_Click({ & $moveAction 'Template' }.GetNewClosure())
     $controls.MoveRecord.Add_Click({ & $moveAction 'Record' }.GetNewClosure())
+    $controls.MoveEvidence.Add_TextChanged({ & $clearMoveEditor }.GetNewClosure())
+    $controls.MoveReview.Add_TextChanged({ & $clearMoveEditor }.GetNewClosure())
+    $controls.MoveLoadReview.Add_Click({
+        if ($state.worker -or $state.console -or -not $controls.MoveLoadReview.IsEnabled) { return }
+        & $clearMoveEditor
+        & $startTask 'LoadMoveReview' @{ folder=$controls.MoveFolder.Text; hash=$controls.MoveHash.Text; review=$controls.MoveReview.Text; evidence=$controls.MoveEvidence.Text }
+    }.GetNewClosure())
+    $controls.MoveChecks.Add_SelectionChanged({
+        $row = $controls.MoveChecks.SelectedItem
+        $state.moveAttachment = $null
+        $controls.MoveAttachment.Clear()
+        $controls.MoveAttachmentHash.Text = ''
+        $controls.MoveCheckResult.IsEnabled = [bool]$row
+        $controls.MoveAttach.IsEnabled = [bool]$row
+        $controls.MoveApplyCheck.IsEnabled = [bool]$row
+        if ($row) {
+            $controls.MoveInstruction.Text = $row.instruction
+            $controls.MoveCheckResult.SelectedIndex = switch ($row.result) { 'passed' { 1 }; 'failed' { 2 }; default { 0 } }
+            if ($row.evidenceFile) {
+                $state.moveAttachment = [pscustomobject]@{ evidenceFile=$row.evidenceFile; evidenceSha256=$row.evidenceSha256 }
+                $controls.MoveAttachment.Text = $row.evidenceFile
+                $controls.MoveAttachmentHash.Text = $row.evidenceSha256
+            }
+        }
+        else { $controls.MoveInstruction.Text = 'Seleccione una comprobacion.' }
+    }.GetNewClosure())
+    $controls.MoveAttach.Add_Click({
+        if ($state.worker -or $state.console -or -not $state.moveDraft -or -not $controls.MoveChecks.SelectedItem) { return }
+        $dialog = New-Object Microsoft.Win32.OpenFileDialog
+        $dialog.CheckFileExists = $true
+        $dialog.Filter = 'Evidencia (*.txt;*.json;*.csv;*.png;*.jpg;*.jpeg;*.pdf;*.mp4)|*.txt;*.json;*.csv;*.png;*.jpg;*.jpeg;*.pdf;*.mp4'
+        if ($dialog.ShowDialog($window) -eq $true) {
+            $state.moveAttachment = $null
+            $controls.MoveAttachment.Clear()
+            $controls.MoveAttachmentHash.Text = ''
+            & $startTask 'AttachMoveReview' @{ evidenceFolder=$controls.MoveEvidence.Text; file=$dialog.FileName; checkId=$controls.MoveChecks.SelectedItem.id }
+        }
+    }.GetNewClosure())
+    $controls.MoveApplyCheck.Add_Click({
+        $row = $controls.MoveChecks.SelectedItem
+        if ($state.worker -or -not $state.moveDraft -or -not $row) { return }
+        $result = [string]$controls.MoveCheckResult.SelectedItem.Tag
+        if ($result -ne 'not-tested' -and -not $state.moveAttachment) { & $showError 'Adjunte evidencia antes de registrar una prueba aprobada o fallida.'; return }
+        $row.result = $result
+        $row.evidenceFile = if ($result -eq 'not-tested') { '' } else { $state.moveAttachment.evidenceFile }
+        $row.evidenceSha256 = if ($result -eq 'not-tested') { '' } else { $state.moveAttachment.evidenceSha256 }
+        $controls.MoveChecks.Items.Refresh()
+        $controls.MoveSaveConfirmation.Clear()
+        & $refreshMoveReview
+    }.GetNewClosure())
+    $controls.MoveSaveReview.Add_Click({
+        if ($state.worker -or $state.console -or -not $state.moveDraft) { return }
+        if ([string]::IsNullOrWhiteSpace($controls.MoveOperator.Text)) { & $showError 'Indique el responsable de pruebas.'; return }
+        $state.moveDraft.operator = $controls.MoveOperator.Text.Trim()
+        & $startTask 'SaveMoveReview' @{ workspace=$controls.Workspace.Text; folder=$controls.MoveFolder.Text; hash=$controls.MoveHash.Text; draft=$state.moveDraft; evidence=$controls.MoveEvidence.Text; confirmation=$controls.MoveSaveConfirmation.Text }
+    }.GetNewClosure())
 
     $controls.BrowseWorkspace.Add_Click({ & $pickFolder 'Workspace' }.GetNewClosure())
     $controls.BrowseOrigin.Add_Click({ & $pickFile 'OriginProfile' 'JSON (*.json)|*.json' }.GetNewClosure())
@@ -744,6 +850,18 @@ function Start-MigrationDesktop {
             $controls.MoveHash.Text = 'bad-hash'
             & $clickAndWait $controls.MoveStatus
             if ($controls.Status.Text -notlike 'Error*' -or $controls.MoveBegin.IsEnabled -or $controls.MoveRecord.IsEnabled) { throw 'Recorder journal invalid hash gate failed.' }
+            if ($controls.MoveLoadReview.IsEnabled -or $controls.MoveSaveReview.IsEnabled) { throw 'Unloaded move editor must stay disabled.' }
+            $state.moveDraft = [pscustomobject]@{ operator=''; checks=@([pscustomobject]@{ id='move-fixture'; instruction='Synthetic only'; result='not-tested'; evidenceFile=''; evidenceSha256='' }) }
+            $controls.MoveChecks.ItemsSource = @($state.moveDraft.checks)
+            $controls.MoveChecks.SelectedIndex = 0
+            $controls.MoveCheckResult.SelectedIndex = 1
+            & $clickAndWait $controls.MoveApplyCheck
+            if ($state.moveDraft.checks[0].result -ne 'not-tested') { throw 'Move editor accepted pass without evidence.' }
+            $state.moveAttachment = $attachmentResult.attachment
+            & $clickAndWait $controls.MoveApplyCheck
+            if ($state.moveDraft.checks[0].result -ne 'passed' -or $controls.MoveReviewCounts.Text -notmatch 'Aprobadas: 1') { throw 'Move editor binding failed.' }
+            $controls.MoveEvidence.Text = $fixture
+            if ($state.moveDraft -or $controls.MoveSaveReview.IsEnabled) { throw 'Evidence path change must invalidate move draft.' }
             Write-Output 'WPF synthetic interaction checks passed.'
         }
         finally {

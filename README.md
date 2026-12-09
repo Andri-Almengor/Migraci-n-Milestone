@@ -152,3 +152,6 @@ Start-RecorderTransition.ps1 Plan/Status/Begin/Template/Record registra un ensay
 
 ### Preview 0.9.9 — diario de traslado gráfico
 La pestaña Traslado por lotes reutiliza Start-RecorderTransition.ps1; no mueve hardware. CI de 0.9.8 aprobado, CI de 0.9.9 pendiente. Consulte docs/ROLE-SWAP.md.
+
+### Preview 0.9.10 — editor de revisión de traslado
+Comprobaciones por lote y cámara, adjuntos SHA-256 y borradores reabribles desde WPF. Registro definitivo separado. CI y laboratorio pendientes.

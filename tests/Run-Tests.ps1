@@ -614,19 +614,32 @@ try {
     $opened = & $runner -Mode Begin @context -Profile $beforePath -Confirmation 'REGISTRAR LOTE DE ENSAYO'
     Assert-True ($opened.status -eq 'awaiting-observation' -and $opened.batchNumber -eq 1) 'Pilot intent expected.'
     Assert-Throws { & $runner -Mode Begin @context -Profile $beforePath -Confirmation 'REGISTRAR LOTE DE ENSAYO' } 'Open intent must block second begin.'
-    $review = Get-Content -LiteralPath $opened.reviewTemplate -Raw -Encoding UTF8 | ConvertFrom-Json
+    $desktopWorker = Join-Path $root 'src/ui/DesktopTasks.ps1'
+    $loaded = & $desktopWorker -Root $root -Task LoadMoveReview -InputData @{ folder=$plan.folder; hash=$plan.planHash; review=''; evidence=$transitionTemp }
+    Assert-True ($loaded.status -eq 'move-review-loaded' -and $loaded.moveDraft.mode -eq 'RecorderBatchReview') 'Desktop editor must load the current open batch.'
+    $review = $loaded.moveDraft
     $review.operator = 'Synthetic fixture'
     $evidence = Join-Path $transitionTemp 'fixture.txt'
     [IO.File]::WriteAllText($evidence,'Synthetic only; no actual camera or recorder.')
     $hash = (Get-FileHash -LiteralPath $evidence -Algorithm SHA256).Hash
     foreach ($item in $review.checks) { $item.result='passed'; $item.evidenceFile='fixture.txt'; $item.evidenceSha256=$hash }
-    $reviewPath = Join-Path $transitionTemp 'review1.json'
-    Write-MigrationJson -Path $reviewPath -Data $review
+    $attach = & $desktopWorker -Root $root -Task AttachMoveReview -InputData @{ evidenceFolder=$transitionTemp; file=$evidence; checkId=$review.checks[0].id }
+    Assert-True ($attach.status -eq 'attachment-hashed' -and $attach.moveAttachment.evidenceSha256 -eq $hash) 'Move editor attachment hash.'
+    $saveData = @{ workspace=$transitionTemp; folder=$plan.folder; hash=$plan.planHash; draft=$review; evidence=$transitionTemp; confirmation='GUARDAR REVISION DE LOTE' }
+    $saved = & $desktopWorker -Root $root -Task SaveMoveReview -InputData $saveData
+    Assert-True ($saved.status -eq 'move-review-draft-saved') 'Desktop save must produce a valid draft.'
+    $reviewPath = $saved.moveSaved
+    $reopened = & $desktopWorker -Root $root -Task LoadMoveReview -InputData @{ folder=$plan.folder; hash=$plan.planHash; review=$reviewPath; evidence=$transitionTemp }
+    Assert-True ($reopened.status -eq 'move-review-loaded' -and $reopened.moveDraft.checks[0].result -eq 'passed') 'Draft reopen must verify evidence.'
+    $status = & $runner -Mode Status @context
+    Assert-True ($status.status -eq 'awaiting-observation') 'Saving draft must not close batch.'
     $result = & $runner -Mode Record @context -Profile $afterPath -ResultsFile $reviewPath -EvidenceFolder $transitionTemp -Confirmation 'REGISTRAR RESULTADO DE ENSAYO'
     Assert-True ($result.status -eq 'reviewed' -and -not $result.retirementAllowed) 'Reviewed pilot must not approve retirement.'
     $status = & $runner -Mode Status @context
     Assert-True ($status.nextBatch -eq 2 -and $status.reviewedBatches -eq 1) 'Next batch requires completed prior review.'
     $opened = & $runner -Mode Begin @context -Profile $afterPath -Confirmation 'REGISTRAR LOTE DE ENSAYO'
+    $stale = & $desktopWorker -Root $root -Task LoadMoveReview -InputData @{ folder=$plan.folder; hash=$plan.planHash; review=$reviewPath; evidence=$transitionTemp }
+    Assert-True ($stale.status -eq 'desktop-error') 'Prior batch draft must not load in a new batch.'
     $review = Get-Content -LiteralPath $opened.reviewTemplate -Raw -Encoding UTF8 | ConvertFrom-Json
     $review.operator = 'Synthetic fixture'
     $reviewPath = Join-Path $transitionTemp 'review2.json'

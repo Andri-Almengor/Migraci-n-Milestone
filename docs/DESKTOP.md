@@ -49,3 +49,6 @@ Tras revisar las cinco etapas, seleccione su carpeta en Laboratorio y abra Valid
 
 ### 0.9.9 — Traslado por lotes
 Pestaña de observación del ensayo A/B con creación, consulta, intención, exportación de plantilla y registro de resultado. No ejecuta el traslado. La revisión JSON se completa manualmente. Consulte ROLE-SWAP.md para confirmaciones y conservación del histórico.
+
+### 0.9.10 — Editor de revisión por lote
+Carga comprobaciones de la intención abierta, permite registrar resultados y hashes de adjuntos y guardar/reabrir borrador. Guardar no cierra el lote; registrar resultado sigue separado. No editar JSON a mano es necesario para el flujo gráfico.
