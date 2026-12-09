@@ -12,7 +12,7 @@ $zip = Join-Path $output 'DMS-XProtect-Migration-Manager-preview.zip'
 $hashPath = "$zip.sha256"
 if ((Test-Path -LiteralPath $zip) -or (Test-Path -LiteralPath $hashPath)) { throw 'Output exists. Choose a new directory.' }
 
-$paths = @('Start-Desktop.cmd','Start-Desktop.ps1','Start-Migration.ps1','README.md','AGENTS.md',
+$paths = @('Start-Desktop.cmd','Start-Console.cmd','Start-Desktop.ps1','Start-Migration.ps1','README.md','AGENTS.md',
     'src/AdvancedInventory.psm1','src/BackupPackage.psm1','src/DestinationPreparation.psm1',
     'src/Integration.psm1','src/InstallerDiscovery.psm1','src/InstallerConfiguration.psm1','src/InstallerLab.psm1','src/ManagementRestoreLab.psm1','src/ManagementValidation.psm1','src/UpgradeRehearsal.psm1','src/RecorderTransition.psm1','src/LabCoordinator.psm1','src/LabCoordinatorConsole.psm1','src/Inventory.psm1','src/Planning.psm1','src/RoleSwap.psm1','src/RoleSwapConsole.psm1',
     'src/SqlBackup.psm1','src/SqlInventory.psm1','src/SqlRestoreLab.psm1','src/UpgradeCompatibility.psm1',
@@ -36,7 +36,7 @@ try {
         $file = Get-Item -LiteralPath (Join-Path $stage $relative)
         [pscustomobject]@{ path=$relative; bytes=$file.Length; sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash }
     })
-    $manifest = [pscustomobject]@{ schemaVersion=1; channel='preview'; version='0.9.0'; productionApproved=$false; files=$files }
+    $manifest = [pscustomobject]@{ schemaVersion=1; channel='preview'; version='0.9.1'; productionApproved=$false; files=$files }
     [IO.File]::WriteAllText((Join-Path $stage 'payload-manifest.json'),(ConvertTo-Json -InputObject $manifest -Depth 6),(New-Object Text.UTF8Encoding($false)))
     & (Join-Path $PSScriptRoot 'Test-PortablePayload.ps1') -Folder $stage
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -ErrorAction Stop

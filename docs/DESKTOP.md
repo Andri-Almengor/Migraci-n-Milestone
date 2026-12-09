@@ -23,3 +23,5 @@ Abrir el asistente coordinado desde la consola; consultar la carpeta del ensayo 
 
 ## Instalador EXE preliminar (09F)
 Inno Setup instala la herramienta en Program Files y crea accesos directos, sin arrancar Milestone ni ejecutar migración. El ZIP y el EXE se generan por CI tras pruebas. No guardar información de clientes dentro del directorio de instalación. El CLI usa LocalAppData por defecto para informes no destructivos; los ensayos y respaldos solicitan carpeta protegida existente. Ver [DISTRIBUTION.md](DISTRIBUTION.md).
+
+Desde 0.9.1, los accesos directos utilizan Start-Desktop.cmd y Start-Console.cmd. Si hay error, se conserva la salida de la consola; en escritorio se muestra también la lista de políticas. El smoke test no necesita interacción. No se desactivan controles de seguridad.

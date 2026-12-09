@@ -124,3 +124,6 @@ Consultar [arquitectura](docs/ARCHITECTURE.md), [hoja de ruta](docs/ROADMAP.md) 
 Consultar [diagnóstico de CI](docs/STABILIZATION.md). Las pruebas unitarias y el arranque CLI/WPF tienen trabajos separados; la distribución solo se construye y publica después de los controles requeridos. Los artefactos no sustituyen certificación de laboratorio.
 
 La revisión 10A.2 corrige una colisión de ámbito del coordinador detectada durante el diagnóstico del timeout de fase 05. Consultar Actions del commit exacto para el resultado.
+
+### Preview 0.9.1 — corrección de arranque
+Los accesos directos usan lanzadores CMD para conservar errores y elegir PowerShell de 64 bits. No se cambian políticas de ejecución. Consultar docs/DISTRIBUTION.md para diagnosticar fallos de inicio.
