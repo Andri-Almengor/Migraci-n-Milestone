@@ -776,7 +776,7 @@ Write-Host 'Read-only move capability assertions passed.'
 
 # 10E.4.2: synthetic submission and polling contracts. No network.
 $request=New-XProtectMoveRequest -HardwareId $capHardware -SourceRecorder $capSource -TargetRecorder $capTarget
-Assert-True ($request.method -eq 'POST' -and $request.route -eq ('/hardware/'+$capHardware.ToString()+'?task=MoveHardware') -and $request.body.destinationRecordingServer.id -eq $capTarget.ToString() -and -not $request.executionAllowed) 'Candidate request never authorizes execution.'
+Assert-True ($request.method -eq 'POST' -and $request.route -eq ('/hardware/'+$capHardware.ToString()+'?task=MoveHardware') -and $request.body.destinationRecordingServer -ceq ('recordingServers/'+$capTarget.ToString()) -and -not $request.executionAllowed) 'Candidate request never authorizes execution.'
 $taskSite=[guid]::NewGuid()
 $taskResponse=[pscustomobject]@{ data=[pscustomobject]@{ state='InProgress'; progress=35; relations=[pscustomobject]@{ self=[pscustomobject]@{type='tasks'; id='33'}; parent=[pscustomobject]@{type='sites'; id=$taskSite.ToString()} } } }
 $observed=ConvertFrom-XProtectMoveTask -Response $taskResponse -TaskId '33' -SiteId $taskSite
@@ -804,3 +804,8 @@ try {
 }
 finally { if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force } }
 Write-Host 'Synthetic move submission and task contracts passed.'
+
+# 11D.1: documented string parameter and pilot checklist only, no live POST.
+$pilotChecklist=New-RecorderApiPilotTemplate -Sequence $sequence -PlanHash ('A'*64) -IntentHash ('B'*64) -LabConfigHash ('C'*64)
+Assert-True ($pilotChecklist.mode -eq 'RecorderApiPilotPreflight' -and $pilotChecklist.checks.Count -eq 8 -and @($pilotChecklist.checks | Where-Object result -ne 'not-tested').Count -eq 0 -and -not $pilotChecklist.productionApproved) 'Pilot prerequisites cannot default to passed.'
+Assert-Throws { New-RecorderApiPilotTemplate -Sequence $sequence -PlanHash 'bad' -IntentHash ('B'*64) -LabConfigHash ('C'*64) } 'Pilot basis hash required.'

@@ -179,3 +179,6 @@ Inicio integra navegación, consulta de diarios y auditoría integral con result
 
 ### Preview 0.9.18 — integración automatizada
 Job CI independiente de auditoría de extremo a extremo con evidencias sintéticas, casos negativos y worker de escritorio; distribución condicionada a sus resultados. Sin ejecución real de XProtect. CI pendiente.
+
+### Preview 0.9.19 — piloto API experimental
+CLI aislado para un único hardware con preflight, intención persistida, POST oficial candidato y seguimiento GET. No reintentos ni producción. Compatibilidad exacta y ensayo real pendientes; no usar en producción.

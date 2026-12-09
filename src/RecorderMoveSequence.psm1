@@ -275,4 +275,30 @@ function Compare-IntegratedMigrationBasis {
     }
     [pscustomobject]@{ status=if ($issues.Count) { 'cross-stage-differences-stop' } else { 'cross-stage-identities-match-review-required' }; issues=@($issues.ToArray()); executionAllowed=$false; productionApproved=$false; retirementAllowed=$false }
 }
-Export-ModuleMember -Function New-RecorderMoveSequence, Test-RecorderMoveCheckpoint, New-RecorderMoveReviewTemplate, Get-RecorderMoveReconciliation, New-RecorderHistoryTemplate, New-RecorderPreHistoryTemplate, Get-RecorderHistoryEvidenceComparison, Compare-IntegratedMigrationBasis
+# Operator-reviewed checklist for a single isolated pilot. No network effects.
+function New-RecorderApiPilotTemplate {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Sequence,[Parameter(Mandatory)][string]$PlanHash,
+        [Parameter(Mandatory)][string]$IntentHash,[Parameter(Mandatory)][string]$LabConfigHash)
+    foreach ($hash in @($PlanHash,$IntentHash,$LabConfigHash)) {
+        if ($hash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'Invalid pilot basis hash.' }
+    }
+    if (@($Sequence.batches[0].hardwareIds).Count -ne 1) { throw 'Single hardware pilot required.' }
+    $checks=@(
+        @('isolated-lab','site','Confirm disposable isolated lab, no production camera, recorder, SQL or management connectivity; approved snapshot and recovery plan.'),
+        @('release-contract','site','Record installed edition, exact release/build and official version-specific REST contract; confirm destinationRecordingServer is a string reference. Do not probe using POST.'),
+        @('gateway-identity','site','Verify local Gateway TLS certificate, exact site GUID, authorized temporary token and permissions.'),
+        @('source-online',$Sequence.sourceRecorder,'Confirm original recorder is online, physically identified, accessible and retained with its recordings; never force an offline source move.'),
+        @('target-online',$Sequence.targetRecorder,'Verify distinct new recorder, all recording storages online, expected recording storage assignment, capacity and retention; API destination selection does not select storage.'),
+        @('device-pack',$Sequence.targetRecorder,'Verify identical Device Pack versions and target network connectivity to every associated test device.'),
+        @('pre-history','site','Review preserved pre-move playback samples, Evidence Locks, retention, and any edge retrievals; ensure no outstanding retrieval requiring preservation.'),
+        @('single-pilot',$Sequence.batches[0].hardwareIds[0],'Confirm exact pilot hardware GUID and associated cameras/devices, no simultaneous move or manual attempt, and explicit operator authorization.')
+    )
+    [pscustomobject]@{
+        schemaVersion=1; mode='RecorderApiPilotPreflight'; configSha256=$PlanHash; validationSha256=$IntentHash; manifestSha256=$LabConfigHash
+        host=$Sequence.managementHost; siteId=$Sequence.siteId; operator=''
+        checks=@(foreach ($item in $checks) { [pscustomobject]@{ id=$item[0]; subjectId=$item[1]; instruction=$item[2]; result='not-tested'; evidenceFile=''; evidenceSha256='' } })
+        productionApproved=$false; retirementAllowed=$false; upgradeApproved=$false
+    }
+}
+Export-ModuleMember -Function New-RecorderMoveSequence, Test-RecorderMoveCheckpoint, New-RecorderMoveReviewTemplate, Get-RecorderMoveReconciliation, New-RecorderHistoryTemplate, New-RecorderPreHistoryTemplate, Get-RecorderHistoryEvidenceComparison, Compare-IntegratedMigrationBasis, New-RecorderApiPilotTemplate

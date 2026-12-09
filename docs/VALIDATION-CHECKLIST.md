@@ -91,3 +91,9 @@ Usar solo evidencias del mismo sitio y laboratorio, tras completar el coordinado
 
 ## 11C — integración sintética automatizada
 CI ejecuta `tests/Test-IntegratedEvidence.ps1` en Windows PowerShell 5.1. Usa archivos ficticios no ejecutables, cadenas de diario simuladas y validadores reales de lectura. Cubre expediente completo, worker gráfico, interrupción, discrepancias de sitio/topología y alteraciones de hashes. La distribución exige aprobar este job. Consulte artifact integration-test-diagnostics. Los datos no son evidencia de cliente; no usar para certificar producción. Los pasos reales de SQL, instalación, corte A/B, SDK/REST y reproducción requieren laboratorio independiente.
+
+## 11D.1 — piloto API experimental
+- [ ] Verificar contrato exacto de versión/edición/build, Gateway local TLS, snapshot y aislamiento físico de laboratorio. No usar producción.
+- [ ] Completar coordinador, referencia previa y primer lote abierto; verificar 8 comprobaciones y hash de preflight.
+- [ ] Ensayar rechazo de hash/host/topología incorrectos sin POST. En laboratorio real autorizado, ejecutar una única solicitud y observar tarea persistida. No repetir ante pérdida de respuesta; conciliar externamente.
+- [ ] Confirmar reproducción, Evidence Locks, almacenamiento y retención antes de Record. Nunca retirar origen. Sin certificación real por CI.

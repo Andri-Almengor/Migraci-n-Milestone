@@ -153,15 +153,15 @@ function Get-XProtectMoveCapability {
     finally { $headers.Clear(); [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
 }
 
-# Candidate request builder and strict response contracts. There is deliberately
-# no live POST transport until the exact release and storage behavior are certified.
+# Documented parameter reference; live compatibility remains unverified.
+# Actual POST is confined to the guarded pilot entrypoint, not this module.
 function New-XProtectMoveRequest {
     [CmdletBinding()]
     param([Parameter(Mandatory)][guid]$HardwareId,[Parameter(Mandatory)][guid]$SourceRecorder,[Parameter(Mandatory)][guid]$TargetRecorder)
     if ($HardwareId -eq [guid]::Empty -or $SourceRecorder -eq [guid]::Empty -or $TargetRecorder -eq [guid]::Empty -or $SourceRecorder -eq $TargetRecorder) { throw 'Distinct nonempty move identities required.' }
     [pscustomobject]@{
         method='POST'; route=('/hardware/' + $HardwareId.ToString() + '?task=MoveHardware')
-        body=[pscustomobject]@{ destinationRecordingServer=[pscustomobject]@{ type='recordingServers'; id=$TargetRecorder.ToString() } }
+        body=[pscustomobject]@{ destinationRecordingServer=('recordingServers/'+$TargetRecorder.ToString()) }
         hardwareId=$HardwareId.ToString(); sourceRecorder=$SourceRecorder.ToString(); targetRecorder=$TargetRecorder.ToString()
         schemaVerified=$false; executionAllowed=$false
     }

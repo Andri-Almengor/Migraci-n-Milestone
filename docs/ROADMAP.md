@@ -123,3 +123,6 @@ Panel central en Inicio: accesos a módulos, selección de expedientes, consulta
 
 ### 11C — 0.9.18
 CI independiente de integración sintética, ejecuta el punto de entrada de auditoría y worker con manifiesto, coordinador, resultados funcionales, referencia previa, lote y revisión posterior. Casos negativos: intención sin resultado, sitio diferente, topología obsoleta, hash incorrecto, evidencia y paquete alterados. Distribución depende de integration además de unit y smoke. Los fixtures no ejecutan adaptadores, no contienen backups válidos ni certifican laboratorio. CI propio pendiente.
+
+### 11D.1 — 0.9.19
+Adaptador experimental de POST MoveHardware para primer hardware de ensayo aislado: contrato de cadena corregido, checklist de preflight ligado a diario y coordinador, Gateway local HTTPS, histórico previo revalidado, topología viva y anuncio de tarea, intención exclusiva y recibo persistido, consulta GET y bloqueo de cierre hasta Success observado. Sin reintento, cleanup, retiro ni producción. No prueba compatibilidad real 2024 R2, aislamiento físico ni almacenamiento asignado; exige revisión humana. CI y laboratorio pendientes. Adaptadores de corte A/B, upgrade y rollback siguen pendientes.

@@ -137,6 +137,10 @@ try {
     $result=& $audit @args
     Assert-True ($result.status -eq 'integrated-evidence-incomplete-stop') 'Interrupted intent cannot pass.'
     Assert-Throws { & $transition -Mode Begin @ctx -Profile $beforePath -Confirmation 'REGISTRAR LOTE DE ENSAYO' } 'No duplicate begin.'
+    Assert-Throws { & $transition -Mode SubmitApiPilot @ctx -LabFolder $lab } 'No live pilot without gateway and confirmation.'
+    $pilotTemplate=& $transition -Mode ApiPilotTemplate @ctx -LabFolder $lab
+    Assert-True ($pilotTemplate.status -eq 'pilot-preflight-template-ready' -and (Test-Path -LiteralPath $pilotTemplate.path)) 'Isolated pilot template uses correlated journal.'
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $plan.folder 'batch-000001-api-intent.json'))) 'Read-only preparation must not create submission intent.'
     $reviewPath=Join-Path $temp 'batch.json'
     New-ReviewFixture $open.reviewTemplate $reviewPath $moveEvidence
     $null=& $transition -Mode Record @ctx -Profile $afterPath -ResultsFile $reviewPath -EvidenceFolder $evidence -Confirmation 'REGISTRAR RESULTADO DE ENSAYO'
