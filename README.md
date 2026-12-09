@@ -146,3 +146,6 @@ Restauración de ensayo guiada con preflight, hashes y atestación separada; no 
 
 ### Preview 0.9.6 — validación funcional de laboratorio
 Start-LabValidation.ps1 exporta y evalúa resultados de operador ligados al coordinador revisado, con comprobaciones por grabador/cámara y archivos de evidencia SHA-256. Consultar docs/VALIDATION-CHECKLIST.md, sección 8. No certifica contenido ni histórico productivo. 0.9.5 aprobó CI completo; 0.9.6 pendiente de CI y ejecución real.
+
+### Preview 0.9.8 — transición por lotes
+Start-RecorderTransition.ps1 Plan/Status/Begin/Template/Record registra un ensayo manual de traslado de hardware con piloto y comprobaciones acumulativas. No mueve hardware, cambia roles ni retira el grabador. Consulte docs/ROLE-SWAP.md. 0.9.7 aprobó CI; 0.9.8 pendiente de validación.
