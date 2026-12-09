@@ -30,6 +30,7 @@ function Start-MigrationDesktop {
         'FunctionalContext','FunctionalEvidenceFolder','BrowseFunctionalEvidence','FunctionalDraftFile','BrowseFunctionalDraft','LoadFunctional','FunctionalOperator','FunctionalCounts','FunctionalChecks','FunctionalInstruction','FunctionalResult','FunctionalFile','BrowseFunctionalFile','FunctionalHash','ApplyFunctional','FunctionalConfirmation','SaveFunctional',
         'MoveProfile','BrowseMoveProfile','MoveSource','MoveTarget','MoveBatchSize','MovePlan','MoveFolder','BrowseMoveFolder','MoveHash','MoveStatus','MoveState','MoveProgress','MoveHardware','MoveConfirmation','MoveBegin','MoveTemplate','MoveReview','BrowseMoveReview','MoveEvidence','BrowseMoveEvidence','MoveRecord','MoveTemplatePath','MoveReconcile','MoveReconcileState','MoveReconcileRows',
         'MoveLoadReview','MoveOperator','MoveReviewCounts','MoveChecks','MoveInstruction','MoveCheckResult','MoveAttachment','MoveAttach','MoveAttachmentHash','MoveApplyCheck','MoveSaveReview','MoveSaveConfirmation','MoveHistoryPreLoad','MoveHistoryPostLoad','MoveHistoryPreAssess','MoveHistoryPostAssess','MoveHistoryState','MoveHistoryComparison',
+        'DashLab','BrowseDashLab','DashFunctional','BrowseDashFunctional','DashFunctionalEvidence','BrowseDashFunctionalEvidence','DashMove','BrowseDashMove','DashProfile','BrowseDashProfile','DashHistory','BrowseDashHistory','DashHistoryEvidence','BrowseDashHistoryEvidence','DashInventory','DashPlan','DashBackup','DashPrepare','DashWorkflow','DashLabNav','DashFunctionalNav','DashMoveNav','DashHash','DashCopy','DashRefresh','DashAudit','DashStatus','DashRows','DashBlockers','DashReport',
         'OpenReport','Output','Busy','Status')) {
         $controls[$name] = $window.FindName($name)
         if ($null -eq $controls[$name]) { throw "Missing desktop control: $name" }
@@ -247,6 +248,12 @@ function Start-MigrationDesktop {
         $controls.MoveHardware.Text = ''
         $controls.MoveTemplatePath.Text = ''
     }.GetNewClosure()
+    $clearDashboard = {
+        $controls.DashRows.ItemsSource=$null
+        $controls.DashStatus.Text='Sin consulta actual. Produccion bloqueada.'
+        $controls.DashBlockers.Text=''
+        $controls.DashReport.Text=''
+    }.GetNewClosure()
     $timer.Add_Tick({
         if ($state.console) {
             if (-not $state.console.HasExited) { return }
@@ -283,6 +290,12 @@ function Start-MigrationDesktop {
                 else {
                 $state.lastFolder = $item.folder
                 $controls.OpenReport.IsEnabled = [bool]$item.folder
+                if ($item.PSObject.Properties['integrationRows']) {
+                    $controls.DashRows.ItemsSource=@($item.integrationRows)
+                    $controls.DashStatus.Text=$item.status
+                    $controls.DashBlockers.Text=(@($item.integrationBlockers) -join [Environment]::NewLine)
+                    $controls.DashReport.Text=$item.integrationReport
+                }
                 if ($item.PSObject.Properties['moveSummary']) {
                     $move = $item.moveSummary
                     if ($item.PSObject.Properties['movePlanHash']) {
@@ -369,6 +382,8 @@ function Start-MigrationDesktop {
                 if ($item.PSObject.Properties['functionalSaved']) {
                     $controls.FunctionalConfirmation.Clear()
                     $controls.FunctionalContext.Text = "$($state.functionalFolder) | Guardado: $($item.functionalSaved)"
+                    $controls.DashFunctional.Text=$item.functionalSaved
+                    $controls.DashFunctionalEvidence.Text=$controls.FunctionalEvidenceFolder.Text
                 }
                 if ($item.PSObject.Properties['backupSelection']) {
                     $state.backupSelection = $item.backupSelection
@@ -505,6 +520,44 @@ function Start-MigrationDesktop {
         if ($controls.Status.Text -notlike 'Error*') { $controls.Status.Text = 'Listo. Produccion bloqueada.' }
     }.GetNewClosure())
 
+    $controls.DashInventory.Add_Click({ $controls.Pages.SelectedIndex=1 }.GetNewClosure())
+    $controls.DashPlan.Add_Click({ $controls.Pages.SelectedIndex=2 }.GetNewClosure())
+    $controls.DashBackup.Add_Click({ $controls.Pages.SelectedIndex=3 }.GetNewClosure())
+    $controls.DashPrepare.Add_Click({ $controls.Pages.SelectedIndex=4 }.GetNewClosure())
+    $controls.DashWorkflow.Add_Click({ $controls.Pages.SelectedIndex=5 }.GetNewClosure())
+    $controls.DashLabNav.Add_Click({ $controls.Pages.SelectedIndex=6 }.GetNewClosure())
+    $controls.DashFunctionalNav.Add_Click({ $controls.Pages.SelectedIndex=7 }.GetNewClosure())
+    $controls.DashMoveNav.Add_Click({ $controls.Pages.SelectedIndex=8 }.GetNewClosure())
+    $controls.BrowseDashLab.Add_Click({ & $pickFolder 'DashLab' }.GetNewClosure())
+    $controls.BrowseDashFunctional.Add_Click({ & $pickFile 'DashFunctional' 'JSON (*.json)|*.json' }.GetNewClosure())
+    $controls.BrowseDashFunctionalEvidence.Add_Click({ & $pickFolder 'DashFunctionalEvidence' }.GetNewClosure())
+    $controls.BrowseDashMove.Add_Click({ & $pickFolder 'DashMove' }.GetNewClosure())
+    $controls.BrowseDashProfile.Add_Click({ & $pickFile 'DashProfile' 'JSON (*.json)|*.json' }.GetNewClosure())
+    $controls.BrowseDashHistory.Add_Click({ & $pickFile 'DashHistory' 'JSON (*.json)|*.json' }.GetNewClosure())
+    $controls.BrowseDashHistoryEvidence.Add_Click({ & $pickFolder 'DashHistoryEvidence' }.GetNewClosure())
+    foreach ($name in @('DashLab','DashFunctional','DashFunctionalEvidence','DashMove','DashHash','DashProfile','DashHistory','DashHistoryEvidence','Workspace')) {
+        $controls[$name].Add_TextChanged({ & $clearDashboard }.GetNewClosure())
+    }
+    $controls.DashCopy.Add_Click({
+        if ($state.worker -or $state.console) { return }
+        $controls.DashLab.Text=$controls.LabCoordinatorFolder.Text
+        if (-not $controls.DashFunctional.Text) { $controls.DashFunctional.Text=$controls.FunctionalDraftFile.Text }
+        $controls.DashFunctionalEvidence.Text=$controls.FunctionalEvidenceFolder.Text
+        $controls.DashMove.Text=$controls.MoveFolder.Text
+        $controls.DashHash.Text=$controls.MoveHash.Text
+        $controls.DashProfile.Text=$controls.MoveProfile.Text
+        $controls.DashHistory.Text=$controls.MoveReview.Text
+        $controls.DashHistoryEvidence.Text=$controls.MoveEvidence.Text
+        & $clearDashboard
+    }.GetNewClosure())
+    $controls.DashRefresh.Add_Click({
+        & $clearDashboard
+        & $startTask 'IntegrationStatus' @{ lab=$controls.DashLab.Text; move=$controls.DashMove.Text; hash=$controls.DashHash.Text }
+    }.GetNewClosure())
+    $controls.DashAudit.Add_Click({
+        & $clearDashboard
+        & $startTask 'IntegrationAudit' @{ workspace=$controls.Workspace.Text; lab=$controls.DashLab.Text; functional=$controls.DashFunctional.Text; functionalEvidence=$controls.DashFunctionalEvidence.Text; move=$controls.DashMove.Text; hash=$controls.DashHash.Text; profile=$controls.DashProfile.Text; history=$controls.DashHistory.Text; historyEvidence=$controls.DashHistoryEvidence.Text }
+    }.GetNewClosure())
     $controls.MoveFolder.Add_TextChanged({ & $clearMove }.GetNewClosure())
     $controls.MoveHash.Add_TextChanged({ & $clearMove }.GetNewClosure())
     $controls.BrowseMoveProfile.Add_Click({ & $pickFile 'MoveProfile' 'JSON (*.json)|*.json' }.GetNewClosure())
@@ -920,6 +973,18 @@ function Start-MigrationDesktop {
             if ($state.moveDraft.checks[0].result -ne 'passed' -or $controls.MoveReviewCounts.Text -notmatch 'Aprobadas: 1') { throw 'Move editor binding failed.' }
             $controls.MoveEvidence.Text = $fixture
             if ($state.moveDraft -or $controls.MoveSaveReview.IsEnabled) { throw 'Evidence path change must invalidate move draft.' }
+            & $clickAndWait $controls.DashMoveNav
+            if ($controls.Pages.SelectedIndex -ne 8) { throw 'Dashboard navigation failed.' }
+            $controls.Pages.SelectedIndex=0
+            $controls.DashLab.Clear()
+            $controls.DashMove.Clear()
+            & $clickAndWait $controls.DashRefresh
+            if (@($controls.DashRows.ItemsSource).Count -lt 3 -or $controls.DashStatus.Text -ne 'integration-status-observed') { throw 'Dashboard empty status failed.' }
+            $controls.DashHash.Text='changed'
+            if ($null -ne $controls.DashRows.ItemsSource) { throw 'Dashboard retained stale result.' }
+            $controls.DashLab.Clear()
+            & $clickAndWait $controls.DashAudit
+            if ($controls.Status.Text -notlike 'Error*' -or $controls.DashReport.Text) { throw 'Dashboard invalid input gate failed.' }
             Write-Output 'WPF synthetic interaction checks passed.'
         }
         finally {

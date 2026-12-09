@@ -173,3 +173,6 @@ Referencia previa no sobrescribible, editor de evidencia y comparación posterio
 
 ### Preview 0.9.16 — auditoría integral 11A
 Nuevo Start-IntegrationReview.ps1 correlaciona expediente de gestión, pruebas funcionales, diario de traslado y revisión histórica. Solo lectura de evidencias y escritura de informes; no ejecución de producción. GUI y laboratorio real pendientes.
+
+### Preview 0.9.17 — panel central
+Inicio integra navegación, consulta de diarios y auditoría integral con resultados y bloqueos. No ejecuta cambios productivos. CI pendiente.

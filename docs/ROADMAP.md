@@ -117,3 +117,6 @@ Editor WPF compartido para histórico previo/posterior, borradores, referencia p
 
 ### 11A — 0.9.16
 Auditoría integral de evidencias existentes mediante Start-IntegrationReview.ps1: revalida coordinador de gestión y resultados funcionales, correlaciona sitio/host/GUID/estados con baseline de traslado, distingue nuevo grabador, reevalúa histórico si lotes completos y conserva expediente. No es ejecución integral real. CI sintético pendiente; prueba de extremo a extremo del coordinador real, GUI de auditoría y laboratorio aún pendientes.
+
+### 11B — 0.9.17
+Panel central en Inicio: accesos a módulos, selección de expedientes, consulta independiente de diarios y auditoría integral mediante worker, tabla de etapas y bloqueos con ruta y SHA-256. Cambios de campos invalidan resultados visibles. CI y ensayo real pendientes; no certifica producción.

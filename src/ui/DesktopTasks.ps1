@@ -27,6 +27,60 @@ if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','A
     $workspace = Get-DesktopLocalItem -Path $InputData.workspace -Kind Folder -Label 'la carpeta de trabajo'
 }
 switch ($Task) {
+    'IntegrationStatus' {
+        $rows=New-Object 'System.Collections.Generic.List[object]'
+        if ([string]::IsNullOrWhiteSpace($InputData.lab)) {
+            $rows.Add([pscustomobject]@{ stage='Gestion'; status='Sin expediente'; detail='Seleccione el coordinador.' })
+        } else {
+            Import-Module (Join-Path $Root 'src/LabCoordinator.psm1') -ErrorAction Stop
+            $lab=Get-DesktopLocalItem -Path $InputData.lab -Kind Folder -Label 'el coordinador'
+            $summary=Get-LabCoordinatorStatus -Folder $lab
+            $done=@($summary.steps | Where-Object status -eq 'reviewed').Count
+            $rows.Add([pscustomobject]@{ stage='Gestion'; status=$summary.status; detail=("$done / "+@($summary.steps).Count+' etapas revisadas') })
+        }
+        if ([string]::IsNullOrWhiteSpace($InputData.move)) {
+            $rows.Add([pscustomobject]@{ stage='Traslado'; status='Sin expediente'; detail='Seleccione diario y hash original.' })
+        } else {
+            $journal=Get-DesktopLocalItem -Path $InputData.move -Kind Folder -Label 'el diario de traslado'
+            if ($InputData.hash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'DMS_INPUT: Introduzca el SHA-256 original del plan.' }
+            $summary=& (Join-Path $Root 'Start-RecorderTransition.ps1') -Mode Status -JournalFolder $journal -PlanHash $InputData.hash
+            $rows.Add([pscustomobject]@{ stage='Traslado'; status=$summary.status; detail=("$($summary.reviewedBatches) / $($summary.totalBatches) lotes revisados") })
+            $rows.Add([pscustomobject]@{ stage='Historico previo'; status=if ($summary.preHistoryRegistered) { 'Referencia presente' } else { 'Sin referencia' }; detail='Se revalida durante auditoria.' })
+        }
+        $rows.Add([pscustomobject]@{ stage='Validacion funcional e historica'; status='Sin auditar'; detail='Genere auditoria integral para verificar resultados.' })
+        $rows.Add([pscustomobject]@{ stage='Produccion'; status='Bloqueada'; detail='Ensayo real y aprobacion independiente pendientes.' })
+        return [pscustomobject]@{ folder=$null; status='integration-status-observed'; message='Consulta independiente de diarios; no certifica correspondencia.'; integrationRows=@($rows.ToArray()); integrationBlockers=@('Correlacion integral pendiente.'); integrationReport='' }
+    }
+    'IntegrationAudit' {
+        $rootOutput=Get-DesktopLocalItem -Path $InputData.workspace -Kind Folder -Label 'la carpeta de trabajo'
+        $lab=Get-DesktopLocalItem -Path $InputData.lab -Kind Folder -Label 'el coordinador'
+        $functional=Get-DesktopLocalItem -Path $InputData.functional -Kind File -Label 'los resultados funcionales' -Extensions @('.json')
+        $functionalEvidence=Get-DesktopLocalItem -Path $InputData.functionalEvidence -Kind Folder -Label 'las evidencias funcionales'
+        $journal=Get-DesktopLocalItem -Path $InputData.move -Kind Folder -Label 'el diario de traslado'
+        if ($InputData.hash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'DMS_INPUT: Introduzca el SHA-256 original del plan.' }
+        $profile=Get-DesktopLocalItem -Path $InputData.profile -Kind File -Label 'el perfil Destination actual' -Extensions @('.json')
+        $history=Get-DesktopLocalItem -Path $InputData.history -Kind File -Label 'los resultados historicos' -Extensions @('.json')
+        $historyEvidence=Get-DesktopLocalItem -Path $InputData.historyEvidence -Kind Folder -Label 'las evidencias historicas'
+        $result=& (Join-Path $Root 'Start-IntegrationReview.ps1') -LabFolder $lab -FunctionalResults $functional -FunctionalEvidenceFolder $functionalEvidence -JournalFolder $journal -PlanHash $InputData.hash -CurrentProfile $profile -HistoryResults $history -HistoryEvidenceFolder $historyEvidence -OutputRoot $rootOutput
+        $reportPath=Get-DesktopLocalItem -Path $result.path -Kind File -Label 'el informe integral' -Extensions @('.json')
+        if ((Get-Item -LiteralPath $reportPath).Length -gt 32MB) { throw 'Integration report too large.' }
+        $bytes=[IO.File]::ReadAllBytes($reportPath)
+        $sha=[Security.Cryptography.SHA256]::Create()
+        try { $actual=[BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','') }
+        finally { $sha.Dispose() }
+        if ($actual -ne $result.sha256) { throw 'Integration report changed.' }
+        $report=[Text.Encoding]::UTF8.GetString($bytes).TrimStart([char]0xFEFF) | ConvertFrom-Json
+        if ($report.mode -ne 'IntegratedLabEvidenceReviewOnly' -or $report.productionApproved -ne $false -or $report.retirementAllowed -ne $false) { throw 'Unexpected integration report.' }
+        $rows=@(
+            [pscustomobject]@{ stage='Gestion'; status='Base revisada'; detail='Coordinador y manifiesto revalidados.' }
+            [pscustomobject]@{ stage='Validacion funcional'; status=$report.functionalAssessment.status; detail=("$($report.functionalAssessment.counts.passed) aprobadas / $($report.functionalAssessment.counts.total) comprobaciones") }
+            [pscustomobject]@{ stage='Correlacion de identidad'; status=$report.comparison.status; detail=("$(@($report.comparison.issues).Count) diferencias") }
+            [pscustomobject]@{ stage='Traslado'; status=$report.transition.status; detail=("$($report.transition.reviewedBatches) / $($report.transition.totalBatches) lotes") }
+            [pscustomobject]@{ stage='Historico'; status=if ($report.historyReportPath) { 'Informe generado' } else { 'Sin evaluar' }; detail='Consulte expediente y bloqueos; no certifica cobertura.' }
+            [pscustomobject]@{ stage='Produccion'; status='Bloqueada'; detail='Sin certificacion real ni autorizacion de retiro.' }
+        )
+        return [pscustomobject]@{ folder=$result.folder; path=$reportPath; status=$result.status; message='Auditoria de evidencias, no autorizacion de produccion.'; integrationRows=$rows; integrationBlockers=@($report.blockers)+@($report.comparison.issues)+@($report.outstandingRealValidation); integrationReport=("$reportPath | SHA-256: "+$actual) }
+    }
     { $_ -in @('LoadMoveReview','SaveMoveReview') } {
         Import-Module (Join-Path $Root 'src/FunctionalEvidence.psm1') -ErrorAction Stop
         $folder = Get-DesktopLocalItem -Path $InputData.folder -Kind Folder -Label 'el diario de traslado'

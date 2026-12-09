@@ -74,6 +74,29 @@
               <TextBlock Margin="0,12,0,4" FontWeight="SemiBold" Text="Módulos disponibles"/>
               <TextBlock TextWrapping="Wrap" Text="1. Inventario → 2. Plan → 3. Respaldos y paquete → 4. Preparación → 5. Seguimiento → 6. Compatibilidad e intercambio."/>
               <TextBlock Margin="0,12,0,0" Foreground="#92400E" TextWrapping="Wrap" Text="No se ejecutan instalaciones, cambios de rol, movimientos de cámaras ni restauraciones de producción."/>
+              <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,16,0,4" Text="Panel central de migración"/>
+              <TextBlock TextWrapping="Wrap" Text="Acceda a los módulos y consulte los diarios. Las rutas seleccionadas no demuestran progreso."/>
+              <WrapPanel><Button x:Name="DashInventory" Content="Inventario"/><Button x:Name="DashPlan" Content="Plan"/><Button x:Name="DashBackup" Content="Respaldos"/><Button x:Name="DashPrepare" Content="Preparación"/><Button x:Name="DashWorkflow" Content="Seguimiento"/><Button x:Name="DashLabNav" Content="Laboratorio"/><Button x:Name="DashFunctionalNav" Content="Validación funcional"/><Button x:Name="DashMoveNav" Content="Traslado e histórico"/></WrapPanel>
+              <GroupBox Header="Expedientes del mismo ensayo" Margin="0,8"><StackPanel Margin="8">
+                <Button x:Name="DashCopy" HorizontalAlignment="Left" Content="Copiar rutas de las pestañas"/>
+                <TextBlock TextWrapping="Wrap" Text="Revise las rutas copiadas; seleccione resultados finales guardados, no plantillas."/>
+                <Label Content="Coordinador de gestión"/><DockPanel><Button x:Name="BrowseDashLab" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashLab"/></DockPanel>
+                <Label Content="Resultados funcionales (JSON)"/><DockPanel><Button x:Name="BrowseDashFunctional" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashFunctional"/></DockPanel>
+                <Label Content="Evidencias funcionales"/><DockPanel><Button x:Name="BrowseDashFunctionalEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashFunctionalEvidence"/></DockPanel>
+                <Label Content="Diario de traslado"/><DockPanel><Button x:Name="BrowseDashMove" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashMove"/></DockPanel>
+                <Label Content="SHA-256 original del plan"/><TextBox x:Name="DashHash"/>
+                <Label Content="Perfil Destination actual (JSON)"/><DockPanel><Button x:Name="BrowseDashProfile" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashProfile"/></DockPanel>
+                <Label Content="Resultados históricos posteriores (JSON)"/><DockPanel><Button x:Name="BrowseDashHistory" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashHistory"/></DockPanel>
+                <Label Content="Evidencias históricas"/><DockPanel><Button x:Name="BrowseDashHistoryEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashHistoryEvidence"/></DockPanel>
+                <WrapPanel><Button x:Name="DashRefresh" Content="Consultar progreso de diarios"/><Button x:Name="DashAudit" Style="{StaticResource Primary}" Content="Generar auditoría integral"/></WrapPanel>
+              </StackPanel></GroupBox>
+              <TextBlock x:Name="DashStatus" Text="Sin consulta. Producción bloqueada." FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8"/>
+              <DataGrid x:Name="DashRows" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="220"><DataGrid.Columns>
+                <DataGridTextColumn Header="Etapa" Binding="{Binding stage}" Width="*"/><DataGridTextColumn Header="Estado" Binding="{Binding status}" Width="*"/><DataGridTextColumn Header="Detalle" Binding="{Binding detail}" Width="2*"/>
+              </DataGrid.Columns></DataGrid>
+              <TextBlock x:Name="DashBlockers" TextWrapping="Wrap" Foreground="#92400E" Margin="0,8"/>
+              <TextBlock x:Name="DashReport" TextWrapping="Wrap"/>
+              <TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Resultado de una consulta puntual; actualice tras cambios externos. No autoriza ejecución, actualización ni retiro."/>
             </StackPanel>
           </ScrollViewer>
         </TabItem>

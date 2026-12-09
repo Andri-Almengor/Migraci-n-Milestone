@@ -83,3 +83,8 @@ El informe indica pendientes/fallos/comprobaciones reportadas por operador. Reva
 
 ## 9. Auditoría integral 11A (0.9.16)
 Usar solo evidencias del mismo sitio y laboratorio, tras completar el coordinador de gestión, el expediente funcional, el traslado y revisión histórica. Ejecutar `Start-IntegrationReview.ps1 -LabFolder ... -FunctionalResults ... -FunctionalEvidenceFolder ... -JournalFolder ... -PlanHash ... -CurrentProfile ... -HistoryResults ... -HistoryEvidenceFolder ... -OutputRoot ...` con carpetas locales protegidas. Correlaciona la base original revisada con baseline del traslado; exige que el nuevo grabador sea la única identidad adicional y que no cambien hardware, cámaras ni estados. Si los lotes o identidad no coinciden, no reevalúa histórico. Conserva informe y resultados funcionales y referencia al informe histórico. No sustituye ensayo real ni firma técnica. Una revisión incompleta o error de validación exige detenerse; nunca repetir acciones externas automáticamente. El expediente no comprueba autenticidad, ni equivale a snapshot atómico de ambos diarios. Mantener copias independientes y evidencias originales. Antes de producción son imprescindibles pruebas reales de instalación/restauración, corte A/B, rollback, compatibilidad por build, POST oficial y reproducción/retención. No retirar B.
+
+## 11B — panel central
+- [ ] Verificar navegación, selección local e invalidación de resultados al cambiar campos.
+- [ ] Consultar diarios vacíos, válidos e inválidos; distinguir consulta de auditoría.
+- [ ] Ejecutar auditoría con expedientes completos del mismo laboratorio y con discrepancias; revisar informe, hash y bloqueos.

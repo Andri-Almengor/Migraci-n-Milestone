@@ -58,3 +58,6 @@ Botón Reconciliar tras interrupción, perfil Destination nuevo, tabla de GUID y
 
 ### 0.9.15 — histórico previo y posterior
 En Traslado por lotes, use botones de carga y registro histórico según estado del diario. Se comparte el editor de comprobaciones; guarde antes de cambiar de fase, limpie el JSON para nueva plantilla y mantenga evidencias originales. La tabla posterior contrasta resultados por cámara sin afirmar reproducción verificada.
+
+### 0.9.17 — panel central
+Inicio incluye navegación, consulta de diarios y auditoría integral. Copie rutas de pestañas o seleccione resultados finales guardados; verifique mismo ensayo y hash original. Consultar progreso no correlaciona sitios; Generar auditoría integral usa motor 11A. Revise bloqueos y abra carpeta de informe. Resultados puntuales, no se actualizan automáticamente ni autorizan producción o retiro.

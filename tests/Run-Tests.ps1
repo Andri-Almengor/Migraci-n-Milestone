@@ -684,6 +684,10 @@ try {
     # Independent successful synthetic journal for final history sampling.
     $historyPlan=& $runner -Mode Plan -OutputRoot $transitionTemp -Profile $beforePath -SourceRecorder $oldRecorder -TargetRecorder $newRecorder -Confirmation 'ENSAYO AISLADO'
     $historyContext=@{ JournalFolder=$historyPlan.folder; PlanHash=$historyPlan.planHash }
+    $dash=& $desktopWorker -Root $root -Task IntegrationStatus -InputData @{ lab=''; move=$historyPlan.folder; hash=$historyPlan.planHash }
+    Assert-True ($dash.status -eq 'integration-status-observed' -and @($dash.integrationRows | Where-Object { $_.stage -eq 'Traslado' -and $_.status -eq 'pending' }).Count -eq 1) 'Dashboard observes actual journal.'
+    $dash=& $desktopWorker -Root $root -Task IntegrationStatus -InputData @{ lab=''; move=$historyPlan.folder; hash='invalid' }
+    Assert-True ($dash.status -eq 'desktop-error') 'Dashboard must reject incorrect hash.'
     $transitionBasis=& $runner -Mode IntegrationBasis @historyContext
     $managementBasis=[pscustomobject]@{
         host=$transitionBasis.managementHost; siteId=$transitionBasis.siteId; productionApproved=$false
