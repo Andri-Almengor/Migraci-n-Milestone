@@ -72,3 +72,6 @@ CI 35/36: unitarias y carga inicial aprobadas; interacción WPF falla al mostrar
 
 ### 10C.3
 Corrección de tratamiento de colección de resultados y HadErrors; diagnósticos sintéticos. Laboratorio gráfico: creación, estado, preparación/validación, revisión y abandono con guardas; descubrimiento/instalación/restauración en consola. CI del nuevo commit pendiente. No certificar operaciones reales.
+
+### 10C.4 — 0.9.3
+CI 39 aprobó unitarias, interacción WPF y distribución 0.9.2. Añadidos formularios para descubrimiento e instalación de laboratorio y preflight SQL no mutante, guardas sintéticas de etapa, evidencia vinculada a A/B y espacio agregado por unidad. Restauración real sigue en consola; no se habilita producción. 0.9.3 pendiente de CI y ensayo real.

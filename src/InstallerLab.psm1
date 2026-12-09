@@ -61,6 +61,7 @@ function Invoke-LabFreshInstallation {
     $record = Get-Content -LiteralPath $discoveryResult -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($record.schemaVersion -ne 1 -or $record.status -ne 'arguments-generated-review-required' -or
         $record.productionApproved -ne $false -or $record.host -ne $env:COMPUTERNAME -or
+        $record.originHost -ne $OriginHost -or $record.destinationHost -ne $DestinationHost -or
         $record.installerSha256 -ne $ExpectedInstallerHash) { throw 'Discovery evidence does not match this host and installer.' }
     $template = Assert-LabInstallFile -Path (Join-Path $discovery 'generated/Arguments.xml') -Extension '.xml'
     $exe = Assert-LabInstallFile -Path $Installer -Extension '.exe'
@@ -88,7 +89,7 @@ function Invoke-LabFreshInstallation {
         if (-not $PSCmdlet.ShouldProcess($env:COMPUTERNAME,'Fresh XProtect installation in disposable lab')) { return }
         $folder = New-MigrationWorkspace -Root $rootPath
         $intent = [pscustomobject]@{
-            schemaVersion = 1; host = $env:COMPUTERNAME; expectedRole = $ExpectedRole
+            schemaVersion = 1; host = $env:COMPUTERNAME; originHost = $OriginHost; destinationHost = $DestinationHost; expectedRole = $ExpectedRole
             installerSha256 = $evidence.sha256; reviewedArgumentsSha256 = $ExpectedArgumentsHash
             templateSha256 = $record.argumentsSha256; changedKeys = $comparison.changedKeys
             atUtc = [DateTime]::UtcNow.ToString('o'); status = 'intent-recorded'; productionApproved = $false
@@ -103,7 +104,7 @@ function Invoke-LabFreshInstallation {
             $status = if ($exit -eq 0) { 'installer-returned-success-validation-required' }
                 elseif ($exit -in @(3010,1641)) { 'reboot-reconciliation-required' } else { 'recovery-required' }
             $report = [pscustomobject]@{
-                schemaVersion = 1; host = $env:COMPUTERNAME; expectedRole = $ExpectedRole
+                schemaVersion = 1; host = $env:COMPUTERNAME; originHost = $OriginHost; destinationHost = $DestinationHost; expectedRole = $ExpectedRole
                 installerSha256 = $evidence.sha256; reviewedArgumentsSha256 = $ExpectedArgumentsHash
                 exitCode = $exit; status = $status; functionalValidation = 'not-performed'; productionApproved = $false
             }

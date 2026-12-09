@@ -204,11 +204,26 @@
               <DataGrid.Columns><DataGridTextColumn Header="Etapa" Binding="{Binding title}" Width="*"/><DataGridTextColumn Header="Estado" Binding="{Binding status}" Width="160"/></DataGrid.Columns>
             </DataGrid>
             <TextBlock x:Name="LabNextInfo" TextWrapping="Wrap" Foreground="#92400E"/>
+            <GroupBox Header="Instalación de ensayo" Margin="0,8"><StackPanel Margin="8">
+              <TextBlock TextWrapping="Wrap" Text="Descubrimiento genera Arguments.xml. Revise una copia completa, use únicamente SQL/cuentas de laboratorio y una licencia autorizada. No incluya contraseñas en XML."/>
+              <TextBlock x:Name="LabTemplateInfo" TextWrapping="Wrap"/>
+              <Button x:Name="LabDiscover" IsEnabled="False" HorizontalAlignment="Left" Content="Generar argumentos oficiales"/>
+              <Label Content="Copia XML revisada"/><DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabArguments" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabArguments"/></DockPanel>
+              <Label Content="SHA-256 del XML revisado"/><TextBox x:Name="LabArgumentsHash"/>
+              <Label Content="Archivo LIC autorizado para el ensayo"/><DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabLicense" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabLicense"/></DockPanel>
+              <Button x:Name="LabInstall" IsEnabled="False" HorizontalAlignment="Left" Content="Instalar versión original (solo VM)"/>
+            </StackPanel></GroupBox>
+            <GroupBox Header="Comprobación previa SQL (sin restaurar)" Margin="0,8"><StackPanel Margin="8">
+              <TextBlock TextWrapping="Wrap" Text="Detenga manualmente servicios XProtect e IIS del laboratorio. Verifique que SQL pertenece a la instalación desechable. No reemplaza la base ni crea respaldo preventivo; la restauración efectiva sigue en consola."/>
+              <Label Content="Endpoint SQL local"/><TextBox x:Name="LabSql"/>
+              <Label Content="Nombre exacto de la instancia SQL"/><TextBox x:Name="LabSqlName"/>
+              <Button x:Name="LabRestorePreflight" IsEnabled="False" HorizontalAlignment="Left" Content="Comprobar restauración sin ejecutarla"/>
+            </StackPanel></GroupBox>
             <Label Content="Perfil avanzado posterior del laboratorio (validación)"/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabAfter" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabAfter"/></DockPanel>
             <Label Content="Archivo local de evidencia revisada o reconciliación"/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabEvidence" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabEvidence"/></DockPanel>
-            <Label Content="Confirmación de acción (EJECUTAR ENSAYO / REVISADO / ABANDONAR)"/>
+            <Label Content="Confirmación: EJECUTAR ENSAYO / GENERAR ARGUMENTOS / INSTALAR LABORATORIO / COMPROBAR SQL / REVISADO / ABANDONAR"/>
             <TextBox x:Name="LabActionConfirmation"/>
             <WrapPanel><Button x:Name="RunLabSafeStep" IsEnabled="False" Content="Ejecutar preparación / validación"/><Button x:Name="ReviewLabStep" IsEnabled="False" Content="Registrar revisión"/><Button x:Name="AbandonLab" IsEnabled="False" Content="Abandonar ensayo"/></WrapPanel>
             <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Text="El progreso cuenta etapas revisadas. Si una etapa se interrumpe, revise los diarios y el estado real; no repita automáticamente."/>

@@ -25,7 +25,7 @@ function Start-MigrationDesktop {
         'WorkflowFolder','BrowseWorkflow','LoadWorkflow','WorkflowConsole','WorkflowProgress','WorkflowStatus',
         'WorkflowSteps','WorkflowAction','WorkflowEvidence','BrowseWorkflowEvidence','WorkflowConfirmation','ApplyWorkflowAction',
         'LabCoordinatorConsole','LabCoordinatorFolder','BrowseLabCoordinator','LoadLabCoordinator','LabCoordinatorProgress','LabCoordinatorStatus',
-        'LabManifestHash','LabInstallerHash','LabCreateConfirmation','CreateLabCoordinator','LabSteps','LabNextInfo','LabAfter','BrowseLabAfter','LabEvidence','BrowseLabEvidence','LabActionConfirmation','RunLabSafeStep','ReviewLabStep','AbandonLab',
+        'LabManifestHash','LabInstallerHash','LabCreateConfirmation','CreateLabCoordinator','LabSteps','LabNextInfo','LabAfter','BrowseLabAfter','LabEvidence','BrowseLabEvidence','LabActionConfirmation','RunLabSafeStep','ReviewLabStep','AbandonLab','LabDiscover','LabInstall','LabRestorePreflight','LabTemplateInfo','LabArguments','LabArgumentsHash','BrowseLabArguments','LabLicense','BrowseLabLicense','LabSql','LabSqlName',
         'OpenReport','Output','Busy','Status')) {
         $controls[$name] = $window.FindName($name)
         if ($null -eq $controls[$name]) { throw "Missing desktop control: $name" }
@@ -137,6 +137,15 @@ function Start-MigrationDesktop {
         $controls.RunLabSafeStep.IsEnabled = $false
         $controls.ReviewLabStep.IsEnabled = $false
         $controls.AbandonLab.IsEnabled = $false
+        $controls.LabDiscover.IsEnabled = $false
+        $controls.LabInstall.IsEnabled = $false
+        $controls.LabRestorePreflight.IsEnabled = $false
+        $controls.LabTemplateInfo.Text = ''
+        $controls.LabArguments.Clear()
+        $controls.LabArgumentsHash.Clear()
+        $controls.LabLicense.Clear()
+        $controls.LabSql.Clear()
+        $controls.LabSqlName.Clear()
         $controls.LabActionConfirmation.Clear()
         $controls.LabEvidence.Clear()
     }.GetNewClosure()
@@ -160,7 +169,7 @@ function Start-MigrationDesktop {
                 if ($item.status -eq 'desktop-error') {
                     & $showError $item.message
                     if ($state.task -in @('LoadWorkflow','CreateWorkflow','WorkflowAction')) { & $clearWorkflowActions }
-                if ($state.task -in @('CreateLabCoordinator','LoadLabCoordinator','LabReview','LabAbandon','LabPrepare','LabValidate')) { & $clearLab }
+                if ($state.task -in @('CreateLabCoordinator','LoadLabCoordinator','LabReview','LabAbandon','LabPrepare','LabValidate','LabDiscover','LabInstall','LabRestorePreflight')) { & $clearLab }
                 }
                 else {
                 $state.lastFolder = $item.folder
@@ -197,9 +206,14 @@ function Start-MigrationDesktop {
                     $controls.LabCreateConfirmation.Clear()
                     $next = $labSummary.nextStep
                     $controls.RunLabSafeStep.IsEnabled = [bool]($next -and $labSummary.status -eq 'pending' -and $next.id -in @('prepare','validate'))
+                    $controls.LabDiscover.IsEnabled = [bool]($next -and $labSummary.status -eq 'pending' -and $next.id -eq 'discover')
+                    $controls.LabInstall.IsEnabled = [bool]($next -and $labSummary.status -eq 'pending' -and $next.id -eq 'install')
+                    $controls.LabRestorePreflight.IsEnabled = [bool]($next -and $labSummary.status -eq 'pending' -and $next.id -eq 'restore')
+                    $discovery = @($labSummary.steps | Where-Object id -eq 'discover')[0]
+                    $controls.LabTemplateInfo.Text = if ($discovery.artifactPath) { 'Plantilla: ' + (Join-Path (Split-Path -Parent $discovery.artifactPath) 'generated/Arguments.xml') } else { 'Plantilla no generada.' }
                     $controls.ReviewLabStep.IsEnabled = [bool]($next -and $labSummary.status -eq 'awaiting-review')
                     $controls.AbandonLab.IsEnabled = [bool]($next -and $labSummary.status -in @('pending','awaiting-review','recovery-required'))
-                    $controls.LabNextInfo.Text = if (-not $next) { 'No hay acciones disponibles.' } elseif ($labSummary.status -eq 'awaiting-review') { 'Revise el informe: ' + $next.artifactPath } elseif ($labSummary.status -eq 'recovery-required') { 'No repita. Reconcilie manualmente antes de abandonar.' } elseif ($next.id -in @('discover','install','restore')) { 'Use la consola de laboratorio para esta etapa. No ejecute en A/B.' } else { 'Confirme requisitos y aislamiento antes de ejecutar.' }
+                    $controls.LabNextInfo.Text = if (-not $next) { 'No hay acciones disponibles.' } elseif ($labSummary.status -eq 'awaiting-review') { 'Revise el informe: ' + $next.artifactPath } elseif ($labSummary.status -eq 'recovery-required') { 'No repita. Reconcilie manualmente antes de abandonar.' } elseif ($next.id -eq 'restore') { 'Compruebe SQL desde la interfaz. La restauracion efectiva sigue en consola.' } elseif ($next.id -in @('discover','install')) { 'Complete los campos y la confirmacion especifica. Solo VM aislada; nunca A/B.' } else { 'Confirme requisitos y aislamiento antes de ejecutar.' }
                     $labDone = @($labSummary.steps | Where-Object status -eq 'reviewed').Count
                     $controls.LabCoordinatorProgress.Value = 100.0 * $labDone / @($labSummary.steps).Count
                     $controls.LabCoordinatorStatus.Text = "$labDone / $(@($labSummary.steps).Count) | $($labSummary.status)"
@@ -252,7 +266,7 @@ function Start-MigrationDesktop {
                 if ($message -match '\ADMS_INPUT: ([^\r\n]{1,180})\z') { & $showError $Matches[1] }
                 else { & $showError ("Operacion no completada. Revise los datos. Tipo: " + $_.Exception.GetType().Name) }
                 if ($state.task -in @('LoadWorkflow','CreateWorkflow','WorkflowAction')) { & $clearWorkflowActions }
-                if ($state.task -in @('CreateLabCoordinator','LoadLabCoordinator','LabReview','LabAbandon','LabPrepare','LabValidate')) { & $clearLab }
+                if ($state.task -in @('CreateLabCoordinator','LoadLabCoordinator','LabReview','LabAbandon','LabPrepare','LabValidate','LabDiscover','LabInstall','LabRestorePreflight')) { & $clearLab }
             }
             finally {
                 $state.worker.Dispose()
@@ -358,11 +372,18 @@ function Start-MigrationDesktop {
             if (-not $Task) { & $showError 'Esta etapa requiere la consola.'; return }
         }
         & $startTask $Task @{ folder=$state.labFolder; step=$summary.nextStep.id; expectedStatus=$summary.status; resultHash=$summary.nextStep.resultSha256
-            confirmation=$controls.LabActionConfirmation.Text; evidence=$controls.LabEvidence.Text; after=$controls.LabAfter.Text }
+            confirmation=$controls.LabActionConfirmation.Text; evidence=$controls.LabEvidence.Text; after=$controls.LabAfter.Text
+            arguments=$controls.LabArguments.Text; argumentsHash=$controls.LabArgumentsHash.Text; license=$controls.LabLicense.Text
+            sql=$controls.LabSql.Text; sqlName=$controls.LabSqlName.Text }
     }.GetNewClosure()
     $controls.RunLabSafeStep.Add_Click({ & $labAction 'RunSafe' }.GetNewClosure())
     $controls.ReviewLabStep.Add_Click({ & $labAction 'LabReview' }.GetNewClosure())
     $controls.AbandonLab.Add_Click({ & $labAction 'LabAbandon' }.GetNewClosure())
+    $controls.BrowseLabArguments.Add_Click({ & $pickFile 'LabArguments' 'XML (*.xml)|*.xml' }.GetNewClosure())
+    $controls.BrowseLabLicense.Add_Click({ & $pickFile 'LabLicense' 'LIC (*.lic)|*.lic' }.GetNewClosure())
+    $controls.LabDiscover.Add_Click({ & $labAction 'LabDiscover' }.GetNewClosure())
+    $controls.LabInstall.Add_Click({ & $labAction 'LabInstall' }.GetNewClosure())
+    $controls.LabRestorePreflight.Add_Click({ & $labAction 'LabRestorePreflight' }.GetNewClosure())
     $controls.LabCoordinatorConsole.Add_Click({ & $startConsole 'LabCoordinator' }.GetNewClosure())
     $controls.OpenReport.Add_Click({
         if ($state.lastFolder -and (Test-Path -LiteralPath $state.lastFolder -PathType Container)) {
@@ -431,6 +452,11 @@ function Start-MigrationDesktop {
             $controls.LabCoordinatorFolder.Text = $lab
             & $clickAndWait $controls.LoadLabCoordinator
             if (-not $state.labSummary -or $state.labSummary.status -ne 'pending' -or -not $controls.RunLabSafeStep.IsEnabled -or $controls.ReviewLabStep.IsEnabled) { throw ("Lab load binding failed: " + $controls.Output.Text) }
+            if ($controls.LabDiscover.IsEnabled -or $controls.LabInstall.IsEnabled -or $controls.LabRestorePreflight.IsEnabled) { throw 'Later laboratory operations must remain disabled.' }
+            foreach ($task in @('LabDiscover','LabInstall','LabRestorePreflight')) {
+                $guardResult = & $taskPath -Root $Root -Task $task -InputData @{ folder=$lab; step='prepare'; expectedStatus='pending'; confirmation='INVALID' }
+                if ($guardResult.status -ne 'desktop-error') { throw 'Unsafe stage dispatch was not blocked.' }
+            }
             $controls.LabActionConfirmation.Text = 'ABANDONAR'
             $controls.LabEvidence.Text = $plan
             & $clickAndWait $controls.AbandonLab

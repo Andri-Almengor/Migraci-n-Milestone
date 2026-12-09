@@ -44,7 +44,7 @@ function Invoke-LabInstallerDiscovery {
     $argument = New-InstallerDiscoveryArgument -Folder $generated
     # Record intent before execution. A missing result requires human reconciliation.
     Write-MigrationJson -Path (Join-Path $folder 'installer-discovery-intent.json') -Data ([pscustomobject]@{
-        schemaVersion = 1; host = $env:COMPUTERNAME; installerSha256 = $evidence.sha256
+        schemaVersion = 1; host = $env:COMPUTERNAME; originHost = $OriginHost; destinationHost = $DestinationHost; installerSha256 = $evidence.sha256
         action = 'generateargsfile'; status = 'intent-recorded'; productionApproved = $false
     })
     # Keep an open read handle to deny modifications/deletion while starting the EXE.
@@ -78,7 +78,7 @@ function Invoke-LabInstallerDiscovery {
         }
     }
     $report = [pscustomobject]@{
-        schemaVersion = 1; host = $env:COMPUTERNAME; installerSha256 = $evidence.sha256
+        schemaVersion = 1; host = $env:COMPUTERNAME; originHost = $OriginHost; destinationHost = $DestinationHost; installerSha256 = $evidence.sha256
         exitCode = $exit; argumentsSha256 = $xmlHash
         status = if ($success) { 'arguments-generated-review-required' } else { 'recovery-required' }
         installationPerformed = 'not-requested'; productionApproved = $false

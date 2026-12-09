@@ -193,7 +193,7 @@ switch ($Task) {
         }
         return [pscustomobject]@{ folder=$folder; path=$path; status=$report.status; message=("Hardware: " + $report.hardwareToMove.Count + " | Cameras: " + $report.cameraChecks.Count + " | " + $report.topologyComparison + [Environment]::NewLine + ($report.blockers -join [Environment]::NewLine)) }
     }
-    { $_ -in @('CreateLabCoordinator','LoadLabCoordinator','LabReview','LabAbandon','LabPrepare','LabValidate') } {
+    { $_ -in @('CreateLabCoordinator','LoadLabCoordinator','LabReview','LabAbandon','LabPrepare','LabValidate','LabDiscover','LabInstall','LabRestorePreflight') } {
         Import-Module (Join-Path $Root 'src/LabCoordinator.psm1') -ErrorAction Stop
         if ($Task -eq 'CreateLabCoordinator') {
             if ($InputData.confirmation -cne 'ENSAYO AISLADO') { throw 'DMS_INPUT: Confirme ENSAYO AISLADO tras verificar la VM y su snapshot.' }
@@ -208,6 +208,7 @@ switch ($Task) {
         else {
             $folder = Get-DesktopLocalItem -Path $InputData.folder -Kind Folder -Label 'el coordinador de laboratorio'
         }
+        $preflight = $null
         if ($Task -notin @('CreateLabCoordinator','LoadLabCoordinator')) {
             $current = Get-LabCoordinatorStatus -Folder $folder
             if ($null -eq $current.nextStep -or $current.nextStep.id -ne $InputData.step -or $current.status -ne $InputData.expectedStatus) { throw 'DMS_INPUT: El ensayo cambio. Consulte nuevamente su estado.' }
@@ -226,6 +227,22 @@ switch ($Task) {
                     if ($InputData.confirmation -cne 'EJECUTAR ENSAYO' -or $current.status -ne 'pending' -or $InputData.step -ne 'prepare') { throw 'DMS_INPUT: Confirme EJECUTAR ENSAYO para preparar el expediente.' }
                     $null = Invoke-LabCoordinatorStep -Folder $folder -Step prepare -Confirm:$false
                 }
+                'LabDiscover' {
+                    if ($InputData.confirmation -cne 'GENERAR ARGUMENTOS' -or $current.status -ne 'pending' -or $InputData.step -ne 'discover') { throw 'DMS_INPUT: Confirme GENERAR ARGUMENTOS solo en la VM aislada limpia.' }
+                    $null = Invoke-LabCoordinatorStep -Folder $folder -Step discover -Confirm:$false
+                }
+                'LabInstall' {
+                    if ($InputData.confirmation -cne 'INSTALAR LABORATORIO' -or $current.status -ne 'pending' -or $InputData.step -ne 'install') { throw 'DMS_INPUT: Confirme INSTALAR LABORATORIO tras revisar XML, licencia y snapshot.' }
+                    $xml = Get-DesktopLocalItem -Path $InputData.arguments -Kind File -Label 'el XML revisado' -Extensions @('.xml')
+                    $license = Get-DesktopLocalItem -Path $InputData.license -Kind File -Label 'la licencia de ensayo' -Extensions @('.lic')
+                    if ($InputData.argumentsHash -notmatch '\A[A-Fa-f0-9]{64}\z' -or (Get-FileHash -LiteralPath $xml -Algorithm SHA256).Hash -ne $InputData.argumentsHash) { throw 'DMS_INPUT: El SHA-256 del XML revisado no coincide.' }
+                    $null = Invoke-LabCoordinatorStep -Folder $folder -Step install -ReviewedArguments $xml -ArgumentsHash $InputData.argumentsHash -License $license -Confirm:$false
+                }
+                'LabRestorePreflight' {
+                    if ($InputData.confirmation -cne 'COMPROBAR SQL' -or $current.status -ne 'pending' -or $InputData.step -ne 'restore') { throw 'DMS_INPUT: Confirme COMPROBAR SQL tras detener servicios de la VM aislada.' }
+                    if ([string]::IsNullOrWhiteSpace($InputData.sql) -or [string]::IsNullOrWhiteSpace($InputData.sqlName)) { throw 'DMS_INPUT: Indique el endpoint y nombre exacto de la instancia SQL local.' }
+                    $preflight = Test-LabCoordinatorRestorePreflight -Folder $folder -SqlServer $InputData.sql -ExpectedSqlName $InputData.sqlName
+                }
                 'LabValidate' {
                     if ($InputData.confirmation -cne 'EJECUTAR ENSAYO' -or $current.status -ne 'pending' -or $InputData.step -ne 'validate') { throw 'DMS_INPUT: Confirme EJECUTAR ENSAYO tras comprobar servicios y aislamiento.' }
                     $after = Get-DesktopLocalItem -Path $InputData.after -Kind File -Label 'el perfil avanzado posterior de laboratorio' -Extensions @('.json')
@@ -235,6 +252,7 @@ switch ($Task) {
         }
         $labSummary = Get-LabCoordinatorStatus -Folder $folder
         $message = @($labSummary.steps | ForEach-Object { "$($_.id): $($_.status)" }) -join [Environment]::NewLine
+        if ($preflight) { $message += [Environment]::NewLine + 'Comprobaciones SQL previas superadas. No se restauro ni se creo checkpoint. Revise vinculacion SQL y el informe: ' + $preflight.path }
         return [pscustomobject]@{ folder=$labSummary.folder; path=$null; status=$labSummary.status; message=$message; labSummary=$labSummary }
     }
     default { throw 'Unsupported desktop task.' }

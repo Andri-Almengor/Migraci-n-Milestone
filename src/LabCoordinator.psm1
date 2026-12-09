@@ -259,6 +259,25 @@ function Invoke-LabCoordinatorStep {
     }
 }
 
+function Test-LabCoordinatorRestorePreflight {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Folder,[Parameter(Mandatory)][string]$SqlServer,[Parameter(Mandatory)][string]$ExpectedSqlName)
+    Invoke-LabCoordinatorLock $Folder {
+        param($local)
+        $state = Read-LabCoordinatorState $local
+        if ($state.status -ne 'pending' -or $state.nextStep.id -ne 'restore') { throw 'Restore is not the next pending laboratory stage.' }
+        $config = $state.config.data
+        Assert-LabCoordinatorInputs $config
+        $installation = @($state.steps | Where-Object id -eq 'install')[0].artifactPath
+        $report = Invoke-ManagementRestoreLab -PackageFolder $config.packageFolder -ExpectedManifestHash $config.manifestSha256 -DestinationProfile $config.destinationProfile -InstallRunFolder (Split-Path -Parent $installation) -SqlServer $SqlServer -ExpectedSqlName $ExpectedSqlName -Root $local -WhatIf
+        if ($null -eq $report -or $report.status -ne 'restore-preflight-checks-passed-review-required' -or $report.restorePerformed -ne $false -or $report.productionApproved -ne $false) { throw 'Expected non-mutating preflight result.' }
+        $output = New-MigrationWorkspace -Root $local
+        $path = Join-Path $output 'management-restore-preflight.json'
+        Write-MigrationJson -Path $path -Data $report
+        [pscustomobject]@{ path=$path; report=$report }
+    }
+}
+
 function Register-LabCoordinatorReview {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Folder,[Parameter(Mandatory)][string]$Step,
@@ -295,4 +314,4 @@ function Stop-LabCoordinatorRun {
         })
     }
 }
-Export-ModuleMember -Function New-LabCoordinator, Get-LabCoordinatorStatus, Invoke-LabCoordinatorStep, Register-LabCoordinatorReview, Stop-LabCoordinatorRun
+Export-ModuleMember -Function New-LabCoordinator, Get-LabCoordinatorStatus, Invoke-LabCoordinatorStep, Register-LabCoordinatorReview, Stop-LabCoordinatorRun, Test-LabCoordinatorRestorePreflight

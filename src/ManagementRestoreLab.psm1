@@ -146,6 +146,8 @@ function Invoke-ManagementRestoreLab {
     $result = Get-Content -LiteralPath $resultPath -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($intent.schemaVersion -ne 1 -or $result.schemaVersion -ne 1 -or
         $intent.host -ne $env:COMPUTERNAME -or $result.host -ne $env:COMPUTERNAME -or
+        $intent.originHost -ne $origin.computerName -or $result.originHost -ne $origin.computerName -or
+        $intent.destinationHost -ne $destination.computerName -or $result.destinationHost -ne $destination.computerName -or
         $intent.expectedRole -ne 'ManagementServer' -or $result.expectedRole -ne 'ManagementServer' -or
         $intent.productionApproved -ne $false -or $result.productionApproved -ne $false -or
         $result.status -ne 'installer-returned-success-validation-required' -or $result.exitCode -ne 0 -or
@@ -185,15 +187,36 @@ FROM sys.master_files WHERE database_id = DB_ID(N'Surveillance');
 '@)
         $mapping = @(New-ManagementRestoreMapping -SourceFiles $sourceFiles -TargetFiles $targetFiles)
         if ($mapping[0].targetPath -eq $mapping[1].targetPath) { throw 'Duplicate target physical paths.' }
+        # Sum the full restored file sizes by drive. Existing files and the
+        # recovery checkpoint can consume additional space; this is conservative.
+        $requiredByDrive = @{}
         foreach ($entry in $mapping) {
             $targetPath = Assert-PackageLocalPath -Path $entry.targetPath
             $file = Get-Item -LiteralPath $targetPath
             if ($file.PSIsContainer) { throw 'Target SQL file is not regular.' }
-            $drive = New-Object IO.DriveInfo([IO.Path]::GetPathRoot($targetPath))
-            if ([decimal]$drive.AvailableFreeSpace -lt ($entry.bytes * 1.2)) { throw 'Insufficient lab disk headroom.' }
+            $driveRoot = [IO.Path]::GetPathRoot($targetPath)
+            if (-not $requiredByDrive.ContainsKey($driveRoot)) { $requiredByDrive[$driveRoot] = [decimal]0 }
+            $requiredByDrive[$driveRoot] += [decimal]$entry.bytes
+        }
+        foreach ($driveRoot in $requiredByDrive.Keys) {
+            $drive = New-Object IO.DriveInfo($driveRoot)
+            if ([decimal]$drive.AvailableFreeSpace -lt ($requiredByDrive[$driveRoot] * 1.2)) { throw 'Insufficient aggregate lab disk headroom.' }
         }
         Invoke-ManagementSql -Connection $connection -Path $sourcePath -Text 'RESTORE VERIFYONLY FROM DISK = @path WITH FILE = 1, CHECKSUM, STOP_ON_ERROR;'
-        if (-not $PSCmdlet.ShouldProcess("$ExpectedSqlName/Surveillance",'Replace disposable lab configuration after fresh verified backup')) { return }
+        if (-not $PSCmdlet.ShouldProcess("$ExpectedSqlName/Surveillance",'Replace disposable lab configuration after fresh verified backup')) {
+            # WhatIf has performed metadata/backup checks only. No restore intent,
+            # consumed marker, checkpoint or database mutation has been made.
+            if ($WhatIfPreference) {
+                return [pscustomobject]@{
+                    schemaVersion=1; status='restore-preflight-checks-passed-review-required'; host=$env:COMPUTERNAME
+                    sqlServer=$ExpectedSqlName; database='Surveillance'; manifestSha256=$ExpectedManifestHash
+                    registeredManagementVersion=$version; mapping=$mapping; productionApproved=$false
+                    restorePerformed=$false; backupCheckpointCreated=$false; functionalValidation='not-performed'
+                    sqlApplicationBinding='operator-review-required'
+                }
+            }
+            return
+        }
         $folder = New-MigrationWorkspace -Root $rootPath
         $checkpointPath = Join-Path $folder 'pre-restore-lab.bak'
         $journal = [pscustomobject]@{

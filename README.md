@@ -134,3 +134,6 @@ Acciones de preparación/simulación desde Seguimiento, inventario HTTPS con tok
 La revisión 10C.2 de 0.9.2 incluye validación de formularios y evaluación gráfica de compatibilidad e intercambio. La primera prueba de interacción falló y la nueva revisión requiere CI antes de distribuir. Producción sigue bloqueada.
 
 Revisión 10C.3: controles gráficos de ensayo y recuperación no destructiva; se mantienen instalación y restauración reales en consola. 0.9.2 sigue pendiente de validación de interacción WPF.
+
+### Preview 0.9.3
+Descubrimiento e instalación de ensayo desde GUI, preflight de SQL sin restaurar, evidencia de host/A/B reforzada. La distribución 0.9.2 pasó CI completo (ejecución 39); la nueva revisión necesita su propia validación. El procedimiento real sigue limitado a laboratorio.
