@@ -251,6 +251,39 @@
             <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Text="El progreso cuenta etapas revisadas. Si una etapa se interrumpe, revise los diarios y el estado real; no repita automáticamente."/>
           </StackPanel></ScrollViewer>
         </TabItem>
+        <TabItem Header="Validación funcional">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Pruebas funcionales de laboratorio"/>
+            <TextBlock TextWrapping="Wrap" Margin="0,8" Text="Requiere las cinco etapas revisadas del ensayo seleccionado en Laboratorio. Guarde antes de cambiar carpeta, expediente o cerrar. No certifica vídeo histórico de producción."/>
+            <TextBlock x:Name="FunctionalContext" TextWrapping="Wrap" Text="Sin expediente cargado."/>
+            <Label Content="Carpeta local protegida de evidencias"/>
+            <DockPanel><Button x:Name="BrowseFunctionalEvidence" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="FunctionalEvidenceFolder"/></DockPanel>
+            <Label Content="Borrador guardado (opcional para continuar)"/>
+            <DockPanel><Button x:Name="BrowseFunctionalDraft" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="FunctionalDraftFile"/></DockPanel>
+            <Button x:Name="LoadFunctional" HorizontalAlignment="Left" Content="Cargar / reabrir comprobaciones"/>
+            <Label Content="Responsable de las pruebas"/><TextBox x:Name="FunctionalOperator" IsEnabled="False"/>
+            <TextBlock x:Name="FunctionalCounts" Text="Sin comprobaciones." TextWrapping="Wrap"/>
+            <DataGrid x:Name="FunctionalChecks" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" Height="230" Margin="0,8">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Comprobación" Binding="{Binding id}" Width="2*"/>
+                <DataGridTextColumn Header="Resultado" Binding="{Binding result}" Width="120"/>
+                <DataGridTextColumn Header="Evidencia" Binding="{Binding evidenceFile}" Width="*"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock x:Name="FunctionalInstruction" TextWrapping="Wrap" Text="Seleccione una comprobación."/>
+            <Label Content="Resultado de la comprobación seleccionada"/>
+            <ComboBox x:Name="FunctionalResult" SelectedIndex="0" IsEnabled="False">
+              <ComboBoxItem Tag="not-tested" Content="Pendiente"/><ComboBoxItem Tag="passed" Content="Aprobada por operador"/><ComboBoxItem Tag="failed" Content="Fallida"/>
+            </ComboBox>
+            <Label Content="Archivo de evidencia dentro de la carpeta indicada"/>
+            <DockPanel><Button x:Name="BrowseFunctionalFile" DockPanel.Dock="Right" Content="Examinar" IsEnabled="False" Margin="8,4,0,8"/><TextBox x:Name="FunctionalFile" IsReadOnly="True"/></DockPanel>
+            <TextBlock x:Name="FunctionalHash" TextWrapping="Wrap"/>
+            <Button x:Name="ApplyFunctional" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar resultado seleccionado"/>
+            <Label Content="Confirmación: REGISTRAR EVIDENCIAS"/><TextBox x:Name="FunctionalConfirmation"/>
+            <Button x:Name="SaveFunctional" Style="{StaticResource Primary}" HorizontalAlignment="Left" IsEnabled="False" Content="Guardar borrador e informe"/>
+            <TextBlock Foreground="#92400E" TextWrapping="Wrap" Text="Guardar permite continuar después con el JSON generado. Los hashes solo verifican archivos. No habilita producción, actualización ni retiro de grabadores."/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
       </TabControl>
       <Border Grid.Row="1" Background="#172638" Margin="0,8,0,0" CornerRadius="5" Padding="10">
         <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
