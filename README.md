@@ -2,7 +2,7 @@
 
 Herramienta interna de DMS para preparar migraciones y actualizaciones de Milestone XProtect en Windows Server.
 
-**Estado: fase 02 — diagnóstico avanzado y planificación. No ejecuta instalaciones, respaldos SQL ni cambios en Milestone.**
+**Estado: fase 03 — diagnóstico, planificación y creación de respaldos SQL con aprobación. No ejecuta restauraciones, instalaciones ni cambios en Milestone.**
 
 ## Inicio rápido
 
@@ -32,8 +32,14 @@ Usar opción 4 del menú o ejecutar:
 
 SQL usa la identidad Windows actual y un certificado confiable. El token XProtect debe obtenerse por el flujo oficial y se pide de forma oculta. No se desactiva TLS. El endpoint SQL lo confirma el operador; una instancia detectada no demuestra que sea la usada por XProtect. Consultar [diagnóstico avanzado](docs/ADVANCED-INVENTORY.md).
 
+## Respaldos
+
+Opción 5 crea respaldos SQL COPY_ONLY con checksum y empaqueta un .cnf manual y un perfil de origen. Opción 6 verifica integridad SHA-256 del paquete. Consultar [requisitos, pausas y límites](docs/BACKUP.md). No ejecutar en producción hasta validar con SQL y XProtect reales.
+
 ## Estructura
 
+- `src/SqlBackup.psm1`: creación y comprobación SQL de respaldos completos.
+- `src/BackupPackage.psm1`: paquete y verificación de archivos sin restauración.
 - `src/SqlInventory.psm1`: metadatos SQL mediante autenticación Windows y TLS.
 - `src/XProtectInventory.psm1`: topología por API HTTPS, solo GET.
 - `src/AdvancedInventory.psm1`: integra evidencias y errores.

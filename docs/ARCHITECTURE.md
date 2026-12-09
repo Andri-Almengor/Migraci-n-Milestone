@@ -28,3 +28,6 @@ Las fuentes son referencias de diseño, no una matriz de compatibilidad validada
 
 ## Adaptadores fase 02
 SQL: ADO.NET integrado, TLS con validación de certificado, consultas fijas a vistas de catálogo, sin consultar tablas internas XProtect. La visibilidad depende de permisos. XProtect: REST HTTPS con token temporal de operador, GET sin redirecciones, proyección de campos permitidos y jerarquía de grabadores/hardware/cámaras/almacenamiento. No usar resultados como prueba de cobertura completa. El contrato schema-1 conserva campos previos y añade advancedProbes y advancedStatus.
+
+## Adaptadores fase 03
+SqlBackup implementa backup full COPY_ONLY, encabezado y VERIFYONLY con parámetros ADO.NET y selección expresa. BackupPackage copia perfil y CNF, construye manifiesto y verifica integridad; solo archivos planos permitidos, sin extracción de archivos ni sobrescritura. La identidad del SQL físico debe corresponder al host actual. El paquete es material sensible y no prueba autenticidad ni restaurabilidad. La acción requiere aprobación expresa por consola.

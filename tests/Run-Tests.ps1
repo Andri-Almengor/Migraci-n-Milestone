@@ -74,3 +74,50 @@ $advancedProfile = Add-AdvancedMigrationInventory -Profile $origin
 Assert-True ($advancedProfile.status -eq 'partial') 'Missing advanced evidence must remain partial.'
 Assert-True (@($advancedProfile.advancedProbes | Where-Object status -eq 'not-requested').Count -eq 2) 'Skipped probe status incorrect.'
 Write-Host 'All advanced inventory assertions passed.'
+
+# Phase 03: verify package invariants without a live SQL instance or real backups.
+Import-Module (Join-Path $root 'src/SqlBackup.psm1')
+Import-Module (Join-Path $root 'src/BackupPackage.psm1')
+$header = [pscustomobject]@{
+    DatabaseName = 'LAB'; BackupType = 1; Position = 1; IsCopyOnly = $true
+    HasBackupChecksums = $true; IsDamaged = $false
+}
+Assert-BackupHeader -Header @($header) -Database 'LAB'
+Assert-Throws { Assert-BackupHeader -Header @($header) -Database 'OTHER' } 'Unexpected database must be rejected.'
+$header.IsCopyOnly = $false
+Assert-Throws { Assert-BackupHeader -Header @($header) -Database 'LAB' } 'Non-copy-only backup must be rejected.'
+$header.IsCopyOnly = $true
+$header.HasBackupChecksums = $false
+Assert-Throws { Assert-BackupHeader -Header @($header) -Database 'LAB' } 'Missing backup checksum must be rejected.'
+
+$temp = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
+try {
+    $null = New-Item -ItemType Directory -Path $temp
+    Write-MigrationJson -Path (Join-Path $temp 'origin-profile.json') -Data $origin
+    [IO.File]::WriteAllText((Join-Path $temp 'configuration.cnf'), 'synthetic-config')
+    [IO.File]::WriteAllText((Join-Path $temp 'database-0001.bak'), 'synthetic-backup')
+    $artifacts = @(
+        Get-PackageArtifact -Folder $temp -Name 'origin-profile.json' -Kind 'origin-profile'
+        Get-PackageArtifact -Folder $temp -Name 'configuration.cnf' -Kind 'milestone-manual-configuration'
+        Get-PackageArtifact -Folder $temp -Name 'database-0001.bak' -Kind 'sql-full-copy-only'
+    )
+    $manifest = [pscustomobject]@{
+        schemaVersion = 1; status = 'artifacts-created'; restoreApproved = $false
+        originHost = $origin.computerName; sqlServer = 'LABSQL'
+        artifacts = $artifacts
+        sqlBackups = @([pscustomobject]@{ database = 'LAB'; serverName = 'LABSQL'; fileName = 'database-0001.bak'; verification = 'sql-verifyonly-checksum-passed'; copyOnly = $true })
+    }
+    Write-MigrationJson -Path (Join-Path $temp 'manifest.json') -Data $manifest
+    $verified = Test-MigrationBackupPackage -Folder $temp
+    Assert-True ($verified.status -eq 'hashes-verified' -and -not $verified.restoreApproved) 'Valid fixture must not approve restore.'
+    Assert-Throws { Get-PackageArtifact -Folder $temp -Name '../secret' -Kind 'test' } 'Traversal must be rejected.'
+    [IO.File]::WriteAllText((Join-Path $temp 'database-0001.bak'), 'tampered-backup')
+    Assert-Throws { Test-MigrationBackupPackage -Folder $temp } 'Tampered artifact must fail.'
+    [IO.File]::WriteAllText((Join-Path $temp 'database-0001.bak'), 'synthetic-backup')
+    [IO.File]::WriteAllText((Join-Path $temp 'extra.txt'), 'unexpected')
+    Assert-Throws { Test-MigrationBackupPackage -Folder $temp } 'Unexpected file must fail.'
+}
+finally {
+    if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force }
+}
+Write-Host 'All backup package assertions passed.'

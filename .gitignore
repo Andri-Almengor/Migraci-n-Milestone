@@ -23,3 +23,7 @@
 .vs/
 bin/
 obj/
+
+*.cnf
+**/manifest.json
+**/origin-profile.json

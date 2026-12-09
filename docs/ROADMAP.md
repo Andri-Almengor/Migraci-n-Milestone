@@ -18,3 +18,6 @@ No implementar restauración con sobrescritura, eliminación de componentes o mo
 
 ## Avance fase 02
 Implementados adaptadores SQL de metadatos y XProtect REST GET, integrados a perfiles. Pendientes: verificar endpoints y visibilidad con 2024 R2, automatizar detección de instancia vinculada, edición/build exactos, inventario completo de plugins, certificados, almacenamiento y retención, y matriz de compatibilidad. No habilitar ejecución.
+
+## Avance fase 03
+Implementados respaldo SQL full COPY_ONLY con checksum, encabezado, VERIFYONLY, pausa manual .cnf y paquete SHA-256. Pendientes: pruebas SQL reales, restauración aislada y DBCC CHECKDB, coherencia y dependencias entre bases, TDE/HA, exportación automatizada oficial si está soportada, controles de espacio y custodia/cifrado. No aprobar restauración en producción.
