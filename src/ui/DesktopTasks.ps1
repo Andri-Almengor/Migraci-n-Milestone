@@ -417,11 +417,30 @@ switch ($Task) {
         if ($InputData.target -and $to -ne $from) {
             [pscustomobject]@{ release=$to; evidence=(Get-InstallerEvidence -Path (Get-DesktopLocalItem -Path $InputData.target -Kind File -Label 'el instalador objetivo' -Extensions @('.exe','.msi','.iso'))) }
         })
-        $report = New-UpgradeAssessment -Catalog (Read-UpgradeCatalog) -Edition $edition -Source $from -Target $to -Installers $installers -WindowsServerYear $years[0] -SqlServerYear $years[1] -DotNetMajors $runtimes
+        $catalogPath=Join-Path $Root 'config/compatibility/catalog.json'
+        $catalogHash=(Get-FileHash -LiteralPath $catalogPath -Algorithm SHA256).Hash
+        $report = New-UpgradeAssessment -Catalog (Read-UpgradeCatalog -Path $catalogPath) -Edition $edition -Source $from -Target $to -Installers $installers -WindowsServerYear $years[0] -SqlServerYear $years[1] -DotNetMajors $runtimes
+        if ((Get-FileHash -LiteralPath $catalogPath -Algorithm SHA256).Hash -ne $catalogHash) { throw 'Catalog changed.' }
+        $componentReview=$null
+        if ($InputData.ContainsKey('upgradeProfile') -and $InputData.upgradeProfile) {
+            $profilePath=Get-DesktopLocalItem -Path $InputData.upgradeProfile -Kind File -Label 'el perfil Destination de actualizacion' -Extensions @('.json')
+            if ((Get-Item -LiteralPath $profilePath).Length -gt 32MB) { throw 'Profile too large.' }
+            $bytes=[IO.File]::ReadAllBytes($profilePath)
+            if ($bytes.Length -gt 32MB) { throw 'Profile too large.' }
+            $sha=[Security.Cryptography.SHA256]::Create()
+            try { $profileHash=[BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','') } finally { $sha.Dispose() }
+            $profile=[Text.Encoding]::UTF8.GetString($bytes).TrimStart([char]0xFEFF) | ConvertFrom-Json
+            $componentReview=New-UpgradeComponentReview -Assessment $report -Profile $profile -ProfileHash $profileHash -CatalogHash $catalogHash -SourceBuild $InputData.sourceBuild -TargetBuild $InputData.targetBuild
+            $report | Add-Member -NotePropertyName componentReview -NotePropertyValue $componentReview
+        }
         $folder = New-MigrationWorkspace -Root $workspace
         $path = Join-Path $folder 'upgrade-assessment.json'
         Write-MigrationJson -Path $path -Data $report
-        return [pscustomobject]@{ folder=$folder; path=$path; status=$report.status; message=("Ruta: " + $report.route.status + [Environment]::NewLine + ($report.blockers -join [Environment]::NewLine)) }
+        if ($componentReview) {
+            [IO.File]::WriteAllBytes((Join-Path $folder 'upgrade-destination-profile.json'),$bytes)
+            Write-MigrationJson -Path (Join-Path $folder 'upgrade-component-review.json') -Data $componentReview
+        }
+        return [pscustomobject]@{ folder=$folder; path=$path; status=$report.status; message=("Ruta: " + $report.route.status + [Environment]::NewLine + ($report.blockers -join [Environment]::NewLine)); upgradeReview=$componentReview }
     }
     'LoadSwapRecorders' {
         Import-Module (Join-Path $Root 'src/RoleSwap.psm1') -ErrorAction Stop

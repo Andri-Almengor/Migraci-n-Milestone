@@ -135,4 +135,59 @@ function New-UpgradeAssessment {
     }
 }
 
-Export-ModuleMember -Function Read-UpgradeCatalog, Find-DocumentedUpgradeRoute, Get-UpgradeEnvironmentAssessment, New-UpgradeAssessment
+# Planning only: explicit component worklist from a single observed site.
+# No installer launch, version inference from names, or certified route claims.
+function New-UpgradeComponentReview {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Assessment,[Parameter(Mandatory)]$Profile,
+        [Parameter(Mandatory)][string]$ProfileHash,[Parameter(Mandatory)][string]$CatalogHash,
+        [string]$SourceBuild,[string]$TargetBuild)
+    Import-Module (Join-Path $PSScriptRoot 'RoleSwap.psm1') -ErrorAction Stop
+    foreach ($hash in @($ProfileHash,$CatalogHash)) {
+        if ($hash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'Invalid upgrade review basis hash.' }
+    }
+    if ($Assessment.executionAllowed -ne $false -or $Profile.operatorRole -ne 'Destination') { throw 'Destination observation and blocked assessment required.' }
+    if ($SourceBuild -and $SourceBuild -notmatch '\A[0-9]+(?:\.[0-9]+){1,3}\z') { throw 'Invalid source build.' }
+    if ($TargetBuild -and $TargetBuild -notmatch '\A[0-9]+(?:\.[0-9]+){1,3}\z') { throw 'Invalid target build.' }
+    $topology=Get-RoleSwapTopology -Profile $Profile
+    $issues=New-Object 'System.Collections.Generic.List[string]'
+    foreach ($issue in @(Get-TopologyStateIssues -Topology $topology -Label 'upgrade baseline')) { $issues.Add($issue) }
+    $productProbe=@($Profile.probes | Where-Object { $_.name -eq 'products' -and $_.status -eq 'ok' })
+    $observedVersion=$null
+    if ($productProbe.Count -eq 1) {
+        $products=@($productProbe[0].data | Where-Object DisplayName -match '(?i)XProtect.*Management Server')
+        if ($products.Count -eq 1 -and $products[0].DisplayVersion) { $observedVersion=[string]$products[0].DisplayVersion }
+    }
+    if (-not $SourceBuild -or -not $TargetBuild) { $issues.Add('Exact source and target registered builds required.') }
+    if (-not $observedVersion -or $observedVersion -cne $SourceBuild) { $issues.Add('Management registered version absent or differs from declared source build.') }
+    if ($Assessment.source -ne $Assessment.target -and $SourceBuild -and $SourceBuild -eq $TargetBuild) { $issues.Add('Distinct releases cannot use an identical declared build.') }
+    if ($Assessment.route.status -notin @('same-release','documented-review-required')) { $issues.Add('No explicit documented route; no upgrade launch permitted.') }
+    foreach ($check in $Assessment.installerChecks) {
+        if ($check.status -ne 'identity-unverified') { $issues.Add("Installer $($check.release): $($check.status)") }
+        elseif (-not $check.evidence.PSObject.Properties['signer'] -or $check.evidence.signer -notmatch '(?i)Milestone Systems' -or $check.evidence.sha256 -notmatch '\A[A-Fa-f0-9]{64}\z') { $issues.Add("Installer $($check.release): vendor signer or hash not established.") }
+    }
+    foreach ($envCheck in $Assessment.environment) { if ($envCheck.status -ne 'major-requirements-listed') { $issues.Add("Environment $($envCheck.release): $($envCheck.status)") } }
+    $components=@(
+        [pscustomobject]@{ order=1; component='Management Server'; identity=$Profile.computerName; action='Review exact release path, license, SQL/CNF backup and rollback checkpoint; use vendor Custom/Keep for upgrade.'; status='not-tested' }
+        [pscustomobject]@{ order=2; component='Failover recorders'; identity='site'; action='Discover failover inventory and plan loss of failover during upgrade; verify recovery before continuing.'; status='not-tested' }
+        [pscustomobject]@{ order=3; component='Clients and stream services'; identity='site'; action='Inventory clients and stream consumers; confirm encryption and compatibility order.'; status='not-tested' }
+        foreach ($id in @($topology.recorders.Keys | Sort-Object)) {
+            $cameraCount=@($topology.cameras.Values | Where-Object recorderId -eq $id).Count
+            [pscustomobject]@{ order=4; component='Recording Server'; identity=$id; action="Verify exact build, Device Pack, storage and retention; upgrade individually only by approved vendor procedure. Verify $cameraCount observed cameras and historical playback before proceeding."; status='not-tested' }
+        }
+        [pscustomobject]@{ order=5; component='Integrations and remote sites'; identity='site'; action='Check federation/interconnect, mobile, plugins, rules, alarms, logs and access; verify dependency-specific order.'; status='not-tested' }
+        [pscustomobject]@{ order=6; component='Final verification'; identity='site'; action='Compare all GUIDs and states, live video, historical/new playback, Evidence Locks, SQL integrity, retention and recovery readiness.'; status='not-tested' }
+    )
+    if ($Assessment.source -eq $Assessment.target) {
+        foreach ($component in $components) { $component.status='same-release-migration-review'; $component.action='No release upgrade planned. Verify exact builds and normal same-version migration dependencies, recording and history.' }
+    }
+    [pscustomobject]@{
+        schemaVersion=1; mode='UpgradeComponentReviewOnly'; status='blocked-review-only'; siteId=$topology.siteId; host=$Profile.computerName
+        edition=$Assessment.edition; sourceRelease=$Assessment.source; targetRelease=$Assessment.target; sourceBuild=$SourceBuild; targetBuild=$TargetBuild
+        observedManagementVersion=$observedVersion; profileSha256=$ProfileHash; catalogSha256=$CatalogHash; route=$Assessment.route
+        components=$components; issues=@($issues.ToArray()); warnings=$Assessment.warnings
+        recorderCount=$topology.recorders.Count; cameraCount=$topology.cameras.Count
+        releaseCompatibilityCertified=$false; executionAllowed=$false; productionApproved=$false; retirementAllowed=$false; upgradeApproved=$false
+    }
+}
+Export-ModuleMember -Function Read-UpgradeCatalog, Find-DocumentedUpgradeRoute, Get-UpgradeEnvironmentAssessment, New-UpgradeAssessment, New-UpgradeComponentReview

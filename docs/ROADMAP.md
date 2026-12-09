@@ -135,3 +135,6 @@ Diario CLI de corte A/B manual con plan ligado a manifiesto, estados de servicio
 
 ### 11D.3B — 0.9.22
 Pestaña Corte A/B, navegación Inicio, selección de perfiles/paquete/hash, estados de servicios, reconciliación, editor de ocho comprobaciones con adjuntos y borradores, registro final. Revalida snapshots de intención y resultado. CI integral incorpora recorrido sintético de worker, rechazo de repetición y alteración de captura. Sin mutación de servicios, SQL, registro o rollback; laboratorio real y certificación pendientes.
+
+### 11D.4A — 0.9.23
+Revisión de actualización por componente y GUID, perfil Destination, build declarado frente a registro, identidad del instalador, catálogo y snapshot ligados por SHA-256, vista WPF. Distingue misma versión de upgrade; no agrega rutas no certificadas. Corrección propuesta para fallo de CI 0.9.22 en Begin de corte: parámetro GUID opcional explícito y omitido al iniciar; diagnóstico sintético ampliado. CI pendiente; ejecución de upgrade sigue bloqueada por catálogo sin aristas.

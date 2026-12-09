@@ -67,3 +67,6 @@ Solo VM aislada autorizada. Seleccione coordinador revisado en Laboratorio, diar
 
 ### 0.9.22 — Corte A/B
 En la pestaña Corte A/B seleccione paquete, SHA-256 original del manifiesto, perfil A exacto del paquete, perfil B y nombres exactos de servicios/GUID de B. Confirme PLANIFICAR CORTE AISLADO y conserve hash del plan. Consulte diario después de cambiar campos; con perfiles recientes registre intención. Observe ambos hosts después de operaciones oficiales externas; introduzca GUID de A únicamente tras registro del nuevo grabador. Cargue comprobaciones con JSON vacío, adjunte evidencias, registre cada resultado y guarde borrador con GUARDAR REVISION DE CORTE. Seleccione perfiles finales, consulte diario y registre con REGISTRAR RESULTADO DE CORTE. Cambios de campos invalidan la vista y borrador no guardado. Si hay interrupción, observe sin repetir ni revertir automáticamente. No es autorización de corte, traslado ni producción.
+
+### 0.9.23 — actualización por componentes
+Preparación permite evaluar versión y build y, con perfil avanzado Destination, mostrar lista de componentes y grabadores individuales con bloqueos. Cambiar entradas borra resultados. Sin ruta documentada no se habilita ejecución. Para migrar sin actualizar indique mismo release y confirme build.

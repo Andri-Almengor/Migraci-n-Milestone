@@ -191,3 +191,6 @@ Start-RoleCutover.ps1 registra corte manual, compara servicios y topología, gua
 
 ### Preview 0.9.22 — interfaz de corte A/B
 Panel gráfico de preparación, reconciliación y revisión de evidencias del cambio de roles. Operaciones externas siguen manuales. CI y laboratorio real pendientes.
+
+### Preview 0.9.23 — revisión de actualización distribuida
+Lista de componentes por GUID, comprobación de build registrado, requisitos y catálogo, informe y vista WPF. No habilita rutas no certificadas. Corrección de corte A/B pendiente de confirmación CI.

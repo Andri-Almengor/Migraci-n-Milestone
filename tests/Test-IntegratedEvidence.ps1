@@ -100,6 +100,18 @@ try {
     $cutCtx=@{ JournalFolder=$cutPlan.folder; PlanHash=$cutPlan.cutPlanHash }
     $cutData.folder=$cutPlan.folder; $cutData.hash=$cutPlan.cutPlanHash; $cutData.mode='Begin'; $cutData.confirmation='REGISTRAR CORTE AISLADO'
     $cutOpen=& $cutWorker -Root $root -Task RoleCutover -InputData $cutData
+    if ($cutOpen.status -eq 'desktop-error') {
+        # Synthetic fixture only: preserve exact diagnostic for CI, without
+        # resubmitting a recorded intent or invoking external operations.
+        Write-Host ("Cutover worker: "+$cutOpen.message)
+        if (-not (Test-Path -LiteralPath (Join-Path $cutPlan.folder 'cutover-intent.json'))) {
+            try { & $cutRunner -Mode Begin @cutCtx -ProfileA $cutData.a -ProfileB $cutData.b -Confirmation 'REGISTRAR CORTE AISLADO' | Out-Null }
+            catch { Write-Host ("Synthetic cutover detail: "+$_.Exception.Message+" | "+$_.ScriptStackTrace) }
+        } else {
+            try { & $cutRunner -Mode Status @cutCtx | Out-Null }
+            catch { Write-Host ("Synthetic cutover status detail: "+$_.Exception.Message+" | "+$_.ScriptStackTrace) }
+        }
+    }
     Assert-True ($cutOpen.status -eq 'cutover-open-reconcile-before-action') 'Desktop records cutover intent.'
     Assert-Throws { & $cutRunner -Mode Begin @cutCtx -ProfileA $cutData.a -ProfileB $cutData.b -Confirmation 'REGISTRAR CORTE AISLADO' } 'Cutover cannot repeat.'
     $cutAAfter=$origin | ConvertTo-Json -Depth 20 | ConvertFrom-Json

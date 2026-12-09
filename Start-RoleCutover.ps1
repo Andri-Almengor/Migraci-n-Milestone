@@ -4,7 +4,7 @@
 param([Parameter(Mandatory)][ValidateSet('Plan','Begin','Status','Observe','Template','Record')][string]$Mode,
     [string]$OutputRoot,[string]$JournalFolder,[string]$PlanHash,[string]$PackageFolder,[string]$ManifestHash,
     [string]$ProfileA,[string]$ProfileB,[string]$ManagementService,[string]$RecordingService,
-    [guid]$OldRecorder,[guid]$NewRecorder,[string]$ResultsFile,[string]$EvidenceFolder,[string]$Confirmation)
+    [guid]$OldRecorder=[guid]::Empty,[guid]$NewRecorder=[guid]::Empty,[string]$ResultsFile,[string]$EvidenceFolder,[string]$Confirmation)
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 foreach ($module in @('Workspace','BackupPackage','RoleCutover','FunctionalEvidence')) { Import-Module (Join-Path $PSScriptRoot "src/$module.psm1") -ErrorAction Stop }
@@ -95,7 +95,9 @@ try {
         [pscustomobject]@{ status='cutover-template-ready'; path=$path; executionAllowed=$false }; return
     }
     $pair=Read-Pair
-    $comparison=Compare-RoleCutoverObservation -Baseline $origin.data -A $pair.a.data -B $pair.b.data -HostB $p.hostB -ManagementService $p.managementService -RecordingService $p.recordingService -OldRecorder $p.oldRecorder -NewRecorder $NewRecorder
+    $observeParameters=@{ Baseline=$origin.data; A=$pair.a.data; B=$pair.b.data; HostB=$p.hostB; ManagementService=$p.managementService; RecordingService=$p.recordingService; OldRecorder=$p.oldRecorder }
+    if ($Mode -ne 'Begin' -and $NewRecorder -ne [guid]::Empty) { $observeParameters.NewRecorder=$NewRecorder }
+    $comparison=Compare-RoleCutoverObservation @observeParameters
     if ($Mode -eq 'Begin') {
         if ($state -ne 'pending' -or $Confirmation -cne 'REGISTRAR CORTE AISLADO' -or $comparison.status -ne 'before-cutover-observed') { throw 'Only initial observed roles and explicit intent allowed. No repeat.' }
         $output=New-MigrationWorkspace -Root $folder

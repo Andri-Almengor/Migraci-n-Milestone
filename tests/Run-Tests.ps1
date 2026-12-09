@@ -839,3 +839,15 @@ $cutArgs.NewRecorder=$newRecorder
 $c=Compare-RoleCutoverObservation @cutArgs
 Assert-True ($c.status -eq 'stop-unknown-or-intermediate') 'Hardware already moved and missing storage cannot certify role cutover.'
 Write-Host 'A/B cutover observation assertions passed.'
+
+# 11D.4A: distributed upgrade worklist; no assumed compatibility.
+$upgradeProfile=$cutManagement | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+$upgradeProfile | Add-Member -NotePropertyName probes -NotePropertyValue @([pscustomobject]@{ name='products'; status='ok'; data=@([pscustomobject]@{ DisplayName='XProtect Management Server'; DisplayVersion='24.2.1.0' }) }) -Force
+$componentReview=New-UpgradeComponentReview -Assessment $assessment -Profile $upgradeProfile -ProfileHash ('A'*64) -CatalogHash ('B'*64) -SourceBuild '24.2.1.0' -TargetBuild '26.2.1.0'
+Assert-True ($componentReview.route.status -eq 'route-unverified' -and -not $componentReview.upgradeApproved -and @($componentReview.components | Where-Object component -eq 'Recording Server').Count -eq 2) 'Worklist cannot infer release route.'
+$wrongBuild=New-UpgradeComponentReview -Assessment $assessment -Profile $upgradeProfile -ProfileHash ('A'*64) -CatalogHash ('B'*64) -SourceBuild '24.2.9.0' -TargetBuild '26.2.1.0'
+Assert-True (@($wrongBuild.issues | Where-Object { $_ -match 'differs from declared source build' }).Count -eq 1) 'Registered source build mismatch detected.'
+$sameAssessment=New-UpgradeAssessment -Catalog $catalog -Edition 'Professional+' -Source '2024 R2' -Target '2024 R2' -Installers @() -WindowsServerYear 2022 -SqlServerYear 2022 -DotNetMajors @(8)
+$sameReview=New-UpgradeComponentReview -Assessment $sameAssessment -Profile $upgradeProfile -ProfileHash ('A'*64) -CatalogHash ('B'*64) -SourceBuild '24.2.1.0' -TargetBuild '24.2.1.0'
+Assert-True ($sameReview.route.status -eq 'same-release' -and @($sameReview.components | Where-Object status -ne 'same-release-migration-review').Count -eq 0 -and -not $sameReview.executionAllowed) 'Same release must not propose an upgrade.'
+Write-Host 'Upgrade component review checks passed.'

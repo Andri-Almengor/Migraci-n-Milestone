@@ -179,7 +179,15 @@
             <Label Content="Año de Windows Server (opcional)"/><TextBox x:Name="UpgradeWindows"/>
             <Label Content="Año de SQL Server (opcional)"/><TextBox x:Name="UpgradeSql"/>
             <Label Content="Versiones principales .NET, separadas por coma (opcional)"/><TextBox x:Name="UpgradeRuntimes"/>
-            <Button x:Name="AssessUpgrade" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Evaluar compatibilidad"/>
+            <Label Content="Perfil avanzado Destination previo a actualizar (opcional)"/><DockPanel><Button x:Name="BrowseUpgradeProfile" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpgradeProfile"/></DockPanel>
+            <Label Content="Build instalado original (ej. 24.2.0.0; verificar en registro)"/><TextBox x:Name="UpgradeSourceBuild"/>
+            <Label Content="Build objetivo exacto (verificar con fabricante)"/><TextBox x:Name="UpgradeTargetBuild"/>
+            <Button x:Name="AssessUpgrade" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Evaluar compatibilidad y componentes"/>
+            <TextBlock x:Name="UpgradeReviewState" TextWrapping="Wrap" Foreground="#92400E" Text="Sin revisión de componentes."/>
+            <DataGrid x:Name="UpgradeComponents" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="200">
+              <DataGrid.Columns><DataGridTextColumn Header="Orden" Binding="{Binding order}" Width="60"/><DataGridTextColumn Header="Componente" Binding="{Binding component}" Width="*"/><DataGridTextColumn Header="Identidad" Binding="{Binding identity}" Width="*"/><DataGridTextColumn Header="Revisión requerida" Binding="{Binding action}" Width="3*"/></DataGrid.Columns>
+            </DataGrid>
+            <TextBlock x:Name="UpgradeReviewIssues" TextWrapping="Wrap" Foreground="#92400E"/>
             <Separator Margin="0,12"/>
             <TextBlock FontSize="20" FontWeight="SemiBold" Text="Intercambio de grabadores A/B"/>
             <TextBlock TextWrapping="Wrap" Text="Usa los perfiles A y B originales indicados en Plan. Seleccione grabadores observados; compruebe su identidad física en Management Client."/>

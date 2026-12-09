@@ -21,7 +21,7 @@ function Start-MigrationDesktop {
         'Operation','OriginProfile','DestinationProfile','SourceInstaller','TargetInstaller','BrowseOrigin','BrowseDestination',
         'BrowseSource','BrowseTarget','RunPlan','PackageFolder','BrowsePackage','BackupConsole','LabConsole','VerifyPackage',
         'BackupSql','LoadBackupDatabases','BackupSqlIdentity','BackupDatabases','BackupExcluded','BrowseBackupCnf','BackupCnf','ReviewBackupInputs','BackupInputStatus','BackupConfirmation','CreateBackup','BackupProgress',
-        'PrepareDestination','UpgradeConsole','SwapConsole','UpgradeEdition','UpgradeFrom','UpgradeTo','UpgradeWindows','UpgradeSql','UpgradeRuntimes','AssessUpgrade',
+        'PrepareDestination','UpgradeConsole','SwapConsole','UpgradeEdition','UpgradeFrom','UpgradeTo','UpgradeWindows','UpgradeSql','UpgradeRuntimes','AssessUpgrade','BrowseUpgradeProfile','UpgradeProfile','UpgradeSourceBuild','UpgradeTargetBuild','UpgradeReviewState','UpgradeComponents','UpgradeReviewIssues',
         'SwapAfter','BrowseSwapAfter','LoadSwapRecorders','SwapOld','SwapNew','SwapHistory','SwapConfirmation','AssessSwap','PlanFile','BrowsePlan','WorkflowMode','CreateWorkflow',
         'WorkflowFolder','BrowseWorkflow','LoadWorkflow','WorkflowConsole','WorkflowProgress','WorkflowStatus',
         'WorkflowSteps','WorkflowAction','WorkflowEvidence','BrowseWorkflowEvidence','WorkflowConfirmation','ApplyWorkflowAction',
@@ -338,6 +338,12 @@ function Start-MigrationDesktop {
                     $controls.DashStatus.Text=$item.status
                     $controls.DashBlockers.Text=(@($item.integrationBlockers) -join [Environment]::NewLine)
                     $controls.DashReport.Text=$item.integrationReport
+                }
+                if ($item.PSObject.Properties['upgradeReview'] -and $item.upgradeReview) {
+                    $review=$item.upgradeReview
+                    $controls.UpgradeComponents.ItemsSource=@($review.components)
+                    $controls.UpgradeReviewState.Text="$($review.status) | Ruta: $($review.route.status) | Grabadores: $($review.recorderCount) | Camaras: $($review.cameraCount)"
+                    $controls.UpgradeReviewIssues.Text=(@($review.issues)+@($review.warnings) -join [Environment]::NewLine)
                 }
                 if ($item.PSObject.Properties['cutSummary']) {
                     $cut=$item.cutSummary
@@ -917,7 +923,19 @@ function Start-MigrationDesktop {
     }.GetNewClosure())
     $controls.BackupConsole.Add_Click({ & $startConsole 'Backup' }.GetNewClosure())
     $controls.LabConsole.Add_Click({ & $startConsole 'LabRestore' }.GetNewClosure())
+    $clearUpgradeReview={
+        $controls.UpgradeComponents.ItemsSource=$null
+        $controls.UpgradeReviewState.Text='Sin revision de componentes actual.'
+        $controls.UpgradeReviewIssues.Text=''
+    }.GetNewClosure()
+    foreach ($name in @('UpgradeEdition','UpgradeFrom','UpgradeTo','UpgradeWindows','UpgradeSql','UpgradeRuntimes','UpgradeProfile','UpgradeSourceBuild','UpgradeTargetBuild','SourceInstaller','TargetInstaller','Workspace')) {
+        $controls[$name].Add_TextChanged({ & $clearUpgradeReview }.GetNewClosure())
+    }
+    $controls.BrowseUpgradeProfile.Add_Click({ & $pickFile 'UpgradeProfile' 'JSON (*.json)|*.json' }.GetNewClosure())
     $controls.AssessUpgrade.Add_Click({
+        & $clearUpgradeReview
+        & $startTask 'AssessUpgrade' @{ workspace=$controls.Workspace.Text; edition=$controls.UpgradeEdition.Text; from=$controls.UpgradeFrom.Text; to=$controls.UpgradeTo.Text; windows=$controls.UpgradeWindows.Text; sql=$controls.UpgradeSql.Text; runtimes=$controls.UpgradeRuntimes.Text; source=$controls.SourceInstaller.Text; target=$controls.TargetInstaller.Text; upgradeProfile=$controls.UpgradeProfile.Text; sourceBuild=$controls.UpgradeSourceBuild.Text; targetBuild=$controls.UpgradeTargetBuild.Text }
+    }.GetNewClosure())
         & $startTask 'AssessUpgrade' @{ workspace=$controls.Workspace.Text; edition=$controls.UpgradeEdition.Text; from=$controls.UpgradeFrom.Text; to=$controls.UpgradeTo.Text
             windows=$controls.UpgradeWindows.Text; sql=$controls.UpgradeSql.Text; runtimes=$controls.UpgradeRuntimes.Text; source=$controls.SourceInstaller.Text; target=$controls.TargetInstaller.Text }
     }.GetNewClosure())
