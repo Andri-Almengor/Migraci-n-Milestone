@@ -65,3 +65,18 @@ No marcar como listo por CI verde ni por completar el coordinador. Requiere prue
 - [ ] Ensayar rechazo de preflight modificado o instancia incorrecta; no borrar diarios ni reintentar si queda intento. Restaurar exclusivamente LAB, verificar checkpoint, CHECKDB y recuperación de snapshot. Documentar tiempos.
 - [ ] Recuperar configuración mediante herramientas oficiales; reiniciar servicios de LAB. Comparar topología, usuarios y reglas; probar vídeo/reproducción de laboratorio. Estado desconocido no equivale a coincidencia.
 - [ ] Registrar aprobado/fallo/no ejecutado con evidencias sin secretos. Si faltan VM, instalador o licencia, la etapa permanece pendiente.
+
+## 8. Registro funcional 0.9.6 (fase 10D)
+Requiere completar y revisar las cinco etapas del coordinador real de laboratorio, con inventario de origen no vacío y estados conocidos. Desde la carpeta instalada o portable ejecute en PowerShell autorizado:
+
+```powershell
+.\Start-LabValidation.ps1 -Mode Export -LabFolder 'D:\Lab\coordinador' -OutputRoot 'D:\Lab\evidencias'
+```
+
+La carpeta de salida debe existir y estar protegida. Copie functional-checklist.json a results.json; escriba el nombre del responsable en operator. No cambie identificadores, instrucciones, hashes de contexto ni banderas de aprobación. Cada resultado comienza not-tested. Tras comprobar realmente cada instrucción en el entorno aislado, escriba passed o failed y el nombre simple de un archivo de evidencia local (evidenceFile) con SHA-256 (evidenceSha256). Use Get-FileHash -LiteralPath para calcularlo. Puede usar capturas, texto, informes o vídeo autorizado sin secretos. No confunda los datos de CI con evidencia real. Mantenga pendiente lo no comprobado; no conecte producción para completar un check. Para evaluar:
+
+```powershell
+.\Start-LabValidation.ps1 -Mode Assess -LabFolder 'D:\Lab\coordinador' -OutputRoot 'D:\Lab\evidencias' -ResultsFile 'D:\Lab\results.json' -EvidenceFolder 'D:\Lab\capturas'
+```
+
+El informe indica pendientes/fallos/comprobaciones reportadas por operador. Revalida el diario, el paquete y los GUID, compara todos los checks y sus hashes de evidencia. No comprueba contenido de capturas, autenticidad, ni vídeo real automáticamente. El check lab-history se limita a grabaciones de ensayo; nunca certifica histórico productivo o retiro de B. Incluso todos los checks aprobados mantienen producción, actualización y retiro bloqueados. No es obligatorio marcar todos como aprobados para guardar un informe. La interfaz gráfica de registro queda pendiente; este kit independiente evita modificar el diario durante la revisión.

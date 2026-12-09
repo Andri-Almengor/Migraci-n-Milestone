@@ -522,3 +522,49 @@ $emptyProfile = [pscustomobject]@{ schemaVersion=1; computerName='FIX-EMPTY'; op
 $emptyPlan = New-MigrationPlan -Origin $emptyProfile -Destination $destination -Operation Migrate -SourceInstaller $installer
 Assert-True (@($emptyPlan.blockers | Where-Object { $_ -match 'missing, incomplete or ambiguous on FIX-EMPTY' }).Count -eq 2) 'Empty advanced inventory must keep both required probes blocked.'
 Write-Host 'All stabilization regression assertions passed.'
+
+
+# Phase 10D: synthetic functional evidence; no real XProtect or SQL.
+Write-Host 'START: phase 10D evidence'
+Import-Module (Join-Path $root 'src/FunctionalEvidence.psm1')
+$functionalBasis = [pscustomobject]@{
+    configSha256=('A'*64); validationSha256=('B'*64); manifestSha256=('C'*64); host='FIX-LAB'; siteId=$site
+    productionApproved=$false; recorders=@($oldRecorder)
+    cameras=@([pscustomobject]@{id=$cam; recorderId=$oldRecorder; enabled=$true; recordingEnabled=$true})
+}
+$functionalTemplate = New-LabFunctionalTemplate -Basis $functionalBasis
+Assert-True ($functionalTemplate.checks.Count -eq 12 -and @($functionalTemplate.checks | Where-Object result -ne 'not-tested').Count -eq 0) 'Required functional checks must start untested.'
+$evidenceTemp = Join-Path ([IO.Path]::GetTempPath()) ('DMS-FUNCTIONAL-' + [guid]::NewGuid().ToString('N'))
+try {
+    $null = New-Item -ItemType Directory -Path $evidenceTemp
+    $results = $functionalTemplate | ConvertTo-Json -Depth 10 | ConvertFrom-Json
+    $results.operator = 'Synthetic fixture'
+    $assessment = Test-LabFunctionalEvidence -Template $functionalTemplate -Results $results -EvidenceFolder $evidenceTemp
+    Assert-True ($assessment.counts.pending -eq 12 -and $assessment.status -eq 'functional-checks-pending') 'Untested checks must remain pending.'
+    $results.checks[0].result = 'passed'
+    Assert-Throws { Test-LabFunctionalEvidence -Template $functionalTemplate -Results $results -EvidenceFolder $evidenceTemp } 'Pass without evidence rejected.'
+    $evidence = Join-Path $evidenceTemp 'fixture.txt'
+    [IO.File]::WriteAllText($evidence,'Synthetic only, no XProtect test.')
+    $hash = (Get-FileHash -LiteralPath $evidence -Algorithm SHA256).Hash
+    foreach ($check in $results.checks) { $check.result='passed'; $check.evidenceFile='fixture.txt'; $check.evidenceSha256=$hash }
+    $assessment = Test-LabFunctionalEvidence -Template $functionalTemplate -Results $results -EvidenceFolder $evidenceTemp
+    Assert-True ($assessment.status -eq 'operator-reported-checks-complete-review-required' -and -not $assessment.productionApproved -and -not $assessment.retirementAllowed) 'Complete operator evidence cannot authorize production.'
+    $results.checks[0].result = 'failed'
+    $assessment = Test-LabFunctionalEvidence -Template $functionalTemplate -Results $results -EvidenceFolder $evidenceTemp
+    Assert-True ($assessment.counts.failed -eq 1 -and $assessment.status -eq 'functional-failures-reported') 'Failures must remain visible.'
+    $results.checks[0].evidenceFile = '..\fixture.txt'
+    Assert-Throws { Test-LabFunctionalEvidence -Template $functionalTemplate -Results $results -EvidenceFolder $evidenceTemp } 'Traversal rejected.'
+    $results.checks[0].evidenceFile = 'fixture.txt'
+    [IO.File]::AppendAllText($evidence,'changed')
+    Assert-Throws { Test-LabFunctionalEvidence -Template $functionalTemplate -Results $results -EvidenceFolder $evidenceTemp } 'Modified evidence rejected.'
+    $results = $functionalTemplate | ConvertTo-Json -Depth 10 | ConvertFrom-Json
+    $results.operator = 'Synthetic fixture'
+    $results.checks = @($results.checks | Select-Object -Skip 1)
+    Assert-Throws { Test-LabFunctionalEvidence -Template $functionalTemplate -Results $results -EvidenceFolder $evidenceTemp } 'Missing required check rejected.'
+    $results = $functionalTemplate | ConvertTo-Json -Depth 10 | ConvertFrom-Json
+    $results.operator = 'Synthetic fixture'
+    $results.validationSha256 = ('F'*64)
+    Assert-Throws { Test-LabFunctionalEvidence -Template $functionalTemplate -Results $results -EvidenceFolder $evidenceTemp } 'Wrong validation report rejected.'
+}
+finally { if (Test-Path -LiteralPath $evidenceTemp) { Remove-Item -LiteralPath $evidenceTemp -Recurse -Force } }
+Write-Host 'All functional evidence assertions passed.'

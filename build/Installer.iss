@@ -8,7 +8,7 @@
 [Setup]
 AppId={{D8E69495-4646-43E3-ABAE-E7431F7FC1BE}
 AppName=DMS XProtect Migration Manager (Preview)
-AppVersion=0.9.5
+AppVersion=0.9.6
 AppPublisher=Digital Management Systems
 DefaultDirName={autopf}\DMS\XProtect Migration Manager Preview
 DefaultGroupName=DMS XProtect Migration Manager

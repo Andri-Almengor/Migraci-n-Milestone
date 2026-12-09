@@ -84,3 +84,6 @@ CI 43 de 0.9.4 aprobado. Se añade preflight obligatorio ligado a identidad de b
 
 ### 10C.6 — interfaz de restauración 0.9.5
 El formulario gráfico de restore reutiliza los nuevos controles de preflight y atestación, solo LAB. Pruebas de bloqueo de acciones fuera de etapa; pendiente CI y ensayo real. 0.9.4 es la distribución aprobada anterior.
+
+### 10D.1 — kit funcional 0.9.6
+CI 47 de 0.9.5 aprobado, distribución publicada. Nuevo expediente funcional derivado de coordinador revisado, hashes y topología real observada; checklist por grabador/cámara y revisión de evidencias. Export/Assess por PowerShell, sin operaciones externas ni autorización de producción. Pruebas sintéticas añadidas; el ensayo XProtect real aún requiere VM, instalador y licencia autorizados.

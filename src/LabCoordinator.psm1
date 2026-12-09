@@ -278,6 +278,43 @@ function Test-LabCoordinatorRestorePreflight {
     }
 }
 
+function Get-LabFunctionalBasis {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Folder)
+    Invoke-LabCoordinatorLock $Folder {
+        param($local)
+        $state = Read-LabCoordinatorState $local
+        if ($state.status -ne 'same-version-rehearsal-reviewed') { throw 'Finish and review all same-version rehearsal stages before functional assessment.' }
+        $config = $state.config.data
+        Assert-LabCoordinatorInputs $config
+        $null = Test-MigrationBackupPackage -Folder $config.packageFolder
+        $manifest = Get-LabJsonFile (Join-Path $config.packageFolder 'manifest.json')
+        $origin = Get-LabJsonFile (Join-Path $config.packageFolder 'origin-profile.json')
+        $entry = @($manifest.data.artifacts | Where-Object name -eq 'origin-profile.json')
+        if ($manifest.sha256 -ne $config.manifestSha256 -or $entry.Count -ne 1 -or $entry[0].sha256 -ne $origin.sha256) { throw 'Original evidence changed.' }
+        $step = @($state.steps | Where-Object id -eq 'validate')[0]
+        $report = Get-LabJsonFile $step.artifactPath
+        if ($report.sha256 -ne $step.artifactSha256 -or $report.data.manifestSha256 -ne $manifest.sha256 -or
+            $report.data.host -ne $config.host -or $report.data.status -ne 'observed-configuration-matches-review-required' -or
+            @($report.data.issues).Count -ne 0) { throw 'Matching reviewed management report required.' }
+        Import-Module (Join-Path $PSScriptRoot 'RoleSwap.psm1') -ErrorAction Stop
+        $topology = Get-RoleSwapTopology -Profile $origin.data
+        if (@(Get-TopologyStateIssues -Topology $topology -Label 'baseline').Count -gt 0 -or
+            $topology.recorders.Count -lt 1 -or $topology.cameras.Count -lt 1) { throw 'Nonempty known-state topology required for this functional test kit.' }
+        foreach ($kind in @('recorders','hardware','cameras')) {
+            if ($report.data.baselineCounts.$kind -ne $topology.$kind.Count -or
+                $report.data.observedCounts.$kind -ne $topology.$kind.Count) { throw 'Topology counts differ from reviewed report.' }
+        }
+        [pscustomobject]@{
+            configSha256=$state.config.sha256; validationSha256=$report.sha256; manifestSha256=$manifest.sha256
+            host=$config.host; siteId=$topology.siteId
+            recorders=@($topology.recorders.Keys | Sort-Object)
+            cameras=@($topology.cameras.Values | Sort-Object id | Select-Object id,recorderId,enabled,recordingEnabled)
+            productionApproved=$false
+        }
+    }
+}
+
 function Register-LabCoordinatorReview {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Folder,[Parameter(Mandatory)][string]$Step,
@@ -314,4 +351,4 @@ function Stop-LabCoordinatorRun {
         })
     }
 }
-Export-ModuleMember -Function New-LabCoordinator, Get-LabCoordinatorStatus, Invoke-LabCoordinatorStep, Register-LabCoordinatorReview, Stop-LabCoordinatorRun, Test-LabCoordinatorRestorePreflight
+Export-ModuleMember -Function New-LabCoordinator, Get-LabCoordinatorStatus, Invoke-LabCoordinatorStep, Register-LabCoordinatorReview, Stop-LabCoordinatorRun, Test-LabCoordinatorRestorePreflight, Get-LabFunctionalBasis

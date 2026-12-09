@@ -143,3 +143,6 @@ Respaldo SQL COPY_ONLY guiado desde GUI, selección explícita de bases, hashes 
 
 ### Preview 0.9.5
 Restauración de ensayo guiada con preflight, hashes y atestación separada; no certifica vinculación SQL ni migración productiva. Comparaciones de topología rechazan coincidencias de estados desconocidos. Checklist 2024 R2 en docs/VALIDATION-CHECKLIST.md. 0.9.4 aprobó CI completo; 0.9.5 pendiente.
+
+### Preview 0.9.6 — validación funcional de laboratorio
+Start-LabValidation.ps1 exporta y evalúa resultados de operador ligados al coordinador revisado, con comprobaciones por grabador/cámara y archivos de evidencia SHA-256. Consultar docs/VALIDATION-CHECKLIST.md, sección 8. No certifica contenido ni histórico productivo. 0.9.5 aprobó CI completo; 0.9.6 pendiente de CI y ejecución real.
