@@ -99,3 +99,6 @@ CI de 0.9.8 (run 48340853231) aprobado. Pestaña gráfica de diario por lotes: P
 
 ### 10E.3 — 0.9.10
 Editor gráfico de revisión del lote abierto, adjuntos SHA-256 y guardado/reapertura de borradores ligados a la intención vigente. Registro definitivo separado; cambiar carpeta/hash/evidencias invalida el editor. Pruebas sintéticas positivas, borrador obsoleto y bloqueo de aprobación sin evidencia. CI y ensayo real pendientes; no se ejecuta Move Hardware ni retiro.
+
+### 10E.4.1 — 0.9.11
+Integración oficial MIP VMS REST de solo lectura: ProbeApi comprueba topología viva, identidad de Gateway/sitio y anuncio MoveHardware del lote pendiente. Informe con hashes y referencia de parámetro documentado; no POST, no TaskCleanup, no aprobación. Pruebas sintéticas de contrato. Pendientes: verificar respuestas reales 2024 R2, compatibilidad/edición/build y almacenamiento, implementar y certificar adaptador de ejecución con diario de intención y recuperación. CI propio pendiente.

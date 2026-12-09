@@ -60,3 +60,11 @@ En Traslado por lotes, seleccione perfil avanzado Destination, GUID B y A, tama�
 
 ## 10E.3 — editor gráfico 0.9.10
 Con lote abierto, seleccione carpeta de evidencias y pulse Cargar comprobaciones (deje el JSON vacío para empezar, o seleccione un borrador guardado para reabrir). Indique responsable, seleccione cada fila, lea su instrucción, elija resultado y adjunte archivo local para aprobadas/fallidas; registre la fila. Guarde con GUARDAR REVISION DE LOTE; se genera un JSON nuevo, no se sobrescribe ni se cierra el lote. El campo de revisión queda asociado al archivo guardado. Para editar otra vez, reabra el borrador. Para cerrar, revise perfil posterior y registre resultado con la confirmación anterior. Un borrador con pendientes puede guardarse, pero registrarlo definitivamente bloquea el diario. Cambios de carpeta/hash/evidencias descartan la edición en memoria: guarde primero. No se aprueba producción ni retiro.
+
+## 10E.4.1 — descubrimiento oficial REST (0.9.11)
+En el nuevo Management B de laboratorio aislado, antes de Begin, capture baseline avanzado con Gateway HTTPS. Consulte el mismo diario y hash independiente. Desde PowerShell autorizado:
+
+```powershell
+.\Start-RecorderTransition.ps1 -Mode ProbeApi -JournalFolder 'D:\Lab\diario' -PlanHash 'SHA256_REAL' -Gateway 'https://lab-b.example.local' -Confirmation 'CONSULTAR API DE ENSAYO'
+```
+El token temporal se solicita de forma segura; no se guarda en informes. El comando compara topología viva con baseline y lotes revisados, verifica propietario y anuncio `MoveHardware` con GET /hardware/{id}?tasks. Genera evidencia JSON y SHA-256. La referencia oficial documenta `POST /hardware/{id}?task=MoveHardware` con `destinationRecordingServer` como referencia `recordingServers/<guid>`. Este comando no envía POST ni certifica esquema/edición/build, no mueve medios ni confirma vídeo. Si faltan tareas o cambia topología, no ejecutar movimiento; revisar permisos, formato y compatibilidad con 2024 R2. El flujo manual original permanece separado; ningún informe habilita ejecución. Fuentes: https://doc.developer.milestonesys.com/mipvmsapi/api/config-rest/v1/ y https://doc.developer.milestonesys.com/mipsdk/gettingstarted/intro_movehardware.html .

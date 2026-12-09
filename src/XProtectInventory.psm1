@@ -111,4 +111,46 @@ function Get-XProtectConfigurationInventory {
     }
 }
 
-Export-ModuleMember -Function Get-XProtectApiBase, ConvertTo-XProtectInventoryItem, ConvertFrom-XProtectCollectionResponse, Get-XProtectConfigurationInventory
+# Read-only contract discovery for the documented MoveHardware REST task.
+# Never invoke POST, even for discovering parameters.
+function ConvertFrom-XProtectMoveCapability {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Response,[Parameter(Mandatory)][guid]$HardwareId,[Parameter(Mandatory)][guid]$SourceRecorder,[Parameter(Mandatory)][guid]$TargetRecorder)
+    if ($HardwareId -eq [guid]::Empty -or $SourceRecorder -eq [guid]::Empty -or $TargetRecorder -eq [guid]::Empty -or $SourceRecorder -eq $TargetRecorder) { throw 'Invalid move identities.' }
+    if (-not $Response.PSObject.Properties['data'] -or -not $Response.data -or -not $Response.data.PSObject.Properties['relations']) { throw 'Hardware identity not confirmed.' }
+    $relations = $Response.data.relations
+    if (-not $relations.PSObject.Properties['self'] -or -not $relations.PSObject.Properties['parent'] -or
+        $relations.self.type -cne 'hardware' -or [guid]$relations.self.id -ne $HardwareId -or
+        $relations.parent.type -cne 'recordingServers' -or [guid]$relations.parent.id -ne $SourceRecorder) { throw 'Hardware ownership differs from expected source.' }
+    if (-not $Response.PSObject.Properties['tasks'] -or $Response.tasks -isnot [array]) { throw 'Task list missing or unexpected.' }
+    $matches = @($Response.tasks | Where-Object { $_ -and $_.PSObject.Properties['id'] -and $_.id -ceq 'MoveHardware' })
+    if ($matches.Count -gt 1) { throw 'Duplicate MoveHardware task identifiers.' }
+    [pscustomobject]@{
+        hardwareId=$HardwareId.ToString(); sourceRecorder=$SourceRecorder.ToString(); targetRecorder=$TargetRecorder.ToString()
+        taskAdvertised=($matches.Count -eq 1)
+        documentedTask='MoveHardware'; documentedParameter='destinationRecordingServer'
+        documentedTargetReference=('recordingServers/' + $TargetRecorder.ToString())
+        parameterSchemaVerified=$false; executionAllowed=$false
+    }
+}
+
+function Get-XProtectMoveCapability {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][uri]$Gateway,[Parameter(Mandatory)][securestring]$Token,
+        [Parameter(Mandatory)][guid]$HardwareId,[Parameter(Mandatory)][guid]$SourceRecorder,[Parameter(Mandatory)][guid]$TargetRecorder)
+    $base = Get-XProtectApiBase -Gateway $Gateway
+    if ($Token.Length -eq 0) { throw 'Token required.' }
+    $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Token)
+    $headers = @{}
+    try {
+        $headers.Authorization = 'Bearer ' + [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
+        try {
+            $response = Invoke-RestMethod -Method Get -Uri ($base + '/hardware/' + $HardwareId.ToString() + '?tasks') -Headers $headers -MaximumRedirection 0 -TimeoutSec 30 -ErrorAction Stop
+            ConvertFrom-XProtectMoveCapability -Response $response -HardwareId $HardwareId -SourceRecorder $SourceRecorder -TargetRecorder $TargetRecorder
+        }
+        catch { throw 'Hardware task discovery failed or identity not confirmed. Check authorized lab Gateway, permission, version and API shape.' }
+    }
+    finally { $headers.Clear(); [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
+}
+
+Export-ModuleMember -Function Get-XProtectApiBase, ConvertTo-XProtectInventoryItem, ConvertFrom-XProtectCollectionResponse, Get-XProtectConfigurationInventory, ConvertFrom-XProtectMoveCapability, Get-XProtectMoveCapability

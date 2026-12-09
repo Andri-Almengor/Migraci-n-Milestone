@@ -155,3 +155,6 @@ La pestaña Traslado por lotes reutiliza Start-RecorderTransition.ps1; no mueve 
 
 ### Preview 0.9.10 — editor de revisión de traslado
 Comprobaciones por lote y cámara, adjuntos SHA-256 y borradores reabribles desde WPF. Registro definitivo separado. CI y laboratorio pendientes.
+
+### Preview 0.9.11 — descubrimiento oficial de MoveHardware
+Nuevo modo ProbeApi en Start-RecorderTransition.ps1: inventario vivo y anuncio de tarea REST mediante GET, informe ligado al lote pendiente. No ejecuta movimiento; revisión de laboratorio y CI pendientes. Véase docs/ROLE-SWAP.md.

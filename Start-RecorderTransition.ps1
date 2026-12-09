@@ -2,10 +2,11 @@
 # This script cannot move hardware, change services, retire recorders or delete media.
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('Plan','Status','Begin','Template','Record')][string]$Mode,
+    [Parameter(Mandatory)][ValidateSet('Plan','Status','Begin','Template','Record','ProbeApi')][string]$Mode,
     [string]$OutputRoot,[string]$JournalFolder,[string]$PlanHash,[string]$Profile,
     [guid]$SourceRecorder,[guid]$TargetRecorder,[ValidateRange(1,50)][int]$BatchSize=5,
-    [string]$ResultsFile,[string]$EvidenceFolder,[string]$Confirmation
+    [string]$ResultsFile,[string]$EvidenceFolder,[string]$Confirmation,
+    [uri]$Gateway,[securestring]$Token
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -111,6 +112,41 @@ try {
     if ($Mode -eq 'Status') {
         [pscustomobject]@{ folder=$localFolder; status=$state; reviewedBatches=$reviewed; totalBatches=$sequence.batches.Count; nextBatch=$next; nextHardware=if ($null -ne $next) { $sequence.batches[$next-1].hardwareIds } else { @() }; productionApproved=$false; retirementAllowed=$false }
         return
+    }
+    if ($Mode -eq 'ProbeApi') {
+        if ($state -ne 'pending' -or $Confirmation -cne 'CONSULTAR API DE ENSAYO') { throw 'Pending batch and explicit lab confirmation required.' }
+        if (-not $Gateway -or $env:COMPUTERNAME -ine $sequence.managementHost) { throw 'Run only on the observed new management lab host B.' }
+        Import-Module (Join-Path $PSScriptRoot 'src/XProtectInventory.psm1') -ErrorAction Stop
+        $gatewayBase = Get-XProtectApiBase -Gateway $Gateway
+        $probes = @($base.data.advancedProbes | Where-Object { $_.name -eq 'xprotectConfiguration' -and $_.status -eq 'observed' })
+        if ($probes.Count -ne 1 -or -not $probes[0].data.PSObject.Properties['gateway'] -or $gatewayBase -cne $probes[0].data.gateway) { throw 'Gateway must match the original observed baseline.' }
+        $ownedToken = $false
+        if (-not $Token) { $Token = Read-Host 'Token temporal del Gateway de laboratorio' -AsSecureString; $ownedToken = $true }
+        try {
+            try { $live = Get-XProtectConfigurationInventory -Gateway $Gateway -Token $Token }
+            catch { throw 'Live Configuration API inventory failed. No action submitted.' }
+            $observed = [pscustomobject]@{ operatorRole='Destination'; computerName=$env:COMPUTERNAME; advancedProbes=@([pscustomobject]@{ name='xprotectConfiguration'; status='observed'; data=$live }) }
+            $comparison = Test-RecorderMoveCheckpoint -Before $base.data -After $observed -Sequence $sequence -CompletedBatches ($next-1)
+            if ($comparison.status -ne 'checkpoint-matches-review-required') { throw 'Live topology differs; do not move hardware.' }
+            $checks = @(foreach ($id in $sequence.batches[$next-1].hardwareIds) {
+                Get-XProtectMoveCapability -Gateway $Gateway -Token $Token -HardwareId $id -SourceRecorder $sequence.sourceRecorder -TargetRecorder $sequence.targetRecorder
+            })
+            $missing = @($checks | Where-Object { -not $_.taskAdvertised }).Count
+            $report = [pscustomobject]@{
+                schemaVersion=1; mode='RecorderMoveApiDiscoveryOnly'; createdAtUtc=[DateTime]::UtcNow.ToString('o')
+                planSha256=$PlanHash; baselineSha256=$base.sha256; previousResultSha256=$previousHash; batchNumber=$next
+                siteId=$sequence.siteId; managementHost=$sequence.managementHost; gateway=$gatewayBase
+                status=if ($missing) { 'task-not-advertised-blocked' } else { 'task-advertised-contract-review-required' }
+                comparison=$comparison; checks=$checks; parameterSchemaVerified=$false; executionAllowed=$false
+                productionApproved=$false; retirementAllowed=$false
+            }
+            $output = New-MigrationWorkspace -Root $localFolder
+            $path = Join-Path $output 'move-api-discovery.json'
+            Write-MigrationJson -Path $path -Data $report
+            [pscustomobject]@{ status=$report.status; batchNumber=$next; path=$path; sha256=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash; executionAllowed=$false; retirementAllowed=$false }
+            return
+        }
+        finally { if ($ownedToken -and $Token) { $Token.Dispose() } }
     }
     if ($Mode -eq 'Begin') {
         if ($state -ne 'pending' -or $Confirmation -cne 'REGISTRAR LOTE DE ENSAYO') { throw 'Pending batch and explicit isolated-lab confirmation required. No retry.' }

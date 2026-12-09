@@ -654,3 +654,23 @@ try {
 }
 finally { if (Test-Path -LiteralPath $transitionTemp) { Remove-Item -LiteralPath $transitionTemp -Recurse -Force } }
 Write-Host 'All recorder sequence assertions passed.'
+# 10E.4: documented GET task advertisement, not an actual API or POST.
+Import-Module (Join-Path $root 'src/XProtectInventory.psm1') -ErrorAction Stop
+$capHardware = [guid]::NewGuid()
+$capSource = [guid]::NewGuid()
+$capTarget = [guid]::NewGuid()
+$cap = [pscustomobject]@{ data=[pscustomobject]@{ relations=[pscustomobject]@{
+    self=[pscustomobject]@{ type='hardware'; id=$capHardware.ToString() }
+    parent=[pscustomobject]@{ type='recordingServers'; id=$capSource.ToString() }
+} }; tasks=@([pscustomobject]@{ id='MoveHardware'; displayName='Synthetic' }) }
+$probe = ConvertFrom-XProtectMoveCapability -Response $cap -HardwareId $capHardware -SourceRecorder $capSource -TargetRecorder $capTarget
+Assert-True ($probe.taskAdvertised -and -not $probe.executionAllowed -and -not $probe.parameterSchemaVerified -and $probe.documentedTargetReference -eq ('recordingServers/' + $capTarget.ToString())) 'Advertised task is not execution authorization.'
+$cap.tasks = @()
+$probe = ConvertFrom-XProtectMoveCapability -Response $cap -HardwareId $capHardware -SourceRecorder $capSource -TargetRecorder $capTarget
+Assert-True (-not $probe.taskAdvertised -and -not $probe.executionAllowed) 'Missing task blocks.'
+$cap.tasks = @([pscustomobject]@{ id='MoveHardware' },[pscustomobject]@{ id='MoveHardware' })
+Assert-Throws { ConvertFrom-XProtectMoveCapability -Response $cap -HardwareId $capHardware -SourceRecorder $capSource -TargetRecorder $capTarget } 'Duplicate task blocked.'
+$cap.tasks = @([pscustomobject]@{ id='MoveHardware' })
+$cap.data.relations.parent.id = $capTarget.ToString()
+Assert-Throws { ConvertFrom-XProtectMoveCapability -Response $cap -HardwareId $capHardware -SourceRecorder $capSource -TargetRecorder $capTarget } 'Wrong source ownership blocked.'
+Write-Host 'Read-only move capability assertions passed.'
