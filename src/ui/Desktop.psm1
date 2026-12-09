@@ -20,6 +20,7 @@ function Start-MigrationDesktop {
     foreach ($name in @('Workspace','BrowseWorkspace','Pages','InventoryRole','InventorySql','InventoryGateway','InventoryToken','RunInventory','AdvancedConsole',
         'Operation','OriginProfile','DestinationProfile','SourceInstaller','TargetInstaller','BrowseOrigin','BrowseDestination',
         'BrowseSource','BrowseTarget','RunPlan','PackageFolder','BrowsePackage','BackupConsole','LabConsole','VerifyPackage',
+        'BackupSql','LoadBackupDatabases','BackupSqlIdentity','BackupDatabases','BackupExcluded','BrowseBackupCnf','BackupCnf','ReviewBackupInputs','BackupInputStatus','BackupConfirmation','CreateBackup','BackupProgress',
         'PrepareDestination','UpgradeConsole','SwapConsole','UpgradeEdition','UpgradeFrom','UpgradeTo','UpgradeWindows','UpgradeSql','UpgradeRuntimes','AssessUpgrade',
         'SwapAfter','BrowseSwapAfter','LoadSwapRecorders','SwapOld','SwapNew','SwapHistory','SwapConfirmation','AssessSwap','PlanFile','BrowsePlan','WorkflowMode','CreateWorkflow',
         'WorkflowFolder','BrowseWorkflow','LoadWorkflow','WorkflowConsole','WorkflowProgress','WorkflowStatus',
@@ -31,7 +32,7 @@ function Start-MigrationDesktop {
         if ($null -eq $controls[$name]) { throw "Missing desktop control: $name" }
     }
     $state = @{ worker = $null; pending = $null; task = $null; lastFolder = $null; console = $null; token = $null
-        workflowSummary = $null; workflowFolder = $null; recorderSelection = $null; labSummary = $null; labFolder = $null }
+        workflowSummary = $null; workflowFolder = $null; recorderSelection = $null; labSummary = $null; labFolder = $null; backupSelection = $null; backupInputs = $null }
     $timer = New-Object Windows.Threading.DispatcherTimer
     $timer.Interval = [TimeSpan]::FromMilliseconds(250)
     $taskPath = Join-Path $Root 'src/ui/DesktopTasks.ps1'
@@ -62,7 +63,7 @@ function Start-MigrationDesktop {
     $startTask = {
         param([string]$Task,[hashtable]$Data)
         if ($state.worker -or $state.console) { if ($Data.ContainsKey('token') -and $Data.token) { $Data.token.Dispose() }; return }
-        if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','AssessSwap','CreateLabCoordinator') -and [string]::IsNullOrWhiteSpace($Data.workspace)) {
+        if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','AssessSwap','CreateLabCoordinator','CreateBackup') -and [string]::IsNullOrWhiteSpace($Data.workspace)) {
             if ($Data.ContainsKey('token') -and $Data.token) { $Data.token.Dispose() }
             & $showError 'Seleccione una ruta local absoluta para la carpeta de trabajo.'
             return
@@ -149,6 +150,24 @@ function Start-MigrationDesktop {
         $controls.LabActionConfirmation.Clear()
         $controls.LabEvidence.Clear()
     }.GetNewClosure()
+    $refreshBackup = {
+        $controls.CreateBackup.IsEnabled = [bool]($state.backupSelection -and $state.backupInputs -and $controls.BackupDatabases.SelectedItems.Count -gt 0)
+    }.GetNewClosure()
+    $invalidateBackupSql = {
+        $state.backupSelection = $null
+        $controls.BackupDatabases.ItemsSource = $null
+        $controls.BackupDatabases.IsEnabled = $false
+        $controls.BackupSqlIdentity.Text = 'Consulte la instancia SQL.'
+        $controls.BackupExcluded.Text = ''
+        $controls.BackupConfirmation.Clear()
+        & $refreshBackup
+    }.GetNewClosure()
+    $invalidateBackupInputs = {
+        $state.backupInputs = $null
+        $controls.BackupInputStatus.Text = 'Revise perfil A y CNF.'
+        $controls.BackupConfirmation.Clear()
+        & $refreshBackup
+    }.GetNewClosure()
     $timer.Add_Tick({
         if ($state.console) {
             if (-not $state.console.HasExited) { return }
@@ -158,7 +177,13 @@ function Start-MigrationDesktop {
             $controls.Output.Text = "Consola cerrada (codigo $code). Revise sus resultados; no se confirma exito por cierre."
         }
         elseif ($state.worker) {
-            if (-not $state.pending.IsCompleted) { return }
+            if (-not $state.pending.IsCompleted) {
+                if ($state.task -eq 'CreateBackup' -and $state.worker.Streams.Progress.Count -gt 0) {
+                    $progress = $state.worker.Streams.Progress[$state.worker.Streams.Progress.Count - 1]
+                    $controls.BackupProgress.Text = "$($progress.StatusDescription) | $($progress.PercentComplete)% de bases iniciadas"
+                }
+                return
+            }
             try {
                 $result = $state.worker.EndInvoke($state.pending)
                 if ($null -eq $result -or $result.Count -ne 1) { throw 'Unexpected worker result count.' }
@@ -168,12 +193,37 @@ function Start-MigrationDesktop {
                 if ($state.worker.HadErrors -and $item.status -ne 'desktop-error') { throw 'Worker reported unexpected errors.' }
                 if ($item.status -eq 'desktop-error') {
                     & $showError $item.message
+                    if ($state.task -eq 'CreateBackup') {
+                        $controls.BackupProgress.Text = 'Respaldo no confirmado. Revise carpetas de trabajo; no reutilice paquetes incompletos.'
+                        & $invalidateBackupSql
+                        & $invalidateBackupInputs
+                    }
                     if ($state.task -in @('LoadWorkflow','CreateWorkflow','WorkflowAction')) { & $clearWorkflowActions }
                 if ($state.task -in @('CreateLabCoordinator','LoadLabCoordinator','LabReview','LabAbandon','LabPrepare','LabValidate','LabDiscover','LabInstall','LabRestorePreflight')) { & $clearLab }
                 }
                 else {
                 $state.lastFolder = $item.folder
                 $controls.OpenReport.IsEnabled = [bool]$item.folder
+                if ($item.PSObject.Properties['backupSelection']) {
+                    $state.backupSelection = $item.backupSelection
+                    $controls.BackupSqlIdentity.Text = "SQL: $($item.backupSelection.serverName) | Host: $($item.backupSelection.physicalHost)"
+                    $controls.BackupDatabases.ItemsSource = @($item.backupSelection.rows | Where-Object eligible)
+                    $controls.BackupDatabases.IsEnabled = $true
+                    $excluded = @($item.backupSelection.rows | Where-Object { -not $_.eligible })
+                    $controls.BackupExcluded.Text = "No elegibles (offline, cifradas u otras): $($excluded.Count). Revise cobertura."
+                    & $refreshBackup
+                }
+                if ($item.PSObject.Properties['backupInputs']) {
+                    $state.backupInputs = $item.backupInputs
+                    $controls.BackupInputStatus.Text = "A: $($item.backupInputs.originHost) | Hashes calculados. Revise correspondencia."
+                    & $refreshBackup
+                }
+                if ($item.PSObject.Properties['backupCreated']) {
+                    $controls.PackageFolder.Text = $item.folder
+                    $controls.BackupProgress.Text = 'Paquete verificado. Sin prueba de restauracion.'
+                    & $invalidateBackupSql
+                    & $invalidateBackupInputs
+                }
                 if ($item.PSObject.Properties['recorderSelection']) {
                     $state.recorderSelection = $item.recorderSelection
                     foreach ($pair in @(@{ control='SwapOld'; rows=$item.recorderSelection.old },@{ control='SwapNew'; rows=$item.recorderSelection.new })) {
@@ -317,6 +367,30 @@ function Start-MigrationDesktop {
             action=[string]$controls.WorkflowAction.SelectedItem.Tag; evidence=$controls.WorkflowEvidence.Text; confirmation=$controls.WorkflowConfirmation.Text }
     }.GetNewClosure())
     $controls.AdvancedConsole.Add_Click({ & $startConsole 'Menu' }.GetNewClosure())
+    $controls.BackupSql.Add_TextChanged({ & $invalidateBackupSql }.GetNewClosure())
+    $controls.OriginProfile.Add_TextChanged({ & $invalidateBackupInputs }.GetNewClosure())
+    $controls.BackupCnf.Add_TextChanged({ & $invalidateBackupInputs }.GetNewClosure())
+    $controls.BackupDatabases.Add_SelectionChanged({ $controls.BackupConfirmation.Clear(); & $refreshBackup }.GetNewClosure())
+    $controls.BrowseBackupCnf.Add_Click({ & $pickFile 'BackupCnf' 'CNF (*.cnf)|*.cnf' }.GetNewClosure())
+    $controls.LoadBackupDatabases.Add_Click({
+        if ($state.worker -or $state.console) { return }
+        & $invalidateBackupSql
+        & $startTask 'LoadBackupDatabases' @{ sql=$controls.BackupSql.Text }
+    }.GetNewClosure())
+    $controls.ReviewBackupInputs.Add_Click({
+        if ($state.worker -or $state.console) { return }
+        & $invalidateBackupInputs
+        & $startTask 'ReviewBackupInputs' @{ origin=$controls.OriginProfile.Text; configuration=$controls.BackupCnf.Text }
+    }.GetNewClosure())
+    $controls.CreateBackup.Add_Click({
+        if (-not $state.backupSelection -or -not $state.backupInputs -or $state.backupSelection.endpoint -cne $controls.BackupSql.Text -or $controls.BackupDatabases.SelectedItems.Count -lt 1) { & $showError 'Consulte SQL, seleccione bases y revise archivos.'; return }
+        if ($controls.BackupConfirmation.Text -cne 'CREAR RESPALDO SQL') { & $showError 'Confirme CREAR RESPALDO SQL tras revisar los requisitos.'; return }
+        $names = @($controls.BackupDatabases.SelectedItems | ForEach-Object { $_.name })
+        $controls.BackupProgress.Text = 'Iniciando comprobaciones...'
+        & $startTask 'CreateBackup' @{ workspace=$controls.Workspace.Text; origin=$controls.OriginProfile.Text; configuration=$controls.BackupCnf.Text
+            sql=$controls.BackupSql.Text; serverName=$state.backupSelection.serverName; databases=$names; originHash=$state.backupInputs.originHash
+            configurationHash=$state.backupInputs.configurationHash; confirmation=$controls.BackupConfirmation.Text }
+    }.GetNewClosure())
     $controls.BackupConsole.Add_Click({ & $startConsole 'Backup' }.GetNewClosure())
     $controls.LabConsole.Add_Click({ & $startConsole 'LabRestore' }.GetNewClosure())
     $controls.AssessUpgrade.Add_Click({
@@ -444,6 +518,20 @@ function Start-MigrationDesktop {
             if ($controls.Status.Text -like 'Error*' -or -not $state.lastFolder) { throw ("Upgrade assessment UI failed: " + $controls.Output.Text) }
             $upgradeReport = Get-Content -LiteralPath (Join-Path $state.lastFolder 'upgrade-assessment.json') -Raw | ConvertFrom-Json
             if ($upgradeReport.executionAllowed -ne $false -or $upgradeReport.route.status -ne 'route-unverified') { throw 'Upgrade assessment must remain blocked.' }
+            # No SQL calls: verify input review with synthetic local files and
+            # guard against a backup before the database list is observed.
+            $backupProfile = Join-Path $fixture 'backup-origin.json'
+            $backupCnf = Join-Path $fixture 'fixture.cnf'
+            [IO.File]::WriteAllText($backupProfile,'{"schemaVersion":1,"computerName":"FIX-A","operatorRole":"Origin","detectedRoles":["ManagementServer"],"status":"collected","probes":[]}')
+            [IO.File]::WriteAllText($backupCnf,'synthetic CNF; not a real configuration')
+            $controls.OriginProfile.Text = $backupProfile
+            $controls.BackupCnf.Text = $backupCnf
+            & $clickAndWait $controls.ReviewBackupInputs
+            if (-not $state.backupInputs -or $controls.CreateBackup.IsEnabled) { throw ("Backup review or selection guard failed: " + $controls.Output.Text) }
+            $controls.BackupCnf.Text = $plan
+            if ($state.backupInputs -or $controls.CreateBackup.IsEnabled) { throw 'Stale backup input remained valid.' }
+            $guardResult = & $taskPath -Root $Root -Task 'CreateBackup' -InputData @{ workspace=$fixture; confirmation='INVALID' }
+            if ($guardResult.status -ne 'desktop-error' -or $guardResult.message -notmatch 'CREAR RESPALDO SQL') { throw 'Backup confirmation guard failed.' }
             # Synthetic lab journal: exercise load/abandon, never invoke installation/restore.
             $lab = Join-Path $fixture 'lab'
             $null = New-Item -ItemType Directory -Path $lab

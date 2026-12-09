@@ -137,3 +137,6 @@ Revisión 10C.3: controles gráficos de ensayo y recuperación no destructiva; s
 
 ### Preview 0.9.3
 Descubrimiento e instalación de ensayo desde GUI, preflight de SQL sin restaurar, evidencia de host/A/B reforzada. La distribución 0.9.2 pasó CI completo (ejecución 39); la nueva revisión necesita su propia validación. El procedimiento real sigue limitado a laboratorio.
+
+### Preview 0.9.4
+Respaldo SQL COPY_ONLY guiado desde GUI, selección explícita de bases, hashes de insumos, progreso por etapas y paquete verificado. Requiere host SQL local y CNF manual; excluye vídeo histórico. No certifica migración real.

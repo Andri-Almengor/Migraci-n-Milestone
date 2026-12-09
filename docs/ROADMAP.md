@@ -75,3 +75,6 @@ Corrección de tratamiento de colección de resultados y HadErrors; diagnóstico
 
 ### 10C.4 — 0.9.3
 CI 39 aprobó unitarias, interacción WPF y distribución 0.9.2. Añadidos formularios para descubrimiento e instalación de laboratorio y preflight SQL no mutante, guardas sintéticas de etapa, evidencia vinculada a A/B y espacio agregado por unidad. Restauración real sigue en consola; no se habilita producción. 0.9.3 pendiente de CI y ensayo real.
+
+### 10C.5 — 0.9.4
+Formulario de respaldo, enumeración SQL local, selección manual, revisión de CNF/perfil y hash, progreso por bases, verificación y enlace automático al paquete. Nuevos controles sintéticos. Restauración efectiva sigue en consola hasta ensayo real. CI 41 de 0.9.3 aprobó unitarias, WPF, compilación e instalación; comprobar publicación. 0.9.4 requiere CI propio.

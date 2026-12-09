@@ -91,7 +91,7 @@ FROM sys.databases
 WHERE database_id > 4 AND source_database_id IS NULL
 ORDER BY name
 '@)
-        [pscustomobject]@{ serverName = $identity.serverName; databases = $databases }
+        [pscustomobject]@{ serverName = $identity.serverName; physicalHost = $identity.physicalHost; databases = $databases }
     }
     finally { $connection.Dispose() }
 }

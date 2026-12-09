@@ -115,7 +115,9 @@ function New-MigrationBackupPackage {
         [Parameter(Mandatory)][string]$ConfigurationFile,
         [Parameter(Mandatory)][string]$SqlServer,
         [Parameter(Mandatory)][string]$ExpectedServerName,
-        [Parameter(Mandatory)][ValidateCount(1,100)][string[]]$Databases
+        [Parameter(Mandatory)][ValidateCount(1,100)][string[]]$Databases,
+        [ValidatePattern('\A[A-Fa-f0-9]{64}\z')][string]$ExpectedOriginHash,
+        [ValidatePattern('\A[A-Fa-f0-9]{64}\z')][string]$ExpectedConfigurationHash
     )
     $rootPath = Assert-PackageLocalPath -Path $Root
     if (-not (Test-Path -LiteralPath $rootPath -PathType Container)) {
@@ -123,6 +125,7 @@ function New-MigrationBackupPackage {
     }
     $originPath = Assert-PackageLocalPath -Path $OriginProfile
     $configPath = Assert-PackageLocalPath -Path $ConfigurationFile
+    if ($ExpectedOriginHash -and (Get-FileHash -LiteralPath $originPath -Algorithm SHA256).Hash -ne $ExpectedOriginHash) { throw 'Original profile changed after review.' }
     $profile = Read-MigrationProfile -Path $originPath -Role Origin
     $config = Get-Item -LiteralPath $configPath
     if ($config.PSIsContainer -or $config.Extension -ne '.cnf' -or $config.Length -le 0) {
@@ -130,6 +133,7 @@ function New-MigrationBackupPackage {
     }
     if (@($Databases | Sort-Object -Unique).Count -ne $Databases.Count) { throw 'Duplicate database selection.' }
 
+    if ($ExpectedConfigurationHash -and (Get-FileHash -LiteralPath $configPath -Algorithm SHA256).Hash -ne $ExpectedConfigurationHash) { throw 'Configuration export changed after review.' }
     $selection = Get-SqlBackupSelection -Server $SqlServer
     if ($selection.serverName -ne $ExpectedServerName) { throw 'SQL instance differs from approved selection.' }
     foreach ($name in $Databases) {
@@ -145,16 +149,20 @@ function New-MigrationBackupPackage {
             Get-PackageArtifact -Folder $folder -Name 'origin-profile.json' -Kind 'origin-profile'
             Get-PackageArtifact -Folder $folder -Name 'configuration.cnf' -Kind 'milestone-manual-configuration'
         )
+        if (($ExpectedOriginHash -and $artifacts[0].sha256 -ne $ExpectedOriginHash) -or
+            ($ExpectedConfigurationHash -and $artifacts[1].sha256 -ne $ExpectedConfigurationHash)) { throw 'Copied evidence differs from reviewed inputs.' }
         $backups = @()
         $index = 0
         foreach ($database in $Databases) {
             $index++
             $name = 'database-{0:D4}.bak' -f $index
+            Write-Progress -Activity 'SQL COPY_ONLY backup' -Status "Database $index of $($Databases.Count)" -PercentComplete ([int](100 * ($index - 1) / $Databases.Count))
             Write-Host "SQL backup $index / $($Databases.Count): $database"
             $backup = Invoke-SqlCopyOnlyBackup -Server $SqlServer -ExpectedServerName $ExpectedServerName -Database $database -Path (Join-Path $folder $name)
             $backups += $backup
             $artifacts += Get-PackageArtifact -Folder $folder -Name $name -Kind 'sql-full-copy-only'
         }
+        Write-Progress -Activity 'SQL COPY_ONLY backup' -Status 'Verifying package integrity' -PercentComplete 100
         $manifest = [pscustomobject]@{
             schemaVersion = 1
             status = 'artifacts-created'
@@ -171,6 +179,7 @@ function New-MigrationBackupPackage {
         }
         Write-MigrationJson -Path (Join-Path $folder 'manifest.json') -Data $manifest
         $verified = Test-MigrationBackupPackage -Folder $folder
+        Write-Progress -Activity 'SQL COPY_ONLY backup' -Completed
         [pscustomobject]@{ folder = $folder; verification = $verified }
     }
     catch {

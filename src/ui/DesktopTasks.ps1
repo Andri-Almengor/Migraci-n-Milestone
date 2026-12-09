@@ -23,7 +23,7 @@ foreach ($name in @('Workspace','Inventory','AdvancedInventory','Planning','Back
     Import-Module (Join-Path $Root "src/$name.psm1") -ErrorAction Stop
 }
 $workspace = $null
-if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','AssessSwap','CreateLabCoordinator')) {
+if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','AssessSwap','CreateLabCoordinator','CreateBackup')) {
     $workspace = Get-DesktopLocalItem -Path $InputData.workspace -Kind Folder -Label 'la carpeta de trabajo'
 }
 switch ($Task) {
@@ -59,6 +59,46 @@ switch ($Task) {
         $path = Join-Path $folder 'migration-plan.json'
         Write-MigrationJson -Path $path -Data $report
         return [pscustomobject]@{ folder = $folder; path = $path; status = $report.status; message = ($report.blockers -join [Environment]::NewLine) }
+    }
+    'LoadBackupDatabases' {
+        Import-Module (Join-Path $Root 'src/SqlBackup.psm1') -ErrorAction Stop
+        if ([string]::IsNullOrWhiteSpace($InputData.sql)) { throw 'DMS_INPUT: Indique el endpoint SQL local.' }
+        $selection = Get-SqlBackupSelection -Server $InputData.sql
+        $rows = @(foreach ($db in $selection.databases) {
+            [pscustomobject]@{ name=[string]$db.name; state=[string]$db.state; encrypted=[bool]$db.isEncrypted; eligible=($db.state -eq 'ONLINE' -and $db.isEncrypted -eq $false) }
+        })
+        return [pscustomobject]@{ folder=$null; path=$null; status='databases-observed'; message='Seleccione manualmente todas las bases requeridas. No se presupone que Surveillance sea suficiente.'
+            backupSelection=[pscustomobject]@{ serverName=$selection.serverName; physicalHost=$selection.physicalHost; endpoint=$InputData.sql; rows=$rows } }
+    }
+    'ReviewBackupInputs' {
+        $origin = Get-DesktopLocalItem -Path $InputData.origin -Kind File -Label 'el perfil original A' -Extensions @('.json')
+        $cnf = Get-DesktopLocalItem -Path $InputData.configuration -Kind File -Label 'el CNF exportado manualmente' -Extensions @('.cnf')
+        $originHash = (Get-FileHash -LiteralPath $origin -Algorithm SHA256).Hash
+        $profile = Read-MigrationProfile -Path $origin -Role Origin
+        if ('ManagementServer' -notin $profile.detectedRoles) { throw 'DMS_INPUT: El perfil A debe identificar Management Server.' }
+        if ((Get-FileHash -LiteralPath $origin -Algorithm SHA256).Hash -ne $originHash) { throw 'DMS_INPUT: El perfil cambio durante la lectura.' }
+        $cnfHash = (Get-FileHash -LiteralPath $cnf -Algorithm SHA256).Hash
+        return [pscustomobject]@{ folder=$null; path=$null; status='backup-inputs-reviewed'; message=('Perfil A: ' + $profile.computerName + '. Hashes calculados, no autentican origen.')
+            backupInputs=[pscustomobject]@{ originHash=$originHash; configurationHash=$cnfHash; originHost=$profile.computerName } }
+    }
+    'CreateBackup' {
+        if ($InputData.confirmation -cne 'CREAR RESPALDO SQL') { throw 'DMS_INPUT: Confirme CREAR RESPALDO SQL tras revisar seleccion, permisos, espacio y autorizacion.' }
+        if ([string]::IsNullOrWhiteSpace($InputData.sql) -or [string]::IsNullOrWhiteSpace($InputData.serverName)) { throw 'DMS_INPUT: Consulte la instancia SQL antes de respaldar.' }
+        $names = @($InputData.databases)
+        if ($names.Count -lt 1 -or $names.Count -gt 100 -or @($names | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count) { throw 'DMS_INPUT: Seleccione de 1 a 100 bases de datos elegibles.' }
+        if ($InputData.originHash -notmatch '\A[A-Fa-f0-9]{64}\z' -or $InputData.configurationHash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'DMS_INPUT: Revise primero el perfil y el CNF.' }
+        $origin = Get-DesktopLocalItem -Path $InputData.origin -Kind File -Label 'el perfil original A' -Extensions @('.json')
+        $cnf = Get-DesktopLocalItem -Path $InputData.configuration -Kind File -Label 'el CNF exportado' -Extensions @('.cnf')
+        if ((Get-FileHash -LiteralPath $origin -Algorithm SHA256).Hash -ne $InputData.originHash -or
+            (Get-FileHash -LiteralPath $cnf -Algorithm SHA256).Hash -ne $InputData.configurationHash) { throw 'DMS_INPUT: Los archivos cambiaron. Revise de nuevo los datos del respaldo.' }
+        $profile = Read-MigrationProfile -Path $origin -Role Origin
+        if ('ManagementServer' -notin $profile.detectedRoles) { throw 'DMS_INPUT: Perfil A sin Management Server observado.' }
+        # Existing engine validates the local physical SQL host and selected names
+        # again, and creates only fresh COPY_ONLY backup files.
+        $created = New-MigrationBackupPackage -Root $workspace -OriginProfile $origin -ConfigurationFile $cnf -SqlServer $InputData.sql -ExpectedServerName $InputData.serverName -Databases $names -ExpectedOriginHash $InputData.originHash -ExpectedConfigurationHash $InputData.configurationHash
+        $manifest = Join-Path $created.folder 'manifest.json'
+        $hash = (Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash
+        return [pscustomobject]@{ folder=$created.folder; path=$manifest; status=$created.verification.status; message=('Paquete verificado. SHA-256 del manifiesto: ' + $hash + '. Sin prueba de restauracion; video historico excluido.'); backupCreated=$true }
     }
     'Verify' {
         $package = Get-DesktopLocalItem -Path $InputData.package -Kind Folder -Label 'el paquete de migracion'

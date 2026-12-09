@@ -115,7 +115,23 @@
         <TabItem Header="Respaldos">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
             <TextBlock FontSize="22" FontWeight="SemiBold" Text="Paquete de migración"/>
-            <TextBlock Margin="0,8" TextWrapping="Wrap" Text="El respaldo SQL y el ensayo requieren una consola con aprobación expresa. Use únicamente un laboratorio dedicado para restaurar."/>
+            <TextBlock Margin="0,8" TextWrapping="Wrap" Text="Respaldo SQL COPY_ONLY con checksum. No incluye vídeo histórico. Use únicamente un laboratorio dedicado para restaurar."/>
+            <GroupBox Header="Crear respaldo en el servidor SQL original" Margin="0,8"><StackPanel Margin="8">
+              <TextBlock TextWrapping="Wrap" Text="Ejecute en el equipo físico de SQL, sin clúster ni HADR. Use una carpeta local protegida con acceso para el servicio SQL. Compruebe espacio y autorización. Reutiliza el perfil A de Plan."/>
+              <Label Content="Instancia SQL local"/><TextBox x:Name="BackupSql"/>
+              <Button x:Name="LoadBackupDatabases" HorizontalAlignment="Left" Content="Consultar bases de datos"/>
+              <TextBlock x:Name="BackupSqlIdentity" TextWrapping="Wrap" Text="Sin instancia consultada."/>
+              <Label Content="Bases elegibles (selección múltiple; Ctrl o Mayús)"/>
+              <ListBox x:Name="BackupDatabases" SelectionMode="Extended" Height="135" DisplayMemberPath="name" IsEnabled="False"/>
+              <TextBlock x:Name="BackupExcluded" TextWrapping="Wrap" Foreground="#92400E"/>
+              <Label Content="Configuración CNF exportada manualmente desde Milestone"/>
+              <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseBackupCnf" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="BackupCnf"/></DockPanel>
+              <Button x:Name="ReviewBackupInputs" HorizontalAlignment="Left" Content="Revisar perfil A y CNF"/>
+              <TextBlock x:Name="BackupInputStatus" TextWrapping="Wrap" Text="Sin archivos revisados."/>
+              <Label Content="Confirmación: CREAR RESPALDO SQL"/><TextBox x:Name="BackupConfirmation"/>
+              <Button x:Name="CreateBackup" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Crear paquete SQL + CNF" IsEnabled="False"/>
+              <TextBlock x:Name="BackupProgress" TextWrapping="Wrap" Text="Sin operación activa."/>
+            </StackPanel></GroupBox>
             <WrapPanel><Button x:Name="BackupConsole" Content="Crear respaldo (consola)"/><Button x:Name="LabConsole" Content="Ensayo SQL (consola)"/></WrapPanel>
             <Label Content="Carpeta del paquete transferido" Target="{Binding ElementName=PackageFolder}"/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowsePackage" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="PackageFolder"/></DockPanel>

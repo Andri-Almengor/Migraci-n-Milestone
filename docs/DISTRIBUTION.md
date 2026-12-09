@@ -1,7 +1,7 @@
-# Distribución de Windows — preview 0.9.3
+# Distribución de Windows — preview 0.9.4
 
 ## Descargar
-En GitHub, abrir el Pull Request #1 y la pestaña Checks o Actions. Seleccionar una ejecución exitosa correspondiente al commit deseado. En Artifacts, descargar DMS-XProtect-Migration-Manager-0.9.3-preview. El paquete de Actions contiene ZIP portable, EXE de instalación y archivos .sha256. Si no hay ejecución exitosa con artefacto, no hay distribución validada por CI. Los artefactos expiran a los 14 días. No confundir el ZIP de código fuente de GitHub con la distribución construida.
+En GitHub, abrir el Pull Request #1 y la pestaña Checks o Actions. Seleccionar una ejecución exitosa correspondiente al commit deseado. En Artifacts, descargar DMS-XProtect-Migration-Manager-0.9.4-preview. El paquete de Actions contiene ZIP portable, EXE de instalación y archivos .sha256. Si no hay ejecución exitosa con artefacto, no hay distribución validada por CI. Los artefactos expiran a los 14 días. No confundir el ZIP de código fuente de GitHub con la distribución construida.
 
 ## Instalar la herramienta
 Requisitos: Windows Server con Desktop Experience, PowerShell 5.1 x64, permisos de administrador para instalar en Program Files y aprobación del software por la organización. El EXE preliminar no está firmado; verificar su SHA-256 por canal confiable y respetar controles de ejecución. En Server Core usar CLI desde ZIP portable. No instalar en un servidor de clientes para ejecutar ensayos: usar VM separada y desechable.
