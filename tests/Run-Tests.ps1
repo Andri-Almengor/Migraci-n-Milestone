@@ -674,3 +674,34 @@ $cap.tasks = @([pscustomobject]@{ id='MoveHardware' })
 $cap.data.relations.parent.id = $capTarget.ToString()
 Assert-Throws { ConvertFrom-XProtectMoveCapability -Response $cap -HardwareId $capHardware -SourceRecorder $capSource -TargetRecorder $capTarget } 'Wrong source ownership blocked.'
 Write-Host 'Read-only move capability assertions passed.'
+
+# 10E.4.2: synthetic submission and polling contracts. No network.
+$request=New-XProtectMoveRequest -HardwareId $capHardware -SourceRecorder $capSource -TargetRecorder $capTarget
+Assert-True ($request.method -eq 'POST' -and $request.route -eq ('/hardware/'+$capHardware.ToString()+'?task=MoveHardware') -and $request.body.destinationRecordingServer.id -eq $capTarget.ToString() -and -not $request.executionAllowed) 'Candidate request never authorizes execution.'
+$taskSite=[guid]::NewGuid()
+$taskResponse=[pscustomobject]@{ data=[pscustomobject]@{ state='InProgress'; progress=35; relations=[pscustomobject]@{ self=[pscustomobject]@{type='tasks'; id='33'}; parent=[pscustomobject]@{type='sites'; id=$taskSite.ToString()} } } }
+$observed=ConvertFrom-XProtectMoveTask -Response $taskResponse -TaskId '33' -SiteId $taskSite
+Assert-True ($observed.progress -eq 35 -and $observed.status -eq 'server-task-pending') 'Progress contract.'
+$taskResponse.data.state='Success'; $taskResponse.data.progress=100
+$observed=ConvertFrom-XProtectMoveTask -Response $taskResponse -TaskId '33' -SiteId $taskSite
+Assert-True ($observed.status -eq 'server-success-observation-required' -and -not $observed.completionVerified -and -not $observed.retirementAllowed) 'Server success does not approve migration.'
+Assert-Throws { ConvertFrom-XProtectMoveTask -Response $taskResponse -TaskId '34' -SiteId $taskSite } 'Task identity mismatch.'
+Assert-Throws { ConvertFrom-XProtectMoveTask -Response $taskResponse -TaskId '../33' -SiteId $taskSite } 'Invalid task route.'
+Assert-Throws { ConvertFrom-XProtectMoveTask -Response $taskResponse -TaskId '33' -SiteId ([guid]::NewGuid()) } 'Site mismatch.'
+$taskResponse.data.state='Completed'
+Assert-Throws { ConvertFrom-XProtectMoveTask -Response $taskResponse -TaskId '33' -SiteId $taskSite } 'Unknown terminal result is uncertain.'
+$fixtureRoot=Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
+try {
+    $null=New-Item -ItemType Directory -Path $fixtureRoot
+    foreach ($scenario in @('Accepted','TransportLost','MalformedReceipt')) {
+        $fixtureHardware=[guid]::NewGuid()
+        $fixtureArgs=@{ Folder=$fixtureRoot; HardwareId=$fixtureHardware; SourceRecorder=$capSource; TargetRecorder=$capTarget; Scenario=$scenario }
+        $outcome=Invoke-XProtectMoveFixture @fixtureArgs
+        if ($scenario -eq 'Accepted') {
+            Assert-True ($outcome.status -eq 'synthetic-task-accepted' -and $outcome.taskId -eq '33' -and (Test-Path -LiteralPath $outcome.receiptPath)) 'Synthetic receipt persisted.'
+        } else { Assert-True ($outcome.status -eq 'synthetic-uncertain-no-retry') 'Uncertain submission blocked.' }
+        Assert-Throws { Invoke-XProtectMoveFixture @fixtureArgs } 'Existing intent blocks duplicate submission.'
+    }
+}
+finally { if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force } }
+Write-Host 'Synthetic move submission and task contracts passed.'

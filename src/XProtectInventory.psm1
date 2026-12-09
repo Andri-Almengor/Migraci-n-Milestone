@@ -153,4 +153,94 @@ function Get-XProtectMoveCapability {
     finally { $headers.Clear(); [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
 }
 
-Export-ModuleMember -Function Get-XProtectApiBase, ConvertTo-XProtectInventoryItem, ConvertFrom-XProtectCollectionResponse, Get-XProtectConfigurationInventory, ConvertFrom-XProtectMoveCapability, Get-XProtectMoveCapability
+# Candidate request builder and strict response contracts. There is deliberately
+# no live POST transport until the exact release and storage behavior are certified.
+function New-XProtectMoveRequest {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][guid]$HardwareId,[Parameter(Mandatory)][guid]$SourceRecorder,[Parameter(Mandatory)][guid]$TargetRecorder)
+    if ($HardwareId -eq [guid]::Empty -or $SourceRecorder -eq [guid]::Empty -or $TargetRecorder -eq [guid]::Empty -or $SourceRecorder -eq $TargetRecorder) { throw 'Distinct nonempty move identities required.' }
+    [pscustomobject]@{
+        method='POST'; route=('/hardware/' + $HardwareId.ToString() + '?task=MoveHardware')
+        body=[pscustomobject]@{ destinationRecordingServer=[pscustomobject]@{ type='recordingServers'; id=$TargetRecorder.ToString() } }
+        hardwareId=$HardwareId.ToString(); sourceRecorder=$SourceRecorder.ToString(); targetRecorder=$TargetRecorder.ToString()
+        schemaVerified=$false; executionAllowed=$false
+    }
+}
+
+function ConvertFrom-XProtectMoveReceipt {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Response)
+    if ($Response.PSObject.Properties['error'] -or -not $Response.PSObject.Properties['result'] -or -not $Response.result) { throw 'Missing successful task receipt.' }
+    $result = $Response.result
+    if (-not $result.PSObject.Properties['path'] -or -not $result.path -or $result.path.type -cne 'tasks' -or
+        [string]$result.path.id -cnotmatch '\A[0-9]{1,20}\z' -or $result.state -cnotin @('Idle','InProgress','Success','Error')) { throw 'Unexpected task receipt; never resubmit.' }
+    [pscustomobject]@{ taskId=[string]$result.path.id; state=[string]$result.state; completionVerified=$false; executionAllowed=$false }
+}
+
+function ConvertFrom-XProtectMoveTask {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Response,[Parameter(Mandatory)][string]$TaskId,[Parameter(Mandatory)][guid]$SiteId)
+    if ($TaskId -cnotmatch '\A[0-9]{1,20}\z' -or $SiteId -eq [guid]::Empty -or $Response.PSObject.Properties['error'] -or -not $Response.PSObject.Properties['data'] -or -not $Response.data) { throw 'Invalid task observation.' }
+    $data=$Response.data
+    if ($data.relations.self.type -cne 'tasks' -or [string]$data.relations.self.id -cne $TaskId -or $data.relations.parent.type -cne 'sites' -or [guid]$data.relations.parent.id -ne $SiteId) { throw 'Task or site identity mismatch.' }
+    if ($data.state -cnotin @('Idle','InProgress','Success','Error')) { throw 'Unknown task state; reconcile without retry.' }
+    $progress=$null
+    if ($data.PSObject.Properties['progress']) {
+        $p=0
+        if (-not [int]::TryParse([string]$data.progress,[ref]$p) -or $p -lt 0 -or $p -gt 100) { throw 'Invalid task progress.' }
+        $progress=$p
+    }
+    if ($null -ne $progress -and (($progress -eq 100) -ne ($data.state -in @('Success','Error')))) { throw 'Inconsistent terminal state.' }
+    $errorCode=$null
+    if ($data.PSObject.Properties['errorCode']) {
+        $code=0
+        if ([int]::TryParse([string]$data.errorCode,[ref]$code)) { $errorCode=$code }
+    }
+    [pscustomobject]@{
+        taskId=$TaskId; siteId=$SiteId.ToString(); state=[string]$data.state; progress=$progress; errorCode=$errorCode
+        status=switch ($data.state) { 'Success' { 'server-success-observation-required' }; 'Error' { 'server-error-reconciliation-required' }; default { 'server-task-pending' } }
+        completionVerified=$false; executionAllowed=$false; productionApproved=$false; retirementAllowed=$false
+    }
+}
+
+function Get-XProtectMoveTaskObservation {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][uri]$Gateway,[Parameter(Mandatory)][securestring]$Token,[Parameter(Mandatory)][string]$TaskId,[Parameter(Mandatory)][guid]$SiteId)
+    if ($TaskId -cnotmatch '\A[0-9]{1,20}\z' -or $SiteId -eq [guid]::Empty -or $Token.Length -eq 0) { throw 'Invalid task query.' }
+    $base=Get-XProtectApiBase -Gateway $Gateway
+    $pointer=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($Token)
+    $headers=@{}
+    try {
+        $headers.Authorization='Bearer '+[Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
+        try {
+            $response=Invoke-RestMethod -Method Get -Uri ($base+'/tasks/'+$TaskId) -Headers $headers -MaximumRedirection 0 -TimeoutSec 30 -ErrorAction Stop
+            ConvertFrom-XProtectMoveTask -Response $response -TaskId $TaskId -SiteId $SiteId
+        }
+        catch { throw 'Task unavailable or response not recognized. Do not resubmit or infer success; reconcile topology and recordings.' }
+    }
+    finally { $headers.Clear(); [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
+}
+
+# Synthetic transport only. A durable, exclusive intent precedes the simulated
+# submission. A crash or malformed receipt leaves the intent and blocks replay.
+function Invoke-XProtectMoveFixture {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Folder,[Parameter(Mandatory)][guid]$HardwareId,[Parameter(Mandatory)][guid]$SourceRecorder,
+        [Parameter(Mandatory)][guid]$TargetRecorder,[Parameter(Mandatory)][ValidateSet('Accepted','TransportLost','MalformedReceipt')][string]$Scenario)
+    Import-Module (Join-Path $PSScriptRoot 'Workspace.psm1') -ErrorAction Stop
+    Import-Module (Join-Path $PSScriptRoot 'BackupPackage.psm1') -ErrorAction Stop
+    $local=Assert-PackageLocalPath -Path $Folder
+    if (-not (Test-Path -LiteralPath $local -PathType Container)) { throw 'Existing synthetic workspace required.' }
+    $request=New-XProtectMoveRequest -HardwareId $HardwareId -SourceRecorder $SourceRecorder -TargetRecorder $TargetRecorder
+    $intentPath=Join-Path $local ('fixture-'+$request.hardwareId+'-intent.json')
+    $receiptPath=Join-Path $local ('fixture-'+$request.hardwareId+'-receipt.json')
+    Write-MigrationJson -Path $intentPath -Data ([pscustomobject]@{ mode='SyntheticOnly'; request=$request; createdAtUtc=[DateTime]::UtcNow.ToString('o'); executionAllowed=$false })
+    if ($Scenario -eq 'TransportLost') { return [pscustomobject]@{ status='synthetic-uncertain-no-retry'; executionAllowed=$false } }
+    $response=if ($Scenario -eq 'Accepted') { [pscustomobject]@{ result=[pscustomobject]@{ state='Idle'; path=[pscustomobject]@{ type='tasks'; id='33' } } } } else { [pscustomobject]@{ result=[pscustomobject]@{ state='Idle' } } }
+    try { $receipt=ConvertFrom-XProtectMoveReceipt -Response $response }
+    catch { return [pscustomobject]@{ status='synthetic-uncertain-no-retry'; executionAllowed=$false } }
+    Write-MigrationJson -Path $receiptPath -Data ([pscustomobject]@{ mode='SyntheticOnly'; intentSha256=(Get-FileHash -LiteralPath $intentPath -Algorithm SHA256).Hash; receipt=$receipt; executionAllowed=$false })
+    [pscustomobject]@{ status='synthetic-task-accepted'; taskId=$receipt.taskId; receiptPath=$receiptPath; executionAllowed=$false }
+}
+
+Export-ModuleMember -Function Get-XProtectApiBase, ConvertTo-XProtectInventoryItem, ConvertFrom-XProtectCollectionResponse, Get-XProtectConfigurationInventory, ConvertFrom-XProtectMoveCapability, Get-XProtectMoveCapability, New-XProtectMoveRequest, ConvertFrom-XProtectMoveReceipt, ConvertFrom-XProtectMoveTask, Get-XProtectMoveTaskObservation, Invoke-XProtectMoveFixture

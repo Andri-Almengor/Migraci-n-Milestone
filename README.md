@@ -158,3 +158,6 @@ Comprobaciones por lote y cámara, adjuntos SHA-256 y borradores reabribles desd
 
 ### Preview 0.9.11 — descubrimiento oficial de MoveHardware
 Nuevo modo ProbeApi en Start-RecorderTransition.ps1: inventario vivo y anuncio de tarea REST mediante GET, informe ligado al lote pendiente. No ejecuta movimiento; revisión de laboratorio y CI pendientes. Véase docs/ROLE-SWAP.md.
+
+### Preview 0.9.12 — contrato de envío y seguimiento
+Simulación de envío con intención persistida, manejo de pérdida de respuesta y bloqueo de repetición; consulta real de tarea REST por GET desde lote piloto abierto. POST real deshabilitado; certificación pendiente. Consulte docs/ROLE-SWAP.md.

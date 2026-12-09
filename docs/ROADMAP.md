@@ -102,3 +102,6 @@ Editor gráfico de revisión del lote abierto, adjuntos SHA-256 y guardado/reape
 
 ### 10E.4.1 — 0.9.11
 Integración oficial MIP VMS REST de solo lectura: ProbeApi comprueba topología viva, identidad de Gateway/sitio y anuncio MoveHardware del lote pendiente. Informe con hashes y referencia de parámetro documentado; no POST, no TaskCleanup, no aprobación. Pruebas sintéticas de contrato. Pendientes: verificar respuestas reales 2024 R2, compatibilidad/edición/build y almacenamiento, implementar y certificar adaptador de ejecución con diario de intención y recuperación. CI propio pendiente.
+
+### 10E.4.2 — 0.9.12 (partial execution integration)
+Candidate POST descriptor, durable synthetic intent/receipt, no replay after uncertainty, strict numeric task ID and task/site validation, live GET InspectApiTask in an open single-hardware batch. The operator-supplied receipt is not proof of hardware association. No real POST transport or cleanup, no certification. Exact version schema, storage/device pack/connectivity preflight, live execution gate and recovery still outstanding. CI pending.

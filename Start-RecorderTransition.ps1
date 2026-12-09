@@ -2,11 +2,11 @@
 # This script cannot move hardware, change services, retire recorders or delete media.
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('Plan','Status','Begin','Template','Record','ProbeApi')][string]$Mode,
+    [Parameter(Mandatory)][ValidateSet('Plan','Status','Begin','Template','Record','ProbeApi','InspectApiTask')][string]$Mode,
     [string]$OutputRoot,[string]$JournalFolder,[string]$PlanHash,[string]$Profile,
     [guid]$SourceRecorder,[guid]$TargetRecorder,[ValidateRange(1,50)][int]$BatchSize=5,
     [string]$ResultsFile,[string]$EvidenceFolder,[string]$Confirmation,
-    [uri]$Gateway,[securestring]$Token
+    [uri]$Gateway,[securestring]$Token,[string]$TaskReceiptFile
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -112,6 +112,32 @@ try {
     if ($Mode -eq 'Status') {
         [pscustomobject]@{ folder=$localFolder; status=$state; reviewedBatches=$reviewed; totalBatches=$sequence.batches.Count; nextBatch=$next; nextHardware=if ($null -ne $next) { $sequence.batches[$next-1].hardwareIds } else { @() }; productionApproved=$false; retirementAllowed=$false }
         return
+    }
+    if ($Mode -eq 'InspectApiTask') {
+        if ($state -ne 'awaiting-observation' -or @($sequence.batches[$next-1].hardwareIds).Count -ne 1 -or $Confirmation -cne 'CONSULTAR TAREA DE ENSAYO') { throw 'Open single-hardware lab batch and explicit confirmation required.' }
+        if (-not $Gateway -or $env:COMPUTERNAME -ine $sequence.managementHost) { throw 'Run only on the observed lab management host.' }
+        Import-Module (Join-Path $PSScriptRoot 'src/XProtectInventory.psm1') -ErrorAction Stop
+        $gatewayBase=Get-XProtectApiBase -Gateway $Gateway
+        $probes=@($base.data.advancedProbes | Where-Object { $_.name -eq 'xprotectConfiguration' -and $_.status -eq 'observed' })
+        if ($probes.Count -ne 1 -or -not $probes[0].data.PSObject.Properties['gateway'] -or $gatewayBase -cne $probes[0].data.gateway) { throw 'Gateway must match baseline.' }
+        $entry=Read-LocalJson $TaskReceiptFile
+        $receipt=ConvertFrom-XProtectMoveReceipt -Response $entry.data
+        $ownedToken=$false
+        if (-not $Token) { $Token=Read-Host 'Token temporal del Gateway de laboratorio' -AsSecureString; $ownedToken=$true }
+        try {
+            $task=Get-XProtectMoveTaskObservation -Gateway $Gateway -Token $Token -TaskId $receipt.taskId -SiteId $sequence.siteId
+            $output=New-MigrationWorkspace -Root $localFolder
+            $path=Join-Path $output 'api-task-observation.json'
+            Write-MigrationJson -Path $path -Data ([pscustomobject]@{
+                schemaVersion=1; mode='OperatorSuppliedTaskReceiptObservationOnly'; planSha256=$PlanHash; intentSha256=$intent.sha256
+                batchNumber=$next; expectedHardware=$sequence.batches[$next-1].hardwareIds[0]; receiptSha256=$entry.sha256
+                createdAtUtc=[DateTime]::UtcNow.ToString('o'); observation=$task
+                taskHardwareAssociationVerified=$false; executionAllowed=$false; productionApproved=$false; retirementAllowed=$false
+            })
+            [pscustomobject]@{ status=$task.status; taskId=$task.taskId; progress=$task.progress; path=$path; taskHardwareAssociationVerified=$false; executionAllowed=$false; retirementAllowed=$false }
+            return
+        }
+        finally { if ($ownedToken -and $Token) { $Token.Dispose() } }
     }
     if ($Mode -eq 'ProbeApi') {
         if ($state -ne 'pending' -or $Confirmation -cne 'CONSULTAR API DE ENSAYO') { throw 'Pending batch and explicit lab confirmation required.' }
