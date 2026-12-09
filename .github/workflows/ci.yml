@@ -22,3 +22,18 @@ jobs:
       - name: Run unit tests
         shell: powershell
         run: .\tests\Run-Tests.ps1
+      - name: Load WPF desktop controls
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -STA -File .\Start-Desktop.ps1 -SmokeTest
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop smoke test failed.' }
+      - name: Build portable preview
+        shell: powershell
+        run: .\build\New-PortablePackage.ps1
+      - name: Upload portable preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: DMS-XProtect-Migration-Manager-preview
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14

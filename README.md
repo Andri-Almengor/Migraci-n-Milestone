@@ -2,7 +2,13 @@
 
 Herramienta interna de DMS para preparar migraciones y actualizaciones de Milestone XProtect en Windows Server.
 
-**Estado: fase 07 — diagnóstico, respaldos, ensayo SQL, coordinación, compatibilidad y evaluación del intercambio de roles. No ejecuta instalaciones, restauraciones ni movimientos de producción.**
+**Estado: fase 08 — interfaz gráfica preliminar integrada con diagnóstico, respaldo, ensayo SQL, coordinación y evaluaciones. No ejecuta instalaciones, restauraciones ni movimientos de producción.**
+
+## Interfaz gráfica (previsualización)
+
+En Windows Server con Desktop Experience, ejecutar `Start-Desktop.cmd` o `powershell.exe -NoProfile -STA -File .\Start-Desktop.ps1`. Permite elegir carpeta de trabajo, generar inventarios y planes, verificar paquetes, preparar destino y consultar progreso persistente. Los módulos interactivos especializados se abren en consola. No es una herramienta certificada para producción.
+
+Para crear el ZIP portable: `.\build\New-PortablePackage.ps1`. Ver [guía de escritorio y distribución](docs/DESKTOP.md).
 
 ## Inicio rápido
 
@@ -58,6 +64,9 @@ Opción 11 evalúa el traslado de hardware de B a A, compara IDs antes/después 
 
 ## Estructura
 
+- `src/ui/`: interfaz WPF y tareas en segundo plano.
+- `Start-Desktop.cmd` y `Start-Desktop.ps1`: lanzamiento gráfico.
+- `build/New-PortablePackage.ps1`: distribución portable con lista explícita de archivos.
 - `src/RoleSwap.psm1`: topología y comparación por GUID, protección del histórico.
 - `src/RoleSwapConsole.psm1`: selección de grabadores y reportes.
 - `config/compatibility/catalog.json`: requisitos y transiciones documentadas por edición.

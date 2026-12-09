@@ -1,0 +1,19 @@
+# Guía de escritorio — versión preliminar
+
+## Requisitos
+Windows Server con Desktop Experience, Windows PowerShell 5.1 de 64 bits, acceso a WPF y permisos apropiados. Server Core: usar Start-Migration.ps1. No se solicita elevación automática, no se cambia ExecutionPolicy. Si la organización bloquea scripts sin firma, solicitar aprobación por su procedimiento; no desactivar protecciones. El ZIP no está firmado.
+
+## Iniciar
+Extraer el paquete completo en una carpeta local confiable. Ejecutar Start-Desktop.cmd o powershell.exe -NoProfile -STA -File .\Start-Desktop.ps1. Crear previamente una carpeta de trabajo local protegida (ACL para operador y, cuando corresponda, servicio SQL). Seleccionarla en el encabezado. No colocar datos de clientes en GitHub.
+
+## Uso
+1. Inventario: seleccionar A o B, opcionalmente SQL. Generar perfil; repetir en el otro equipo y transferir por canal seguro. Para API XProtect con token usar botón de consola y opción 4.
+2. Plan: seleccionar modalidad, perfiles e instalador original; si se actualiza, también objetivo. Generar propuesta bloqueada.
+3. Respaldos: abrir consola para respaldo y CNF manual; revisar requisitos en BACKUP.md. Seleccionar paquete para verificar SHA-256. El ensayo SQL exige un tercer host dedicado; no es una operación para A/B.
+4. Preparación: reutilizar paquete y perfil B/instalador original. Consultar compatibilidad y movimiento mediante sus consolas.
+5. Seguimiento: crear flujo de preparación o simulación a partir del plan, consultar progreso y abrir consola para registrar pasos. En consola seleccionar abrir flujo existente e indicar su ruta; las rutas de la interfaz no se transfieren a la consola. Cerrar consola antes de iniciar otra acción. Tras reinicio volver a seleccionar carpeta del flujo.
+
+Los botones gráficos ejecutan los módulos existentes en un runspace independiente para no congelar la ventana. El indicador de actividad no es progreso porcentual de una instalación; el porcentaje de seguimiento cuenta etapas revisadas o simuladas. No cerrar a la fuerza una consola SQL. El código de salida de la consola no acredita éxito. Se puede abrir la carpeta del último resultado; revisar JSON con un editor local.
+
+## Distribución
+Desde el repositorio ejecutar .\build\New-PortablePackage.ps1 -OutputDirectory D:\Distribucion (carpeta nueva o sin el ZIP previo). Genera ZIP portable y SHA-256. No incluye instaladores de Milestone, backups, perfiles ni licencias. GitHub Actions intenta construir el ZIP después de pruebas y comprobación de carga XAML; no es una publicación certificada ni un instalador EXE. Verificar hash por un canal confiable. No ejecutar en producción sin completar adaptadores y validaciones.

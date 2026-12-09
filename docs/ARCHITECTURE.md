@@ -43,3 +43,6 @@ UpgradeCompatibility resuelve rutas dirigidas por transiciones documentadas y ev
 
 ## Adaptadores fase 07
 RoleSwap compara topología observada de un sitio único mediante GUID, no nombres de cámara. Los resultados son evidencia parcial de configuración, no pruebas de video. RoleSwapConsole genera JSON y CSV con comprobaciones manuales pendientes. No se altera identidad, almacenamiento ni configuración. Mantener el grabador B y su histórico hasta decisión aprobada; la estrategia de exportación no implica histórico integrado.
+
+## Adaptador gráfico fase 08
+Desktop.psm1 carga MainWindow.xaml, mantiene una sola operación activa y consume DesktopTasks.ps1 por runspace independiente. La interfaz no reimplementa las reglas del motor. Las operaciones que requieren entradas manuales especializadas se abren en el CLI con modos fijos y no reciben secretos ni argumentos controlados por texto libre. El ZIP se arma desde una lista de rutas de código y documentación, sin copiar workspace ni instaladores. La fase 09 debe conectar adaptadores reales con el coordinador antes de aprobar producción.

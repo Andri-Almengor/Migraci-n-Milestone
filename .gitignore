@@ -40,3 +40,5 @@ obj/
 
 **/role-swap-assessment.json
 **/camera-validation.csv
+
+/artifacts/

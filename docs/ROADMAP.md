@@ -33,3 +33,9 @@ Implementado catálogo inicial Professional+ y motor de rutas explícitas, requi
 
 ## Avance fase 07
 Implementada evaluación de intercambio A/B, validación estructural de topología, comparación antes/después por GUID y hoja de trabajo por cámara. Pendientes: validar API real, instalaciones y registro, traslado efectivo, control de video nuevo/histórico, Evidence Lock, estrategia de medios y retiro seguro. La fase no permite ejecutar movimientos ni retiro.
+
+## Avance fase 08
+Implementada interfaz WPF en español, selección de archivos, tareas en runspace, lanzamiento controlado de consolas, consulta de progreso y empaquetado ZIP por lista explícita. Añadida validación de carga XAML y construcción de ZIP en CI. Pendientes pruebas de interacción visual, empaquetado confirmado, firma y compatibilidad en Windows Server real.
+
+## Fase 09 — integración y certificación (pendiente)
+Completar adaptadores reales de instalación/migración/actualización y movimiento según edición/build; integrar operaciones externas con el coordinador y reconciliación real, asegurar credenciales y dependencias, verificar API, SQL y recuperación en laboratorio, resolver fallos de CI, validar instalación y uso en Windows Server, y probar escenario completo 2024 R2 antes de autorizar producción. No equiparar la finalización de las ocho primeras implementaciones con una migración automatizada lista para clientes.

@@ -17,3 +17,6 @@ Opción 9: crear o reabrir un flujo persistente de preparación o simulación de
 Opción 10: evaluación de versiones e instaladores para actualización. Ver [compatibilidad](UPGRADE.md). No permite ejecutar actualizaciones.
 
 Opción 11: evaluar intercambio de funciones con inventarios avanzados, GUIDs confirmados y comparación antes/después. Ver [intercambio](ROLE-SWAP.md). No ejecuta cambios ni autoriza retiro del grabador B.
+
+## Interfaz gráfica
+En Desktop Experience ejecutar Start-Desktop.cmd. Seleccionar carpeta local protegida, completar Inventario, Plan, Respaldos, Preparación y Seguimiento. Las funciones de respaldo, ensayo SQL, API avanzada, revisión de flujo, actualización e intercambio mantienen entradas manuales por consola. Consultar [DESKTOP.md](DESKTOP.md). Server Core conserva el CLI.
