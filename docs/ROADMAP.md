@@ -129,3 +129,6 @@ Adaptador experimental de POST MoveHardware para primer hardware de ensayo aisla
 
 ### 11D.2 — 0.9.20
 Panel piloto API en Traslado por lotes, editor común de ocho checks, archivo/hash separados, token seguro en memoria, confirmaciones explícitas, worker restringido a SubmitApiPilot/ObserveApiPilot, estado y task ID persistido, porcentaje consultado manualmente. Acciones deshabilitadas al cambiar diario o tras reconciliar; revalidación en motor. Sin ejecución real en CI. Compatibilidad y ensayo Milestone pendientes.
+
+### 11D.3A — 0.9.21
+Diario CLI de corte A/B manual con plan ligado a manifiesto, estados de servicios observados por nombre exacto, comparación de sitio/GUID antes de traslado, detección de doble gestión, evidencia y recuperación sin reintento. No ejecuta corte, reconfiguración, instalación ni rollback real. CI y prueba integral del diario pendientes; integración WPF y adaptadores certificados siguientes.

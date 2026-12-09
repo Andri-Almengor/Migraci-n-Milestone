@@ -809,3 +809,33 @@ Write-Host 'Synthetic move submission and task contracts passed.'
 $pilotChecklist=New-RecorderApiPilotTemplate -Sequence $sequence -PlanHash ('A'*64) -IntentHash ('B'*64) -LabConfigHash ('C'*64)
 Assert-True ($pilotChecklist.mode -eq 'RecorderApiPilotPreflight' -and $pilotChecklist.checks.Count -eq 8 -and @($pilotChecklist.checks | Where-Object result -ne 'not-tested').Count -eq 0 -and -not $pilotChecklist.productionApproved) 'Pilot prerequisites cannot default to passed.'
 Assert-Throws { New-RecorderApiPilotTemplate -Sequence $sequence -PlanHash 'bad' -IntentHash ('B'*64) -LabConfigHash ('C'*64) } 'Pilot basis hash required.'
+
+# 11D.3: sampled A/B service and topology states. No service changes.
+Import-Module (Join-Path $root 'src/RoleCutover.psm1')
+function Add-CutoverServices($Profile,[string]$Mgmt,[string]$Rec) {
+    $clone=$Profile | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+    $clone | Add-Member -NotePropertyName probes -NotePropertyValue @([pscustomobject]@{ name='services'; status='ok'; data=@([pscustomobject]@{Name='FixtureManagement';State=$Mgmt},[pscustomobject]@{Name='FixtureRecording';State=$Rec}) }) -Force
+    $clone
+}
+$cutA=Add-CutoverServices $beforeRole 'Running' 'Stopped'
+$cutB=Add-CutoverServices $destinationRole 'Stopped' 'Running'
+$cutArgs=@{ Baseline=$beforeRole; A=$cutA; B=$cutB; HostB='FIX-B'; ManagementService='FixtureManagement'; RecordingService='FixtureRecording'; OldRecorder=$oldRecorder }
+$c=Compare-RoleCutoverObservation @cutArgs
+Assert-True ($c.status -eq 'before-cutover-observed' -and -not $c.executionAllowed) 'Initial A/B cutover state.'
+$cutArgs.B=Add-CutoverServices $destinationRole 'Running' 'Running'
+$c=Compare-RoleCutoverObservation @cutArgs
+Assert-True ($c.status -eq 'stop-dual-management') 'Dual management must block.'
+$cutArgs.A=Add-CutoverServices $beforeRole 'Stopped' 'Stopped'
+$cutManagement=New-FixtureRoleProfile -HostName 'FIX-B' -Role Destination -Recorders @((New-FixtureRecorder -Id $oldRecorder -Units @($unit)),(New-FixtureRecorder -Id $otherRecorder))
+$cutArgs.B=Add-CutoverServices $cutManagement 'Running' 'Running'
+$c=Compare-RoleCutoverObservation @cutArgs
+Assert-True ($c.status -eq 'management-on-b-observed-review-required') 'Management observed on B with unchanged topology.'
+$cutArgs.B=Add-CutoverServices $cutManagement 'Running' 'Stopped'
+$c=Compare-RoleCutoverObservation @cutArgs
+Assert-True ($c.status -eq 'stop-unknown-or-intermediate') 'B recording service stopped must block.'
+$cutArgs.B=Add-CutoverServices $afterRole 'Running' 'Running'
+$cutArgs.A=Add-CutoverServices $beforeRole 'Stopped' 'Running'
+$cutArgs.NewRecorder=$newRecorder
+$c=Compare-RoleCutoverObservation @cutArgs
+Assert-True ($c.status -eq 'stop-unknown-or-intermediate') 'Hardware already moved and missing storage cannot certify role cutover.'
+Write-Host 'A/B cutover observation assertions passed.'

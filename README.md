@@ -185,3 +185,6 @@ CLI aislado para un único hardware con preflight, intención persistida, POST o
 
 ### Preview 0.9.20 — panel de piloto API
 Interfaz de preflight y envío experimental único, seguimiento manual por ID persistido, sin reintentos. Solo laboratorio; CI y certificación real pendientes.
+
+### Preview 0.9.21 — diario A/B
+Start-RoleCutover.ps1 registra corte manual, compara servicios y topología, guarda evidencias y bloquea repetición. No cambia servicios ni SQL. CI y laboratorio pendientes.

@@ -23,7 +23,7 @@ foreach ($item in @($manifest.files)) {
     }
     $seen[$relative] = $true
 }
-foreach ($required in @('Start-Desktop.ps1','Start-Migration.ps1','Start-IntegrationReview.ps1','src/ui/MainWindow.xaml','src/LabCoordinator.psm1','config/compatibility/catalog.json')) {
+foreach ($required in @('Start-Desktop.ps1','Start-Migration.ps1','Start-IntegrationReview.ps1','Start-RoleCutover.ps1','src/RoleCutover.psm1','src/ui/MainWindow.xaml','src/LabCoordinator.psm1','config/compatibility/catalog.json')) {
     if (-not $seen.ContainsKey($required)) { throw "Missing required payload: $required" }
 }
 foreach ($file in @(Get-ChildItem -LiteralPath $base -Recurse -Force)) {
