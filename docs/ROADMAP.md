@@ -87,3 +87,6 @@ El formulario gráfico de restore reutiliza los nuevos controles de preflight y 
 
 ### 10D.1 — kit funcional 0.9.6
 CI 47 de 0.9.5 aprobado, distribución publicada. Nuevo expediente funcional derivado de coordinador revisado, hashes y topología real observada; checklist por grabador/cámara y revisión de evidencias. Export/Assess por PowerShell, sin operaciones externas ni autorización de producción. Pruebas sintéticas añadidas; el ensayo XProtect real aún requiere VM, instalador y licencia autorizados.
+
+### 10D.2 — 0.9.7
+CI 49 de 0.9.6 aprobado y artefacto publicado. Registro funcional gráfico, adjuntos SHA-256, resultados pendientes/fallidos/aprobados por operador, guardado y reapertura con validación. Nuevas pruebas sintéticas. Pendiente CI de esta revisión y entorno XProtect real; no habilita cambios A/B.
