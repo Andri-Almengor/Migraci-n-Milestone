@@ -97,3 +97,12 @@ CI ejecuta `tests/Test-IntegratedEvidence.ps1` en Windows PowerShell 5.1. Usa ar
 - [ ] Completar coordinador, referencia previa y primer lote abierto; verificar 8 comprobaciones y hash de preflight.
 - [ ] Ensayar rechazo de hash/host/topología incorrectos sin POST. En laboratorio real autorizado, ejecutar una única solicitud y observar tarea persistida. No repetir ante pérdida de respuesta; conciliar externamente.
 - [ ] Confirmar reproducción, Evidence Locks, almacenamiento y retención antes de Record. Nunca retirar origen. Sin certificación real por CI.
+
+## 11E.1 — expediente de aceptación (0.9.25)
+Solo laboratorio desechable. Preparar A y B aislados y VM de recuperación, instalar versión exacta y crear grabaciones de prueba con cámaras habilitadas y deshabilitadas. Conservar distribución y hash por canal independiente. Antes de operar acordar RTO (tiempo máximo de recuperación) y RPO (pérdida de datos máxima tolerada), medir intervalos UTC, tiempo de recuperación y huecos reales por cámara. No se fijan umbrales universales. Ejemplo de planificación (sustituir todos los valores por los reales del laboratorio, no producción):
+
+```powershell
+.\Start-LabAcceptance.ps1 -Mode Plan -OutputRoot 'D:\Lab\evidencias' -Scenario SameVersion -HostA 'LAB-A' -HostB 'LAB-B' -SiteId '<GUID>' -Edition 'Professional+' -SourceRelease '2024 R2' -TargetRelease '2024 R2' -SourceBuild '<build>' -TargetBuild '<build>' -DistributionHash '<SHA256>' -Confirmation 'PLANIFICAR ENSAYO AISLADO'
+```
+
+Conservar hash del plan. Completar copia de plantilla (operator, result, evidenceFile, evidenceSha256), sin cambiar instrucciones ni banderas. 17 pruebas en SameVersion; WithUpgrade añade tres y exige releases distintos, sin autorizar una ruta. Ensayos manual y API en escenarios separados; no mover el mismo hardware dos veces por el mismo intento. Registrar resultados con `Start-LabAcceptance.ps1 -Mode Assess -OutputRoot ... -PlanFile ... -PlanHash ... -ResultsFile ... -EvidenceFolder ... -Confirmation 'REGISTRAR ENSAYO AISLADO'`. `Template` permite recuperar plantilla original sin resultados. Mantener pendientes si faltan pruebas; los fallos exigen revisión antes de continuar. El expediente valida integridad de archivos, no ejecuta ni revalida automáticamente los diarios enlazados, contenido, RTO/RPO o aislamiento. Ejecutar auditorías individuales y conservar sus expedientes originales; la revisión independiente debe comprobarlos. No autoriza producción, actualización, recuperación o retiro de B. CI sintético no es ensayo real. 

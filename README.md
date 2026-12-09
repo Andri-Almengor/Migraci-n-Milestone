@@ -197,3 +197,6 @@ Lista de componentes por GUID, comprobación de build registrado, requisitos y c
 
 ### Preview 0.9.24 — revisión posterior de actualización
 Comparación de build, topología y almacenamiento observado, expediente funcional y diagnóstico de recuperación CLI/WPF. No autoriza upgrade ni rollback. CI pendiente.
+
+### Preview 0.9.25 — expediente de aceptación en laboratorio
+Start-LabAcceptance.ps1 genera plan y lista de 17/20 pruebas, verifica evidencias y registra fallos/pendientes. No realiza pruebas reales ni certifica producción. CI y ensayo real pendientes.

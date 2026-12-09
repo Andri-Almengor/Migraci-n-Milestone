@@ -141,3 +141,6 @@ Revisión de actualización por componente y GUID, perfil Destination, build dec
 
 ### 11D.4B — 0.9.24
 Revisión posterior CLI/WPF ligada al informe previo por hash y perfil conservado, compara build registrado, sitio, GUID, estados, asignaciones y campos observados de almacenamiento. Plantilla funcional y evaluación por operador, sin reintento/downgrade/rollback automático. CI pendiente; ruta de actualización y laboratorio real siguen sin certificar.
+
+### 11E.1 — 0.9.25
+Kit CLI de aceptación real con plan hash, escenarios misma versión (17 checks) y con actualización (20), evidencias del operador, mediciones solicitadas de RTO/RPO, revisión independiente y expediente de fallos/pendientes. Incluido en distribución y pruebas sintéticas. No valida automáticamente contenido, medidas ni diarios integrados. 11E.2 ensayo real pendiente de infraestructura, licencia y operador; CI propio pendiente.

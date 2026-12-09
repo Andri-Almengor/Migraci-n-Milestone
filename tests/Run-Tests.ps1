@@ -870,3 +870,44 @@ Assert-True ($changed.status -eq 'topology-or-storage-differences-stop' -and -no
 $postAfter.computerName='WRONG'
 Assert-Throws { Get-UpgradePostObservation -Review $componentReview -Before $postBefore -After $postAfter } 'Different management host rejected.'
 Write-Host 'Post-upgrade synthetic observation checks passed.'
+
+# 11E.1: acceptance planning and evidence validation only, never real actions.
+$acceptTemp=Join-Path ([IO.Path]::GetTempPath()) ('DMS-accept-'+[guid]::NewGuid().ToString('N'))
+try {
+    $null=New-Item -ItemType Directory -Path $acceptTemp
+    $acceptRunner=Join-Path $root 'Start-LabAcceptance.ps1'
+    $acceptArgs=@{ OutputRoot=$acceptTemp; HostA='LAB-A'; HostB='LAB-B'; SiteId=$site; Edition='Professional+'; SourceRelease='2024 R2'; TargetRelease='2024 R2'; SourceBuild='24.2.1.0'; TargetBuild='24.2.1.0'; DistributionHash=('A'*64); Confirmation='PLANIFICAR ENSAYO AISLADO' }
+    $acceptPlan=& $acceptRunner -Mode Plan @acceptArgs
+    $acceptTemplate=Get-Content -LiteralPath $acceptPlan.templatePath -Raw -Encoding UTF8 | ConvertFrom-Json
+    Assert-True ($acceptPlan.status -eq 'planned-not-executed' -and $acceptTemplate.checks.Count -eq 17 -and -not $acceptPlan.liveLabCertified) 'Same-version acceptance checklist.'
+    $upgradeArgs=$acceptArgs.Clone(); $upgradeArgs.TargetRelease='2026 R2'; $upgradeArgs.TargetBuild='26.2.1.0'
+    Assert-Throws { & $acceptRunner -Mode Plan @upgradeArgs } 'Same-version mode must reject changing release.'
+    $upgradePlan=& $acceptRunner -Mode Plan -Scenario WithUpgrade @upgradeArgs
+    $upgradeTemplate=Get-Content -LiteralPath $upgradePlan.templatePath -Raw -Encoding UTF8 | ConvertFrom-Json
+    Assert-True ($upgradeTemplate.checks.Count -eq 20 -and @($upgradeTemplate.checks | Where-Object id -eq 'upgrade-route').Count -eq 1) 'Upgrade case adds explicit route evidence.'
+    $acceptContext=@{ OutputRoot=$acceptTemp; PlanFile=$acceptPlan.path; PlanHash=$acceptPlan.planHash }
+    $acceptTemplate.operator='Synthetic CI fixture'
+    $pending=Join-Path $acceptTemp 'pending.json'
+    Write-MigrationJson -Path $pending -Data $acceptTemplate
+    $reviewArgs=@{ EvidenceFolder=$acceptTemp; Confirmation='REGISTRAR ENSAYO AISLADO' }
+    $acceptResult=& $acceptRunner -Mode Assess @acceptContext @reviewArgs -ResultsFile $pending
+    Assert-True ($acceptResult.status -eq 'reported-pending-stop' -and -not $acceptResult.liveLabCertified) 'Pending real checks stay blocked.'
+    $acceptEvidence=Join-Path $acceptTemp 'fixture.txt'
+    [IO.File]::WriteAllText($acceptEvidence,'Synthetic only. No actual lab.')
+    foreach ($check in $acceptTemplate.checks) { $check.result='passed'; $check.evidenceFile='fixture.txt'; $check.evidenceSha256=(Get-FileHash -LiteralPath $acceptEvidence -Algorithm SHA256).Hash }
+    $complete=Join-Path $acceptTemp 'complete.json'
+    Write-MigrationJson -Path $complete -Data $acceptTemplate
+    $acceptResult=& $acceptRunner -Mode Assess @acceptContext @reviewArgs -ResultsFile $complete
+    Assert-True ($acceptResult.status -eq 'operator-reported-complete-independent-review-required' -and -not $acceptResult.productionApproved -and -not $acceptResult.liveLabCertified) 'Reported completion is not certification.'
+    $acceptTemplate.checks[0].result='failed'
+    $failed=Join-Path $acceptTemp 'failed.json'
+    Write-MigrationJson -Path $failed -Data $acceptTemplate
+    $acceptResult=& $acceptRunner -Mode Assess @acceptContext @reviewArgs -ResultsFile $failed
+    Assert-True ($acceptResult.status -eq 'reported-failures-stop') 'Reported failure blocks.'
+    Assert-Throws { & $acceptRunner -Mode Assess -OutputRoot $acceptTemp -PlanFile $upgradePlan.path -PlanHash $upgradePlan.planHash @reviewArgs -ResultsFile $complete } 'Different scenario evidence cannot be reused.'
+    [IO.File]::AppendAllText($acceptEvidence,' changed')
+    Assert-Throws { & $acceptRunner -Mode Assess @acceptContext @reviewArgs -ResultsFile $complete } 'Modified acceptance evidence rejected.'
+    [IO.File]::AppendAllText($acceptPlan.path,' ')
+    Assert-Throws { & $acceptRunner -Mode Template @acceptContext } 'Modified acceptance plan rejected.'
+} finally { if (Test-Path -LiteralPath $acceptTemp) { Remove-Item -LiteralPath $acceptTemp -Recurse -Force } }
+Write-Host 'Laboratory acceptance dossier synthetic tests passed.'
