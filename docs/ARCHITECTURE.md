@@ -40,3 +40,6 @@ WorkflowDefinition define IDs y dependencias; WorkflowState persiste revisiones 
 
 ## Adaptadores fase 06
 UpgradeCompatibility resuelve rutas dirigidas por transiciones documentadas y evalúa requisitos por edición/release. UpgradeConsole obtiene evidencia del instalador sin ejecutarlo; la versión declarada y la firma no demuestran identidad. El catálogo es código de configuración revisable, no un permiso. Requisitos mayores listados no prueban compatibilidad de builds, SQL entre versiones, parches ni infraestructura completa.
+
+## Adaptadores fase 07
+RoleSwap compara topología observada de un sitio único mediante GUID, no nombres de cámara. Los resultados son evidencia parcial de configuración, no pruebas de video. RoleSwapConsole genera JSON y CSV con comprobaciones manuales pendientes. No se altera identidad, almacenamiento ni configuración. Mantener el grabador B y su histórico hasta decisión aprobada; la estrategia de exportación no implica histórico integrado.

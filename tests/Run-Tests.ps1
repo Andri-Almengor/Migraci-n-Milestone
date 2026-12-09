@@ -236,3 +236,53 @@ Assert-True ($fixtureRoute.status -eq 'documented-review-required' -and $fixture
 $fixtureAssessment = New-UpgradeAssessment -Catalog $fixtureCatalog -Edition 'Professional+' -Source '2024 R2' -Target '2026 R2' -Installers @() -WindowsServerYear 2022 -SqlServerYear 2022 -DotNetMajors @(8,10)
 Assert-True ($fixtureAssessment.requiredInstallerReleases.Count -eq 3 -and -not $fixtureAssessment.executionAllowed) 'Intermediate installer required without execution approval.'
 Write-Host 'All upgrade compatibility assertions passed.'
+
+# Phase 07: synthetic topology, GUID preservation, unrelated device checks.
+Import-Module (Join-Path $root 'src/RoleSwap.psm1')
+$site = '10000000-0000-0000-0000-000000000001'
+$oldRecorder = '20000000-0000-0000-0000-000000000001'
+$newRecorder = '20000000-0000-0000-0000-000000000002'
+$otherRecorder = '20000000-0000-0000-0000-000000000003'
+$hw = '30000000-0000-0000-0000-000000000001'
+$cam = '40000000-0000-0000-0000-000000000001'
+$unit = [pscustomobject]@{
+    hardware = [pscustomobject]@{ id = $hw; name = 'Fixture hardware'; enabled = $true }
+    cameras = @([pscustomobject]@{ id = $cam; name = 'Fixture camera'; enabled = $true; recordingEnabled = $true })
+    cameraCount = 1
+}
+function New-FixtureRecorder {
+    param([string]$Id,[object[]]$Units = @())
+    [pscustomobject]@{
+        recorder = [pscustomobject]@{ id = $Id; name = 'Fixture recorder' }
+        hardware = $Units; hardwareCount = $Units.Count; storage = @()
+    }
+}
+function New-FixtureRoleProfile {
+    param([string]$HostName,[string]$Role,[object[]]$Recorders)
+    [pscustomobject]@{
+        computerName = $HostName; operatorRole = $Role
+        detectedRoles = if ($Role -eq 'Origin') { @('ManagementServer') } else { @('RecordingServer') }
+        advancedProbes = @([pscustomobject]@{
+            name = 'xprotectConfiguration'; status = 'observed'
+            data = [pscustomobject]@{
+                status = 'observed'; sites = @([pscustomobject]@{ id = $site })
+                recorders = $Recorders; recorderCount = $Recorders.Count
+            }
+        })
+    }
+}
+$beforeRole = New-FixtureRoleProfile -HostName 'FIX-A' -Role Origin -Recorders @((New-FixtureRecorder -Id $oldRecorder -Units @($unit)),(New-FixtureRecorder -Id $otherRecorder))
+$destinationRole = New-FixtureRoleProfile -HostName 'FIX-B' -Role Destination -Recorders @()
+$afterRole = New-FixtureRoleProfile -HostName 'FIX-B' -Role Destination -Recorders @((New-FixtureRecorder -Id $oldRecorder),(New-FixtureRecorder -Id $newRecorder -Units @($unit)),(New-FixtureRecorder -Id $otherRecorder))
+$swap = New-RoleSwapAssessment -Origin $beforeRole -Destination $destinationRole -OldRecorderId $oldRecorder -NewRecorderId $newRecorder -AfterProfile $afterRole -HistoryStrategy KeepOldRecorder
+Assert-True ($swap.topologyComparison -eq 'observed-mappings-match' -and $swap.cameraChecks.Count -eq 1) 'Expected topology not detected.'
+Assert-True (-not $swap.retirementAllowed -and -not $swap.executionAllowed -and $swap.cameraChecks[0].preMovePlayback -eq 'not-tested') 'Matching topology must not authorize retirement.'
+$planned = New-RoleSwapAssessment -Origin $beforeRole -Destination $destinationRole -OldRecorderId $oldRecorder
+Assert-True ($planned.topologyComparison -eq 'not-performed' -and -not $planned.retirementAllowed) 'Baseline-only planning must stay blocked.'
+Assert-Throws { New-RoleSwapAssessment -Origin $beforeRole -Destination $destinationRole -OldRecorderId $oldRecorder -NewRecorderId $oldRecorder } 'Duplicate recorder identity must fail.'
+$missing = New-FixtureRoleProfile -HostName 'FIX-B' -Role Destination -Recorders @((New-FixtureRecorder -Id $oldRecorder),(New-FixtureRecorder -Id $newRecorder))
+$bad = New-RoleSwapAssessment -Origin $beforeRole -Destination $destinationRole -OldRecorderId $oldRecorder -NewRecorderId $newRecorder -AfterProfile $missing
+Assert-True ($bad.topologyComparison -eq 'differences-detected' -and @($bad.topologyIssues | Where-Object { $_ -match 'Camera missing' }).Count -eq 1) 'Missing camera must be detected.'
+$duplicate = New-FixtureRoleProfile -HostName 'FIX-A' -Role Origin -Recorders @((New-FixtureRecorder -Id $oldRecorder -Units @($unit)),(New-FixtureRecorder -Id $newRecorder -Units @($unit)))
+Assert-Throws { Get-RoleSwapTopology -Profile $duplicate } 'Duplicate hardware GUID must fail.'
+Write-Host 'All role swap assessment assertions passed.'

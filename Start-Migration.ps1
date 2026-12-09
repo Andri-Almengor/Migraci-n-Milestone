@@ -2,11 +2,12 @@
 # No production installation, restoration or role-change execution is available.
 [CmdletBinding()]
 param(
-    [ValidateSet('Inventory','Plan','Backup','VerifyPackage','PrepareDestination','LabRestore','Workflow','UpgradeAssessment')][string]$Mode,
+    [ValidateSet('Inventory','Plan','Backup','VerifyPackage','PrepareDestination','LabRestore','Workflow','UpgradeAssessment','RoleSwapAssessment')][string]$Mode,
     [ValidateSet('Origin','Destination')][string]$Role,
     [ValidateSet('Migrate','MigrateAndUpgrade','Swap','SwapAndUpgrade')][string]$Operation,
     [string]$OriginProfile,
     [string]$DestinationProfile,
+    [string]$AfterProfile,
     [string]$SourceInstaller,
     [string]$TargetInstaller,
     [string]$ConfigurationFile,
@@ -39,9 +40,11 @@ Import-Module (Join-Path $PSScriptRoot 'src/WorkflowConsole.psm1') -ErrorAction 
 
 Import-Module (Join-Path $PSScriptRoot 'src/UpgradeConsole.psm1') -ErrorAction Stop
 
+Import-Module (Join-Path $PSScriptRoot 'src/RoleSwapConsole.psm1') -ErrorAction Stop
+
 try {
     if (-not $Mode) {
-        Write-Host 'DMS XProtect Migration Manager | Fase 06'
+        Write-Host 'DMS XProtect Migration Manager | Fase 07'
         Write-Host '1. Inventario servidor A (origen)'
         Write-Host '2. Inventario servidor B (destino)'
         Write-Host '3. Crear plan (sin ejecutar cambios)'
@@ -52,6 +55,7 @@ try {
         Write-Host '8. Restauracion SQL de ensayo (solo laboratorio separado)'
         Write-Host '9. Coordinador de migracion (preparacion o simulacion)'
         Write-Host '10. Evaluar compatibilidad de actualizacion'
+        Write-Host '11. Evaluar intercambio de funciones y proteccion del historico'
         Write-Host '0. Salir'
         switch (Read-Host 'Seleccione una opcion') {
             '1' { $Mode = 'Inventory'; $Role = 'Origin' }
@@ -74,9 +78,15 @@ try {
             '8' { $Mode = 'LabRestore' }
             '9' { $Mode = 'Workflow' }
             '10' { $Mode = 'UpgradeAssessment' }
+            '11' { $Mode = 'RoleSwapAssessment' }
             '0' { return }
             default { throw 'Opcion invalida.' }
         }
+    }
+
+    if ($Mode -eq 'RoleSwapAssessment') {
+        Start-RoleSwapConsole -Workspace $Workspace -OriginProfile $OriginProfile -DestinationProfile $DestinationProfile -AfterProfile $AfterProfile
+        return
     }
 
     if ($Mode -eq 'UpgradeAssessment') {

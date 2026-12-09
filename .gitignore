@@ -37,3 +37,6 @@ obj/
 **/revision-*.json.*.tmp
 
 **/upgrade-assessment.json
+
+**/role-swap-assessment.json
+**/camera-validation.csv

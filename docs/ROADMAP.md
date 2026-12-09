@@ -30,3 +30,6 @@ Implementado coordinador persistente de preparación y simulación, dependencias
 
 ## Avance fase 06
 Implementado catálogo inicial Professional+ y motor de rutas explícitas, requisitos Windows/SQL/.NET, evaluación de instaladores y alertas de arquitectura. Catálogo sin transiciones confirmadas; otras ediciones desconocidas. Pendientes: fuentes por edición/build, confirmación de saltos, inventario automático en todos los hosts, adaptadores de instalación certificados y prueba integral de actualización. Producción sigue bloqueada.
+
+## Avance fase 07
+Implementada evaluación de intercambio A/B, validación estructural de topología, comparación antes/después por GUID y hoja de trabajo por cámara. Pendientes: validar API real, instalaciones y registro, traslado efectivo, control de video nuevo/histórico, Evidence Lock, estrategia de medios y retiro seguro. La fase no permite ejecutar movimientos ni retiro.

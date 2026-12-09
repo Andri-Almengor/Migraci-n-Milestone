@@ -14,3 +14,5 @@
 - No modificar IDs, orden o significado de pasos existentes sin versionar el esquema y definir migracion de estado. Un flujo de simulacion nunca se convierte en produccion. Ante interrupcion de un adaptador real, reconciliar estado antes de reejecutar.
 
 - No agregar rutas al catalogo basandose solo en orden cronologico. Requerir documentacion oficial por edicion/release, condiciones y revision de builds/parches. Mantener la aprobacion productiva separada de la evaluacion.
+
+- Comparar dispositivos por GUID y sitio; no deducir propietario por nombre. No equiparar cambio de grabador con traslado de medios. No retirar servicios ni borrar almacenamiento sin pruebas independientes de historico y Evidence Lock.
