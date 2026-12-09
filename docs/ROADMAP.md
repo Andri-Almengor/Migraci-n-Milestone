@@ -111,3 +111,6 @@ Modo Reconcile y panel WPF para recuperar posición del lote según perfil Desti
 
 ### 10F.1 — 0.9.14
 Expediente de muestreo histórico tras revisar todos los lotes: HistoryTemplate y HistoryAssess, topología, comprobaciones por cámara incluso deshabilitada, Evidence Lock, retención y recuperación remota. Perfil/resultados e informe ligados al último resultado. No autoriza retiro ni certifica cobertura total. CI y ensayo real pendientes; editor gráfico y comprobación previa al corte quedan para 10F.2.
+
+### 10F.2 — 0.9.15
+Editor WPF compartido para histórico previo/posterior, borradores, referencia previa no sobrescribible registrada antes del primer intento, revalidación de evidencia y comparación por GUID/comprobación. Los diarios anteriores sin referencia siguen compatibles, pero se informa ausencia. No comprueba igualdad de intervalos ni contenido. CI y ensayo real pendientes.

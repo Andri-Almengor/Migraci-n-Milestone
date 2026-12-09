@@ -210,4 +210,35 @@ function New-RecorderHistoryTemplate {
         productionApproved=$false; retirementAllowed=$false; upgradeApproved=$false
     }
 }
-Export-ModuleMember -Function New-RecorderMoveSequence, Test-RecorderMoveCheckpoint, New-RecorderMoveReviewTemplate, Get-RecorderMoveReconciliation, New-RecorderHistoryTemplate
+function New-RecorderPreHistoryTemplate {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Before,[Parameter(Mandatory)]$Sequence,[Parameter(Mandatory)][string]$PlanHash,[Parameter(Mandatory)][string]$BaselineHash)
+    $template=New-RecorderHistoryTemplate -Before $Before -Sequence $Sequence -PlanHash $PlanHash -LastResultHash $PlanHash -BaselineHash $BaselineHash
+    $template.mode='RecorderPreHistorySampleReview'
+    $template.checks=@($template.checks | Where-Object { $_.id -notmatch '^history-.*-(new|config|disposition)$' })
+    foreach ($row in $template.checks) {
+        if ($row.id -like '*-old-cutover') { $row.instruction='Before moving any hardware, record the latest available representative sample. Record UTC, duration and GUID or verified absence; repeat the same interval after migration.' }
+        elseif ($row.id -like '*-old-early' -or $row.id -like '*-old-middle') { $row.instruction+=' Capture now before the first move; retain exact UTC interval for later repetition.' }
+    }
+    return $template
+}
+
+function Get-RecorderHistoryEvidenceComparison {
+    [CmdletBinding()]
+    param($PreAssessment,[Parameter(Mandatory)]$PostAssessment)
+    $prior=@{}
+    if ($PreAssessment) { foreach ($row in $PreAssessment.checks) { $prior[$row.id]=$row } }
+    $rows=@(foreach ($row in @($PostAssessment.checks | Where-Object id -match '^history-.*-(baseline|old-early|old-middle|old-cutover|locks)$')) {
+        $pre=if ($prior.ContainsKey($row.id)) { $prior[$row.id] } else { $null }
+        [pscustomobject]@{
+            checkId=$row.id; cameraId=$row.subjectId
+            beforeResult=if ($pre) { $pre.result } else { 'not-captured' }
+            beforeEvidenceSha256=if ($pre) { $pre.evidenceSha256 } else { $null }
+            afterResult=$row.result; afterEvidenceSha256=$row.evidenceSha256
+            status=if (-not $pre) { 'baseline-not-captured' } elseif ($pre.result -eq 'passed' -and $row.result -eq 'passed') { 'both-reported-review-same-utc-required' } else { 'comparison-pending-or-failed' }
+            sameIntervalVerified=$false
+        }
+    })
+    [pscustomobject]@{ baselineAvailable=[bool]$PreAssessment; rows=$rows; sameIntervalVerified=$false; fullHistoricalCoverageVerified=$false; retirementAllowed=$false }
+}
+Export-ModuleMember -Function New-RecorderMoveSequence, Test-RecorderMoveCheckpoint, New-RecorderMoveReviewTemplate, Get-RecorderMoveReconciliation, New-RecorderHistoryTemplate, New-RecorderPreHistoryTemplate, Get-RecorderHistoryEvidenceComparison

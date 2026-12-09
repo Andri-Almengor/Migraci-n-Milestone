@@ -321,6 +321,18 @@
             <DockPanel><Button x:Name="BrowseMoveReview" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveReview"/></DockPanel>
             <Label Content="Carpeta local de evidencias"/>
             <DockPanel><Button x:Name="BrowseMoveEvidence" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveEvidence"/></DockPanel>
+            <TextBlock FontSize="18" FontWeight="SemiBold" Margin="0,12,0,4" Text="Validación histórica y comprobaciones"/>
+            <TextBlock TextWrapping="Wrap" Text="Antes del primer lote: registre muestras UTC. Tras el último lote: repita esos mismos intervalos y compruebe las grabaciones nuevas. Use el perfil actual y una carpeta protegida de evidencias."/>
+            <Button x:Name="MoveHistoryPreLoad" HorizontalAlignment="Left" IsEnabled="False" Content="Cargar revisión histórica previa"/>
+            <Button x:Name="MoveHistoryPostLoad" HorizontalAlignment="Left" IsEnabled="False" Content="Cargar revisión histórica posterior"/>
+            <TextBlock x:Name="MoveHistoryState" TextWrapping="Wrap" Foreground="#92400E"/>
+            <DataGrid x:Name="MoveHistoryComparison" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="140" Margin="0,4">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Comprobación" Binding="{Binding checkId}" Width="2*"/>
+                <DataGridTextColumn Header="Antes" Binding="{Binding beforeResult}" Width="*"/>
+                <DataGridTextColumn Header="Después" Binding="{Binding afterResult}" Width="*"/>
+              </DataGrid.Columns>
+            </DataGrid>
             <Button x:Name="MoveLoadReview" HorizontalAlignment="Left" IsEnabled="False" Content="Cargar comprobaciones / reabrir borrador"/>
             <TextBlock TextWrapping="Wrap" Text="Guarde el borrador antes de cambiar de diario, lote o carpeta. Deje vacío el JSON de revisión para empezar desde la plantilla del lote abierto."/>
             <Label Content="Responsable de las pruebas"/><TextBox x:Name="MoveOperator" IsEnabled="False"/>
@@ -342,6 +354,9 @@
             <Label Content="Confirmación de guardado: GUARDAR REVISION DE LOTE"/><TextBox x:Name="MoveSaveConfirmation"/>
             <Button x:Name="MoveSaveReview" IsEnabled="False" HorizontalAlignment="Left" Content="Guardar borrador de revisión"/>
             <TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Guardar un borrador no cierra el lote. Registrar resultado es definitivo: los fallos o pendientes bloquean el diario; no se permite repetir. Revise el borrador y el perfil posterior antes de registrar."/>
+            <TextBlock TextWrapping="Wrap" Text="Para registrar histórico use la confirmación superior: REGISTRAR HISTORICO PREVIO o REGISTRAR MUESTREO HISTORICO. El guardado de borrador no registra el expediente."/>
+            <Button x:Name="MoveHistoryPreAssess" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar histórico previo"/>
+            <Button x:Name="MoveHistoryPostAssess" HorizontalAlignment="Left" IsEnabled="False" Content="Evaluar histórico posterior"/>
             <Button x:Name="MoveRecord" Style="{StaticResource Primary}" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar resultado y verificar lote"/>
           </StackPanel></ScrollViewer>
         </TabItem>

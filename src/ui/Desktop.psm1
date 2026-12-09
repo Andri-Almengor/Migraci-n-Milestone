@@ -29,13 +29,13 @@ function Start-MigrationDesktop {
         'LabManifestHash','LabInstallerHash','LabCreateConfirmation','CreateLabCoordinator','LabSteps','LabNextInfo','LabAfter','BrowseLabAfter','LabEvidence','BrowseLabEvidence','LabActionConfirmation','RunLabSafeStep','ReviewLabStep','AbandonLab','LabDiscover','LabInstall','LabRestorePreflight','LabTemplateInfo','LabArguments','LabArgumentsHash','BrowseLabArguments','LabLicense','BrowseLabLicense','LabSql','LabSqlName','LabPreflight','LabPreflightHash','LabBinding','LabBindingHash','BrowseLabPreflight','BrowseLabBinding','LabRestore',
         'FunctionalContext','FunctionalEvidenceFolder','BrowseFunctionalEvidence','FunctionalDraftFile','BrowseFunctionalDraft','LoadFunctional','FunctionalOperator','FunctionalCounts','FunctionalChecks','FunctionalInstruction','FunctionalResult','FunctionalFile','BrowseFunctionalFile','FunctionalHash','ApplyFunctional','FunctionalConfirmation','SaveFunctional',
         'MoveProfile','BrowseMoveProfile','MoveSource','MoveTarget','MoveBatchSize','MovePlan','MoveFolder','BrowseMoveFolder','MoveHash','MoveStatus','MoveState','MoveProgress','MoveHardware','MoveConfirmation','MoveBegin','MoveTemplate','MoveReview','BrowseMoveReview','MoveEvidence','BrowseMoveEvidence','MoveRecord','MoveTemplatePath','MoveReconcile','MoveReconcileState','MoveReconcileRows',
-        'MoveLoadReview','MoveOperator','MoveReviewCounts','MoveChecks','MoveInstruction','MoveCheckResult','MoveAttachment','MoveAttach','MoveAttachmentHash','MoveApplyCheck','MoveSaveReview','MoveSaveConfirmation',
+        'MoveLoadReview','MoveOperator','MoveReviewCounts','MoveChecks','MoveInstruction','MoveCheckResult','MoveAttachment','MoveAttach','MoveAttachmentHash','MoveApplyCheck','MoveSaveReview','MoveSaveConfirmation','MoveHistoryPreLoad','MoveHistoryPostLoad','MoveHistoryPreAssess','MoveHistoryPostAssess','MoveHistoryState','MoveHistoryComparison',
         'OpenReport','Output','Busy','Status')) {
         $controls[$name] = $window.FindName($name)
         if ($null -eq $controls[$name]) { throw "Missing desktop control: $name" }
     }
     $state = @{ worker = $null; pending = $null; task = $null; lastFolder = $null; console = $null; token = $null
-        workflowSummary = $null; workflowFolder = $null; recorderSelection = $null; labSummary = $null; labFolder = $null; backupSelection = $null; backupInputs = $null; functionalDraft = $null; functionalFolder = $null; functionalAttachment = $null; moveDraft = $null; moveAttachment = $null }
+        workflowSummary = $null; workflowFolder = $null; recorderSelection = $null; labSummary = $null; labFolder = $null; backupSelection = $null; backupInputs = $null; functionalDraft = $null; functionalFolder = $null; functionalAttachment = $null; moveDraft = $null; moveAttachment = $null; moveReviewKind = 'batch' }
     $timer = New-Object Windows.Threading.DispatcherTimer
     $timer.Interval = [TimeSpan]::FromMilliseconds(250)
     $taskPath = Join-Path $Root 'src/ui/DesktopTasks.ps1'
@@ -212,6 +212,7 @@ function Start-MigrationDesktop {
     }.GetNewClosure()
     $clearMoveEditor = {
         $state.moveDraft = $null
+        $state.moveReviewKind = 'batch'
         $state.moveAttachment = $null
         $controls.MoveChecks.ItemsSource = $null
         $controls.MoveOperator.Clear()
@@ -229,6 +230,12 @@ function Start-MigrationDesktop {
     $clearMove = {
         & $clearMoveEditor
         $controls.MoveLoadReview.IsEnabled = $false
+        $controls.MoveHistoryPreLoad.IsEnabled = $false
+        $controls.MoveHistoryPostLoad.IsEnabled = $false
+        $controls.MoveHistoryPreAssess.IsEnabled = $false
+        $controls.MoveHistoryPostAssess.IsEnabled = $false
+        $controls.MoveHistoryState.Text = ''
+        $controls.MoveHistoryComparison.ItemsSource = $null
         $controls.MoveReconcile.IsEnabled = $false
         $controls.MoveReconcileState.Text = ''
         $controls.MoveReconcileRows.ItemsSource = $null
@@ -286,6 +293,11 @@ function Start-MigrationDesktop {
                     $controls.MoveProgress.Value = 100.0 * $move.reviewedBatches / $move.totalBatches
                     $controls.MoveHardware.Text = if ($null -ne $move.nextBatch) { "Lote $($move.nextBatch) | Hardware: " + ($move.nextHardware -join ', ') } else { 'Sin lotes restantes. Retiro de B bloqueado.' }
                     $controls.MoveReconcile.IsEnabled = $true
+                    $controls.MoveHistoryPreLoad.IsEnabled = ($move.status -eq 'pending' -and $move.reviewedBatches -eq 0 -and -not $move.preHistoryRegistered)
+                    $controls.MoveHistoryPreAssess.IsEnabled = $controls.MoveHistoryPreLoad.IsEnabled
+                    $controls.MoveHistoryPostLoad.IsEnabled = $move.status -eq 'all-batches-reviewed-no-retirement'
+                    $controls.MoveHistoryPostAssess.IsEnabled = $controls.MoveHistoryPostLoad.IsEnabled
+                    $controls.MoveHistoryState.Text = if ($move.preHistoryRegistered) { 'Existe referencia previa registrada; se revalida al evaluar el historico.' } else { 'Sin referencia historica previa registrada.' }
                     $controls.MoveBegin.IsEnabled = $move.status -eq 'pending'
                     $controls.MoveTemplate.IsEnabled = $move.status -eq 'awaiting-observation'
                     $controls.MoveRecord.IsEnabled = $controls.MoveTemplate.IsEnabled
@@ -310,7 +322,13 @@ function Start-MigrationDesktop {
                     if ($r.status -ne 'pending-baseline-matches') { $controls.MoveBegin.IsEnabled=$false }
                     if ($r.status -ne 'open-batch-on-target-functional-review-required') { $controls.MoveRecord.IsEnabled=$false }
                 }
+                if ($item.PSObject.Properties['historyAssessment']) {
+                    $h=$item.historyAssessment
+                    $controls.MoveHistoryState.Text = "$($h.status) | Aprobadas: $($h.assessment.counts.passed) | Fallidas: $($h.assessment.counts.failed) | Pendientes: $($h.assessment.counts.pending). Retiro bloqueado."
+                    if ($h.PSObject.Properties['sampleComparison']) { $controls.MoveHistoryComparison.ItemsSource=@($h.sampleComparison.rows) }
+                }
                 if ($item.PSObject.Properties['moveDraft']) {
+                    $state.moveReviewKind=$item.moveReviewKind
                     $state.moveDraft = $item.moveDraft
                     $controls.MoveOperator.Text = $item.moveDraft.operator
                     $controls.MoveOperator.IsEnabled = $true
@@ -501,6 +519,9 @@ function Start-MigrationDesktop {
         if ($Mode -eq 'Reconcile' -and -not $controls.MoveReconcile.IsEnabled) { return }
         if ($Mode -eq 'Reconcile' -and $state.moveDraft) { & $showError 'Guarde el borrador antes de reconciliar.'; return }
         if ($Mode -eq 'Record' -and -not $controls.MoveRecord.IsEnabled) { return }
+        if ($Mode -eq 'HistoryPreAssess' -and -not $controls.MoveHistoryPreAssess.IsEnabled) { return }
+        if ($Mode -eq 'HistoryAssess' -and -not $controls.MoveHistoryPostAssess.IsEnabled) { return }
+        if ($Mode -in @('HistoryPreAssess','HistoryAssess') -and $state.moveDraft) { & $showError 'Guarde primero el borrador historico.'; return }
         if ($Mode -eq 'Record' -and $state.moveDraft) { & $showError 'Guarde el borrador de revision antes de registrar el lote.'; return }
         $data = @{ mode=$Mode; workspace=$controls.Workspace.Text; profile=$controls.MoveProfile.Text
             source=$controls.MoveSource.Text; target=$controls.MoveTarget.Text; size=$controls.MoveBatchSize.Text
@@ -515,6 +536,19 @@ function Start-MigrationDesktop {
     $controls.MoveBegin.Add_Click({ & $moveAction 'Begin' }.GetNewClosure())
     $controls.MoveTemplate.Add_Click({ & $moveAction 'Template' }.GetNewClosure())
     $controls.MoveRecord.Add_Click({ & $moveAction 'Record' }.GetNewClosure())
+    $controls.MoveHistoryPreAssess.Add_Click({ & $moveAction 'HistoryPreAssess' }.GetNewClosure())
+    $controls.MoveHistoryPostAssess.Add_Click({ & $moveAction 'HistoryAssess' }.GetNewClosure())
+    $loadHistory = {
+        param([string]$Kind)
+        if ($state.worker -or $state.console -or $state.moveDraft) { return }
+        if ($Kind -eq 'pre' -and -not $controls.MoveHistoryPreLoad.IsEnabled) { return }
+        if ($Kind -eq 'post' -and -not $controls.MoveHistoryPostLoad.IsEnabled) { return }
+        & $clearMoveEditor
+        & $startTask 'LoadMoveReview' @{ folder=$controls.MoveFolder.Text; hash=$controls.MoveHash.Text; review=$controls.MoveReview.Text; evidence=$controls.MoveEvidence.Text; profile=$controls.MoveProfile.Text; reviewKind=$Kind }
+    }.GetNewClosure()
+    $controls.MoveHistoryPreLoad.Add_Click({ & $loadHistory 'pre' }.GetNewClosure())
+    $controls.MoveHistoryPostLoad.Add_Click({ & $loadHistory 'post' }.GetNewClosure())
+    $controls.MoveProfile.Add_TextChanged({ if ($state.moveReviewKind -ne 'batch') { & $clearMoveEditor }; $controls.MoveHistoryComparison.ItemsSource=$null }.GetNewClosure())
     $controls.MoveEvidence.Add_TextChanged({ & $clearMoveEditor }.GetNewClosure())
     $controls.MoveReview.Add_TextChanged({ & $clearMoveEditor }.GetNewClosure())
     $controls.MoveLoadReview.Add_Click({
@@ -569,7 +603,7 @@ function Start-MigrationDesktop {
         if ($state.worker -or $state.console -or -not $state.moveDraft) { return }
         if ([string]::IsNullOrWhiteSpace($controls.MoveOperator.Text)) { & $showError 'Indique el responsable de pruebas.'; return }
         $state.moveDraft.operator = $controls.MoveOperator.Text.Trim()
-        & $startTask 'SaveMoveReview' @{ workspace=$controls.Workspace.Text; folder=$controls.MoveFolder.Text; hash=$controls.MoveHash.Text; draft=$state.moveDraft; evidence=$controls.MoveEvidence.Text; confirmation=$controls.MoveSaveConfirmation.Text }
+        & $startTask 'SaveMoveReview' @{ workspace=$controls.Workspace.Text; folder=$controls.MoveFolder.Text; hash=$controls.MoveHash.Text; draft=$state.moveDraft; evidence=$controls.MoveEvidence.Text; confirmation=$controls.MoveSaveConfirmation.Text; reviewKind=$state.moveReviewKind; profile=$controls.MoveProfile.Text }
     }.GetNewClosure())
 
     $controls.BrowseWorkspace.Add_Click({ & $pickFolder 'Workspace' }.GetNewClosure())
@@ -874,7 +908,7 @@ function Start-MigrationDesktop {
             $controls.MoveHash.Text = 'bad-hash'
             & $clickAndWait $controls.MoveStatus
             if ($controls.Status.Text -notlike 'Error*' -or $controls.MoveBegin.IsEnabled -or $controls.MoveRecord.IsEnabled) { throw 'Recorder journal invalid hash gate failed.' }
-            if ($controls.MoveLoadReview.IsEnabled -or $controls.MoveSaveReview.IsEnabled) { throw 'Unloaded move editor must stay disabled.' }
+            if ($controls.MoveLoadReview.IsEnabled -or $controls.MoveSaveReview.IsEnabled -or $controls.MoveHistoryPreLoad.IsEnabled -or $controls.MoveHistoryPostLoad.IsEnabled -or $controls.MoveHistoryPreAssess.IsEnabled -or $controls.MoveHistoryPostAssess.IsEnabled) { throw 'Unloaded move editor must stay disabled.' }
             $state.moveDraft = [pscustomobject]@{ operator=''; checks=@([pscustomobject]@{ id='move-fixture'; instruction='Synthetic only'; result='not-tested'; evidenceFile=''; evidenceSha256='' }) }
             $controls.MoveChecks.ItemsSource = @($state.moveDraft.checks)
             $controls.MoveChecks.SelectedIndex = 0

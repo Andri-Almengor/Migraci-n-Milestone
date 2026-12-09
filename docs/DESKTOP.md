@@ -55,3 +55,6 @@ Carga comprobaciones de la intención abierta, permite registrar resultados y ha
 
 ### 0.9.13 — recuperación del traslado
 Botón Reconciliar tras interrupción, perfil Destination nuevo, tabla de GUID y ubicación por hardware del lote y resumen. Guarda evidencia diagnóstica; no avanza el diario. Guarde borradores antes de reconciliar.
+
+### 0.9.15 — histórico previo y posterior
+En Traslado por lotes, use botones de carga y registro histórico según estado del diario. Se comparte el editor de comprobaciones; guarde antes de cambiar de fase, limpie el JSON para nueva plantilla y mantenga evidencias originales. La tabla posterior contrasta resultados por cámara sin afirmar reproducción verificada.

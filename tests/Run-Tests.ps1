@@ -684,6 +684,16 @@ try {
     # Independent successful synthetic journal for final history sampling.
     $historyPlan=& $runner -Mode Plan -OutputRoot $transitionTemp -Profile $beforePath -SourceRecorder $oldRecorder -TargetRecorder $newRecorder -Confirmation 'ENSAYO AISLADO'
     $historyContext=@{ JournalFolder=$historyPlan.folder; PlanHash=$historyPlan.planHash }
+    $preLoaded=& $desktopWorker -Root $root -Task LoadMoveReview -InputData @{ folder=$historyPlan.folder; hash=$historyPlan.planHash; profile=$beforePath; reviewKind='pre'; review=''; evidence=$transitionTemp }
+    Assert-True ($preLoaded.moveDraft.mode -eq 'RecorderPreHistorySampleReview') 'Desktop loads pre-history template.'
+    $preDraft=$preLoaded.moveDraft
+    $preDraft.operator='Synthetic fixture'
+    foreach ($row in $preDraft.checks) { $row.result='passed'; $row.evidenceFile='fixture.txt'; $row.evidenceSha256=$hash }
+    $preSaved=& $desktopWorker -Root $root -Task SaveMoveReview -InputData @{ folder=$historyPlan.folder; hash=$historyPlan.planHash; profile=$beforePath; reviewKind='pre'; workspace=$transitionTemp; draft=$preDraft; evidence=$transitionTemp; confirmation='GUARDAR REVISION DE LOTE' }
+    Assert-True ($preSaved.status -eq 'move-review-draft-saved') 'Desktop pre-history draft saved.'
+    $preResult=& $desktopWorker -Root $root -Task MoveJournal -InputData @{ mode='HistoryPreAssess'; folder=$historyPlan.folder; hash=$historyPlan.planHash; profile=$beforePath; review=$preSaved.moveSaved; evidence=$transitionTemp; confirmation='REGISTRAR HISTORICO PREVIO' }
+    Assert-True ($preResult.historyAssessment.status -eq 'history-pre-samples-reported-complete' -and $preResult.moveSummary.preHistoryRegistered) 'Pre-history reference registered.'
+    Assert-Throws { & $runner -Mode HistoryPreAssess @historyContext -Profile $beforePath -ResultsFile $preSaved.moveSaved -EvidenceFolder $transitionTemp -Confirmation 'REGISTRAR HISTORICO PREVIO' } 'Pre-history reference cannot be replaced.'
     $profiles=@($beforePath,$afterPath,$allPath)
     for ($i=0; $i -lt 2; $i++) {
         $openHistory=& $runner -Mode Begin @historyContext -Profile $profiles[$i] -Confirmation 'REGISTRAR LOTE DE ENSAYO'
@@ -696,6 +706,9 @@ try {
         Assert-True ($batchResult.status -eq 'reviewed') 'Complete synthetic batch for history.'
     }
     Assert-Throws { & $runner -Mode HistoryTemplate @historyContext -Profile $afterPath } 'Current topology must match full migration.'
+    Assert-Throws { & $runner -Mode HistoryPreTemplate @historyContext -Profile $allPath } 'Late pre-history capture forbidden.'
+    $postLoaded=& $desktopWorker -Root $root -Task LoadMoveReview -InputData @{ folder=$historyPlan.folder; hash=$historyPlan.planHash; profile=$allPath; reviewKind='post'; review=''; evidence=$transitionTemp }
+    Assert-True ($postLoaded.moveDraft.mode -eq 'RecorderHistorySampleReview') 'Desktop loads post-history template.'
     $historyTemplate=& $runner -Mode HistoryTemplate @historyContext -Profile $allPath
     $historyReview=Get-Content -LiteralPath $historyTemplate.path -Raw -Encoding UTF8 | ConvertFrom-Json
     Assert-True ($historyReview.mode -eq 'RecorderHistorySampleReview' -and @($historyReview.checks | Where-Object id -like '*-old-early').Count -eq $sequence.cameraCount) 'Every moved camera has a historical sample.'
@@ -709,6 +722,7 @@ try {
     Write-MigrationJson -Path $historyPath -Data $historyReview
     $historyResult=& $runner -Mode HistoryAssess @historyContext -Profile $allPath -ResultsFile $historyPath -EvidenceFolder $transitionTemp -Confirmation 'REGISTRAR MUESTREO HISTORICO'
     Assert-True ($historyResult.status -eq 'history-samples-reported-complete-independent-review-required' -and -not $historyResult.historyAssessment.fullHistoricalCoverageVerified -and -not $historyResult.historyAssessment.retirementAllowed) 'Sampling cannot authorize retirement.'
+    Assert-True ($historyResult.historyAssessment.sampleComparison.baselineAvailable -and @($historyResult.historyAssessment.sampleComparison.rows).Count -eq (5*$sequence.cameraCount) -and -not $historyResult.historyAssessment.sampleComparison.sameIntervalVerified) 'Matched check IDs are not verified playback intervals.'
     $historyReview.validationSha256=('0'*64)
     $badHistory=Join-Path $transitionTemp 'history-wrong-basis.json'
     Write-MigrationJson -Path $badHistory -Data $historyReview

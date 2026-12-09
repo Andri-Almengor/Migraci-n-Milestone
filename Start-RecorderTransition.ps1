@@ -2,7 +2,7 @@
 # This script cannot move hardware, change services, retire recorders or delete media.
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('Plan','Status','Begin','Template','Record','ProbeApi','InspectApiTask','Reconcile','HistoryTemplate','HistoryAssess')][string]$Mode,
+    [Parameter(Mandatory)][ValidateSet('Plan','Status','Begin','Template','Record','ProbeApi','InspectApiTask','Reconcile','HistoryTemplate','HistoryAssess','HistoryPreTemplate','HistoryPreAssess')][string]$Mode,
     [string]$OutputRoot,[string]$JournalFolder,[string]$PlanHash,[string]$Profile,
     [guid]$SourceRecorder,[guid]$TargetRecorder,[ValidateRange(1,50)][int]$BatchSize=5,
     [string]$ResultsFile,[string]$EvidenceFolder,[string]$Confirmation,
@@ -109,8 +109,47 @@ try {
         $reviewed++
     }
     if ($null -eq $next) { $state='all-batches-reviewed-no-retirement' }
+    $preIndexPath=Assert-PackageLocalPath -Path (Join-Path $localFolder 'history-pre-reference.json')
+    $preExists=Test-Path -LiteralPath $preIndexPath
     if ($Mode -eq 'Status') {
-        [pscustomobject]@{ folder=$localFolder; status=$state; reviewedBatches=$reviewed; totalBatches=$sequence.batches.Count; nextBatch=$next; nextHardware=if ($null -ne $next) { $sequence.batches[$next-1].hardwareIds } else { @() }; productionApproved=$false; retirementAllowed=$false }
+        [pscustomobject]@{ folder=$localFolder; status=$state; reviewedBatches=$reviewed; totalBatches=$sequence.batches.Count; nextBatch=$next; nextHardware=if ($null -ne $next) { $sequence.batches[$next-1].hardwareIds } else { @() }; preHistoryRegistered=$preExists; productionApproved=$false; retirementAllowed=$false }
+        return
+    }
+    if ($Mode -in @('HistoryPreTemplate','HistoryPreAssess')) {
+        if ($state -ne 'pending' -or $reviewed -ne 0 -or $preExists) { throw 'Pre-move history must be registered once, before the first intent.' }
+        $observed=Read-ObservedProfile $Profile
+        $checkpoint=Test-RecorderMoveCheckpoint -Before $base.data -After $observed.data -Sequence $sequence -CompletedBatches 0
+        if ($checkpoint.status -ne 'checkpoint-matches-review-required') { throw 'Pre-move topology differs.' }
+        $template=New-RecorderPreHistoryTemplate -Before $base.data -Sequence $sequence -PlanHash $PlanHash -BaselineHash $base.sha256
+        if ($Mode -eq 'HistoryPreTemplate') {
+            $output=New-MigrationWorkspace -Root $localFolder
+            $path=Join-Path $output 'history-pre-template.json'
+            Write-MigrationJson -Path $path -Data $template
+            [pscustomobject]@{ folder=$output; path=$path; status='history-pre-template-ready'; retirementAllowed=$false }
+            return
+        }
+        if ($Confirmation -cne 'REGISTRAR HISTORICO PREVIO') { throw 'Explicit pre-move review confirmation required.' }
+        $entry=Read-LocalJson $ResultsFile
+        $evidence=Assert-PackageLocalPath -Path $EvidenceFolder
+        $assessment=Test-LabFunctionalEvidence -Template $template -Results $entry.data -EvidenceFolder $evidence
+        $output=New-MigrationWorkspace -Root $localFolder
+        Save-InputCopy $observed (Join-Path $output 'history-pre-profile.json')
+        Save-InputCopy $entry (Join-Path $output 'history-pre-results.json')
+        $relative=[IO.Path]::GetFileName($output)
+        $complete=$assessment.counts.failed -eq 0 -and $assessment.counts.pending -eq 0
+        $record=[pscustomobject]@{
+            schemaVersion=1; mode='RecorderPreHistoryObservation'; planSha256=$PlanHash; baselineSha256=$base.sha256
+            createdAtUtc=[DateTime]::UtcNow.ToString('o'); profilePath=($relative+'/history-pre-profile.json'); profileSha256=$observed.sha256
+            resultsPath=($relative+'/history-pre-results.json'); resultsSha256=$entry.sha256; evidenceFolder=$evidence; assessment=$assessment
+            status=if ($complete) { 'history-pre-samples-reported-complete' } else { 'history-pre-incomplete-review-required' }
+            executionAllowed=$false; productionApproved=$false; retirementAllowed=$false
+        }
+        $path=Join-Path $output 'history-pre-assessment.json'
+        Write-MigrationJson -Path $path -Data $record
+        if ($complete) {
+            Write-MigrationJson -Path $preIndexPath -Data ([pscustomobject]@{ path=($relative+'/history-pre-assessment.json'); sha256=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash })
+        }
+        [pscustomobject]@{ folder=$output; path=$path; status=$record.status; historyAssessment=$record }
         return
     }
     if ($Mode -in @('HistoryTemplate','HistoryAssess')) {
@@ -130,6 +169,22 @@ try {
         $entry=Read-LocalJson $ResultsFile
         $evidence=Assert-PackageLocalPath -Path $EvidenceFolder
         $assessment=Test-LabFunctionalEvidence -Template $template -Results $entry.data -EvidenceFolder $evidence
+        $preAssessment=$null
+        $preReferenceHash=''
+        if ($preExists) {
+            $index=Read-LocalJson $preIndexPath
+            $preReferenceHash=$index.sha256
+            $pre=Get-InternalJson $index.data.path $index.data.sha256
+            if ($pre.data.mode -ne 'RecorderPreHistoryObservation' -or $pre.data.planSha256 -ne $PlanHash -or $pre.data.baselineSha256 -ne $base.sha256 -or $pre.data.status -ne 'history-pre-samples-reported-complete' -or $pre.data.retirementAllowed -ne $false) { throw 'Invalid pre-history reference.' }
+            $preProfile=Get-InternalJson $pre.data.profilePath $pre.data.profileSha256
+            $preCheckpoint=Test-RecorderMoveCheckpoint -Before $base.data -After $preProfile.data -Sequence $sequence -CompletedBatches 0
+            if ($preCheckpoint.status -ne 'checkpoint-matches-review-required') { throw 'Invalid pre-history topology.' }
+            $preResults=Get-InternalJson $pre.data.resultsPath $pre.data.resultsSha256
+            $preTemplate=New-RecorderPreHistoryTemplate -Before $base.data -Sequence $sequence -PlanHash $PlanHash -BaselineHash $base.sha256
+            $preAssessment=Test-LabFunctionalEvidence -Template $preTemplate -Results $preResults.data -EvidenceFolder $pre.data.evidenceFolder
+            if ($preAssessment.counts.failed -or $preAssessment.counts.pending) { throw 'Pre-history evidence incomplete.' }
+        }
+        $historyComparison=Get-RecorderHistoryEvidenceComparison -PreAssessment $preAssessment -PostAssessment $assessment
         $output=New-MigrationWorkspace -Root $localFolder
         Save-InputCopy $observed (Join-Path $output 'history-current-profile.json')
         Save-InputCopy $entry (Join-Path $output 'history-operator-results.json')
@@ -141,6 +196,7 @@ try {
             siteId=$sequence.siteId; managementHost=$sequence.managementHost; sourceRecorder=$sequence.sourceRecorder; targetRecorder=$sequence.targetRecorder
             planSha256=$PlanHash; lastResultSha256=$previousHash; baselineSha256=$base.sha256; currentProfileSha256=$observed.sha256
             resultsSha256=$entry.sha256; evidenceFolder=$evidence; assessment=$assessment; comparison=$checkpoint
+            preHistoryReferenceSha256=$preReferenceHash; sampleComparison=$historyComparison
             strategy='KeepOldRecorder'; fullHistoricalCoverageVerified=$false; evidenceContentVerified=$false
             executionAllowed=$false; productionApproved=$false; retirementAllowed=$false
         }

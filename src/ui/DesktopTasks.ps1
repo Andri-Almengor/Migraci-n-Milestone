@@ -34,8 +34,18 @@ switch ($Task) {
         $evidence = Get-DesktopLocalItem -Path $InputData.evidence -Kind Folder -Label 'las evidencias del lote'
         if ($Task -eq 'SaveMoveReview' -and $InputData.confirmation -cne 'GUARDAR REVISION DE LOTE') { throw 'DMS_INPUT: Confirme GUARDAR REVISION DE LOTE.' }
         $runner = Join-Path $Root 'Start-RecorderTransition.ps1'
-        $open = & $runner -Mode Template -JournalFolder $folder -PlanHash $InputData.hash
-        $template = Get-Content -LiteralPath $open.reviewTemplate -Raw -Encoding UTF8 | ConvertFrom-Json
+        $kind=if ($InputData.ContainsKey('reviewKind')) { $InputData.reviewKind } else { 'batch' }
+        if ($kind -cnotin @('batch','pre','post')) { throw 'DMS_INPUT: Tipo de revision no admitido.' }
+        if ($kind -eq 'batch') {
+            $open = & $runner -Mode Template -JournalFolder $folder -PlanHash $InputData.hash
+            $templatePath=$open.reviewTemplate
+        } else {
+            $profile=Get-DesktopLocalItem -Path $InputData.profile -Kind File -Label 'el perfil Destination actual' -Extensions @('.json')
+            $mode=if ($kind -eq 'pre') { 'HistoryPreTemplate' } else { 'HistoryTemplate' }
+            $open=& $runner -Mode $mode -JournalFolder $folder -PlanHash $InputData.hash -Profile $profile
+            $templatePath=$open.path
+        }
+        $template = Get-Content -LiteralPath $templatePath -Raw -Encoding UTF8 | ConvertFrom-Json
         if ($Task -eq 'LoadMoveReview') {
             $draft = $template
             if ($InputData.review) {
@@ -46,23 +56,23 @@ switch ($Task) {
                 $draft = [Text.Encoding]::UTF8.GetString($bytes).TrimStart([char]0xFEFF) | ConvertFrom-Json
                 $null = Test-LabFunctionalEvidence -Template $template -Results $draft -EvidenceFolder $evidence
             }
-            return [pscustomobject]@{ folder=$null; status='move-review-loaded'; message='Registre solo pruebas observadas del lote abierto.'; moveDraft=$draft }
+            return [pscustomobject]@{ folder=$null; status='move-review-loaded'; message='Registre solo pruebas observadas.'; moveDraft=$draft; moveReviewKind=$kind }
         }
         $workspace = Get-DesktopLocalItem -Path $InputData.workspace -Kind Folder -Label 'la carpeta de trabajo'
         $draft = $InputData.draft
         $report = Test-LabFunctionalEvidence -Template $template -Results $draft -EvidenceFolder $evidence
         $output = New-MigrationWorkspace -Root $workspace
-        $draftPath = Join-Path $output 'batch-review-draft.json'
+        $draftPath = Join-Path $output ($kind+'-review-draft.json')
         Write-MigrationJson -Path $draftPath -Data $draft
         return [pscustomobject]@{ folder=$output; status='move-review-draft-saved'; message=("Borrador guardado; lote no cerrado. Aprobadas: " + $report.counts.passed + " | Fallidas: " + $report.counts.failed + " | Pendientes: " + $report.counts.pending); moveSaved=$draftPath }
     }
     'MoveJournal' {
         $mode = $InputData.mode
-        if ($mode -notin @('Plan','Status','Begin','Template','Record','Reconcile')) { throw 'DMS_INPUT: Accion de traslado no admitida.' }
+        if ($mode -notin @('Plan','Status','Begin','Template','Record','Reconcile','HistoryPreAssess','HistoryAssess')) { throw 'DMS_INPUT: Accion de traslado no admitida.' }
         $runner = Join-Path $Root 'Start-RecorderTransition.ps1'
         $args = @{ Mode=$mode }
-        if ($mode -in @('Plan','Begin','Record')) {
-            $expected = @{ Plan='ENSAYO AISLADO'; Begin='REGISTRAR LOTE DE ENSAYO'; Record='REGISTRAR RESULTADO DE ENSAYO' }
+        if ($mode -in @('Plan','Begin','Record','HistoryPreAssess','HistoryAssess')) {
+            $expected = @{ Plan='ENSAYO AISLADO'; Begin='REGISTRAR LOTE DE ENSAYO'; Record='REGISTRAR RESULTADO DE ENSAYO'; HistoryPreAssess='REGISTRAR HISTORICO PREVIO'; HistoryAssess='REGISTRAR MUESTREO HISTORICO' }
             if ($InputData.confirmation -cne $expected[$mode]) { throw 'DMS_INPUT: Confirme exactamente la accion de laboratorio indicada.' }
             $args.Confirmation = $InputData.confirmation
             $args.Profile = Get-DesktopLocalItem -Path $InputData.profile -Kind File -Label 'el perfil Destination' -Extensions @('.json')
@@ -80,7 +90,7 @@ switch ($Task) {
             $args.PlanHash = $InputData.hash
         }
         if ($mode -eq 'Reconcile') { $args.Profile = Get-DesktopLocalItem -Path $InputData.profile -Kind File -Label 'el perfil Destination actual' -Extensions @('.json') }
-        if ($mode -eq 'Record') {
+        if ($mode -in @('Record','HistoryPreAssess','HistoryAssess')) {
             $args.ResultsFile = Get-DesktopLocalItem -Path $InputData.review -Kind File -Label 'la revision del lote' -Extensions @('.json')
             $args.EvidenceFolder = Get-DesktopLocalItem -Path $InputData.evidence -Kind Folder -Label 'las evidencias del lote'
         }
@@ -96,6 +106,12 @@ switch ($Task) {
             $response.folder=$result.folder
             $response.path=$result.path
             $response.message='Diagnostico solamente; no cambia el diario ni autoriza reintentos.'
+        }
+        if ($mode -in @('HistoryPreAssess','HistoryAssess')) {
+            $response.folder=$result.folder
+            $response.path=$result.path
+            $response.historyAssessment=$result.historyAssessment
+            $response.message=$result.status
         }
         return [pscustomobject]$response
     }
