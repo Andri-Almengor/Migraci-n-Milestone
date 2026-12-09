@@ -93,3 +93,6 @@ CI 49 de 0.9.6 aprobado y artefacto publicado. Registro funcional gráfico, adju
 
 ### 10E.1 — 0.9.8
 CI 64 de 0.9.7 aprobado y artefacto disponible. Diario de observación de intercambio por lotes: piloto de un hardware, comparación acumulativa, intención previa, evidencia por cámara, bloqueo por diferencias/pendientes/fallos y revalidación de hashes. Solo PowerShell, no ejecuta Move Hardware. Pendiente CI de 0.9.8, interfaz y ensayo real. No habilita producción ni retiro de B.
+
+### 10E.2 — 0.9.9
+CI de 0.9.8 (run 48340853231) aprobado. Pestaña gráfica de diario por lotes: Plan, Status, Begin, Template y Record mediante el mismo motor, confirmaciones explícitas, progreso, GUID del lote y bloqueo visual tras cambios de carpeta/hash o errores. Pruebas WPF negativas añadidas. Revisión JSON aún manual; CI propio y ensayo real pendientes. No ejecuta Move Hardware ni habilita producción/retiro.

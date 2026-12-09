@@ -149,3 +149,6 @@ Start-LabValidation.ps1 exporta y evalúa resultados de operador ligados al coor
 
 ### Preview 0.9.8 — transición por lotes
 Start-RecorderTransition.ps1 Plan/Status/Begin/Template/Record registra un ensayo manual de traslado de hardware con piloto y comprobaciones acumulativas. No mueve hardware, cambia roles ni retira el grabador. Consulte docs/ROLE-SWAP.md. 0.9.7 aprobó CI; 0.9.8 pendiente de validación.
+
+### Preview 0.9.9 — diario de traslado gráfico
+La pestaña Traslado por lotes reutiliza Start-RecorderTransition.ps1; no mueve hardware. CI de 0.9.8 aprobado, CI de 0.9.9 pendiente. Consulte docs/ROLE-SWAP.md.

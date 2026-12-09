@@ -27,6 +27,42 @@ if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','A
     $workspace = Get-DesktopLocalItem -Path $InputData.workspace -Kind Folder -Label 'la carpeta de trabajo'
 }
 switch ($Task) {
+    'MoveJournal' {
+        $mode = $InputData.mode
+        if ($mode -notin @('Plan','Status','Begin','Template','Record')) { throw 'DMS_INPUT: Accion de traslado no admitida.' }
+        $runner = Join-Path $Root 'Start-RecorderTransition.ps1'
+        $args = @{ Mode=$mode }
+        if ($mode -in @('Plan','Begin','Record')) {
+            $expected = @{ Plan='ENSAYO AISLADO'; Begin='REGISTRAR LOTE DE ENSAYO'; Record='REGISTRAR RESULTADO DE ENSAYO' }
+            if ($InputData.confirmation -cne $expected[$mode]) { throw 'DMS_INPUT: Confirme exactamente la accion de laboratorio indicada.' }
+            $args.Confirmation = $InputData.confirmation
+            $args.Profile = Get-DesktopLocalItem -Path $InputData.profile -Kind File -Label 'el perfil Destination' -Extensions @('.json')
+        }
+        if ($mode -eq 'Plan') {
+            $args.OutputRoot = Get-DesktopLocalItem -Path $InputData.workspace -Kind Folder -Label 'la carpeta de trabajo'
+            $sourceId = [guid]::Empty; $targetId = [guid]::Empty; $size = 0
+            if (-not [guid]::TryParse($InputData.source,[ref]$sourceId) -or -not [guid]::TryParse($InputData.target,[ref]$targetId) -or $sourceId -eq $targetId -or $sourceId -eq [guid]::Empty -or $targetId -eq [guid]::Empty) { throw 'DMS_INPUT: Indique dos GUID de grabador distintos y validos.' }
+            if (-not [int]::TryParse($InputData.size,[ref]$size) -or $size -lt 1 -or $size -gt 50) { throw 'DMS_INPUT: El tamano de lote debe ser de 1 a 50.' }
+            $args.SourceRecorder = $sourceId; $args.TargetRecorder = $targetId; $args.BatchSize = $size
+        }
+        else {
+            $args.JournalFolder = Get-DesktopLocalItem -Path $InputData.folder -Kind Folder -Label 'el diario de traslado'
+            if ($InputData.hash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'DMS_INPUT: Introduzca el SHA-256 original del plan.' }
+            $args.PlanHash = $InputData.hash
+        }
+        if ($mode -eq 'Record') {
+            $args.ResultsFile = Get-DesktopLocalItem -Path $InputData.review -Kind File -Label 'la revision del lote' -Extensions @('.json')
+            $args.EvidenceFolder = Get-DesktopLocalItem -Path $InputData.evidence -Kind Folder -Label 'las evidencias del lote'
+        }
+        $result = & $runner @args
+        $folder = if ($mode -eq 'Plan') { $result.folder } else { $args.JournalFolder }
+        $hash = if ($mode -eq 'Plan') { $result.planHash } else { $args.PlanHash }
+        $summary = if ($mode -eq 'Status') { $result } else { & $runner -Mode Status -JournalFolder $folder -PlanHash $hash }
+        $response = [ordered]@{ folder=$folder; status=$summary.status; message='Diario de observacion. No autoriza movimiento ni retiro.'; moveSummary=$summary }
+        if ($mode -eq 'Plan') { $response.movePlanHash = $hash }
+        if ($mode -in @('Begin','Template')) { $response.moveTemplate = $result.reviewTemplate }
+        return [pscustomobject]$response
+    }
     'Inventory' {
         if ($InputData.role -notin @('Origin','Destination')) { throw 'DMS_INPUT: Seleccione el rol de inventario.' }
         $gateway = $null

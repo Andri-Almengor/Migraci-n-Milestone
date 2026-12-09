@@ -284,6 +284,36 @@
             <TextBlock Foreground="#92400E" TextWrapping="Wrap" Text="Guardar permite continuar después con el JSON generado. Los hashes solo verifican archivos. No habilita producción, actualización ni retiro de grabadores."/>
           </StackPanel></ScrollViewer>
         </TabItem>
+        <TabItem Header="Traslado por lotes">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Ensayo de traslado de hardware A/B"/>
+            <TextBlock TextWrapping="Wrap" Margin="0,8" Foreground="#92400E" Text="Solo laboratorio aislado y autorizado. Este diario NO mueve hardware. Conserve B y sus medios; el retiro nunca se habilita."/>
+            <Label Content="Perfil avanzado Destination (B): baseline, antes o después según acción"/>
+            <DockPanel><Button x:Name="BrowseMoveProfile" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveProfile"/></DockPanel>
+            <Label Content="GUID del grabador original B"/><TextBox x:Name="MoveSource"/>
+            <Label Content="GUID del nuevo grabador A"/><TextBox x:Name="MoveTarget"/>
+            <Label Content="Hardware por lote (1–50; piloto siempre de uno)"/><TextBox x:Name="MoveBatchSize" Text="5"/>
+            <Button x:Name="MovePlan" HorizontalAlignment="Left" Content="Crear diario (ENSAYO AISLADO)"/>
+            <Label Content="Carpeta del diario (local protegida)"/>
+            <DockPanel><Button x:Name="BrowseMoveFolder" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveFolder"/></DockPanel>
+            <Label Content="SHA-256 original del plan (guardar copia independiente)"/><TextBox x:Name="MoveHash"/>
+            <Button x:Name="MoveStatus" HorizontalAlignment="Left" Content="Consultar / reabrir diario"/>
+            <ProgressBar x:Name="MoveProgress" Height="12" Minimum="0" Maximum="100" Margin="0,8"/>
+            <TextBlock x:Name="MoveState" TextWrapping="Wrap" Text="Consulte el diario antes de registrar acciones."/>
+            <TextBlock x:Name="MoveHardware" TextWrapping="Wrap" Margin="0,8"/>
+            <Label Content="Confirmación exacta según acción: ENSAYO AISLADO / REGISTRAR LOTE DE ENSAYO / REGISTRAR RESULTADO DE ENSAYO"/>
+            <TextBox x:Name="MoveConfirmation"/>
+            <Button x:Name="MoveBegin" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar intención del lote"/>
+            <Button x:Name="MoveTemplate" HorizontalAlignment="Left" IsEnabled="False" Content="Exportar plantilla del lote abierto"/>
+            <TextBlock x:Name="MoveTemplatePath" TextWrapping="Wrap"/>
+            <TextBlock TextWrapping="Wrap" Margin="0,8" Text="Realice el traslado únicamente con Move Hardware oficial en laboratorio. Complete una copia de la plantilla JSON con resultados y hashes; use un perfil posterior nuevo. No repita una operación incierta."/>
+            <Label Content="JSON de revisión completado"/>
+            <DockPanel><Button x:Name="BrowseMoveReview" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveReview"/></DockPanel>
+            <Label Content="Carpeta local de evidencias"/>
+            <DockPanel><Button x:Name="BrowseMoveEvidence" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveEvidence"/></DockPanel>
+            <Button x:Name="MoveRecord" Style="{StaticResource Primary}" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar resultado y verificar lote"/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
       </TabControl>
       <Border Grid.Row="1" Background="#172638" Margin="0,8,0,0" CornerRadius="5" Padding="10">
         <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>

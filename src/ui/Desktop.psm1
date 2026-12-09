@@ -28,6 +28,7 @@ function Start-MigrationDesktop {
         'LabCoordinatorConsole','LabCoordinatorFolder','BrowseLabCoordinator','LoadLabCoordinator','LabCoordinatorProgress','LabCoordinatorStatus',
         'LabManifestHash','LabInstallerHash','LabCreateConfirmation','CreateLabCoordinator','LabSteps','LabNextInfo','LabAfter','BrowseLabAfter','LabEvidence','BrowseLabEvidence','LabActionConfirmation','RunLabSafeStep','ReviewLabStep','AbandonLab','LabDiscover','LabInstall','LabRestorePreflight','LabTemplateInfo','LabArguments','LabArgumentsHash','BrowseLabArguments','LabLicense','BrowseLabLicense','LabSql','LabSqlName','LabPreflight','LabPreflightHash','LabBinding','LabBindingHash','BrowseLabPreflight','BrowseLabBinding','LabRestore',
         'FunctionalContext','FunctionalEvidenceFolder','BrowseFunctionalEvidence','FunctionalDraftFile','BrowseFunctionalDraft','LoadFunctional','FunctionalOperator','FunctionalCounts','FunctionalChecks','FunctionalInstruction','FunctionalResult','FunctionalFile','BrowseFunctionalFile','FunctionalHash','ApplyFunctional','FunctionalConfirmation','SaveFunctional',
+        'MoveProfile','BrowseMoveProfile','MoveSource','MoveTarget','MoveBatchSize','MovePlan','MoveFolder','BrowseMoveFolder','MoveHash','MoveStatus','MoveState','MoveProgress','MoveHardware','MoveConfirmation','MoveBegin','MoveTemplate','MoveReview','BrowseMoveReview','MoveEvidence','BrowseMoveEvidence','MoveRecord','MoveTemplatePath',
         'OpenReport','Output','Busy','Status')) {
         $controls[$name] = $window.FindName($name)
         if ($null -eq $controls[$name]) { throw "Missing desktop control: $name" }
@@ -199,6 +200,15 @@ function Start-MigrationDesktop {
         $controls.FunctionalFile.Clear()
         $controls.FunctionalHash.Text = ''
     }.GetNewClosure()
+    $clearMove = {
+        $controls.MoveBegin.IsEnabled = $false
+        $controls.MoveTemplate.IsEnabled = $false
+        $controls.MoveRecord.IsEnabled = $false
+        $controls.MoveProgress.Value = 0
+        $controls.MoveState.Text = 'Consulte nuevamente el diario. No repita una operacion incierta.'
+        $controls.MoveHardware.Text = ''
+        $controls.MoveTemplatePath.Text = ''
+    }.GetNewClosure()
     $timer.Add_Tick({
         if ($state.console) {
             if (-not $state.console.HasExited) { return }
@@ -235,6 +245,21 @@ function Start-MigrationDesktop {
                 else {
                 $state.lastFolder = $item.folder
                 $controls.OpenReport.IsEnabled = [bool]$item.folder
+                if ($item.PSObject.Properties['moveSummary']) {
+                    $move = $item.moveSummary
+                    if ($item.PSObject.Properties['movePlanHash']) {
+                        $controls.MoveFolder.Text = $item.folder
+                        $controls.MoveHash.Text = $item.movePlanHash
+                    }
+                    $controls.MoveState.Text = "$($move.reviewedBatches) / $($move.totalBatches) | $($move.status)"
+                    $controls.MoveProgress.Value = 100.0 * $move.reviewedBatches / $move.totalBatches
+                    $controls.MoveHardware.Text = if ($null -ne $move.nextBatch) { "Lote $($move.nextBatch) | Hardware: " + ($move.nextHardware -join ', ') } else { 'Sin lotes restantes. Retiro de B bloqueado.' }
+                    $controls.MoveBegin.IsEnabled = $move.status -eq 'pending'
+                    $controls.MoveTemplate.IsEnabled = $move.status -eq 'awaiting-observation'
+                    $controls.MoveRecord.IsEnabled = $controls.MoveTemplate.IsEnabled
+                    $controls.MoveConfirmation.Clear()
+                    if ($item.PSObject.Properties['moveTemplate']) { $controls.MoveTemplatePath.Text = $item.moveTemplate }
+                }
                 if ($item.PSObject.Properties['functionalDraft']) {
                     $state.functionalDraft = $item.functionalDraft
                     $state.functionalFolder = $item.functionalFolder
@@ -391,6 +416,31 @@ function Start-MigrationDesktop {
         $controls.Busy.IsIndeterminate = $false
         if ($controls.Status.Text -notlike 'Error*') { $controls.Status.Text = 'Listo. Produccion bloqueada.' }
     }.GetNewClosure())
+
+    $controls.MoveFolder.Add_TextChanged({ & $clearMove }.GetNewClosure())
+    $controls.MoveHash.Add_TextChanged({ & $clearMove }.GetNewClosure())
+    $controls.BrowseMoveProfile.Add_Click({ & $pickFile 'MoveProfile' 'JSON (*.json)|*.json' }.GetNewClosure())
+    $controls.BrowseMoveFolder.Add_Click({ & $pickFolder 'MoveFolder' }.GetNewClosure())
+    $controls.BrowseMoveReview.Add_Click({ & $pickFile 'MoveReview' 'JSON (*.json)|*.json' }.GetNewClosure())
+    $controls.BrowseMoveEvidence.Add_Click({ & $pickFolder 'MoveEvidence' }.GetNewClosure())
+    $moveAction = {
+        param([string]$Mode)
+        if ($state.worker -or $state.console) { return }
+        if ($Mode -eq 'Begin' -and -not $controls.MoveBegin.IsEnabled) { return }
+        if ($Mode -eq 'Template' -and -not $controls.MoveTemplate.IsEnabled) { return }
+        if ($Mode -eq 'Record' -and -not $controls.MoveRecord.IsEnabled) { return }
+        $data = @{ mode=$Mode; workspace=$controls.Workspace.Text; profile=$controls.MoveProfile.Text
+            source=$controls.MoveSource.Text; target=$controls.MoveTarget.Text; size=$controls.MoveBatchSize.Text
+            folder=$controls.MoveFolder.Text; hash=$controls.MoveHash.Text; confirmation=$controls.MoveConfirmation.Text
+            review=$controls.MoveReview.Text; evidence=$controls.MoveEvidence.Text }
+        & $clearMove
+        & $startTask 'MoveJournal' $data
+    }.GetNewClosure()
+    $controls.MovePlan.Add_Click({ & $moveAction 'Plan' }.GetNewClosure())
+    $controls.MoveStatus.Add_Click({ & $moveAction 'Status' }.GetNewClosure())
+    $controls.MoveBegin.Add_Click({ & $moveAction 'Begin' }.GetNewClosure())
+    $controls.MoveTemplate.Add_Click({ & $moveAction 'Template' }.GetNewClosure())
+    $controls.MoveRecord.Add_Click({ & $moveAction 'Record' }.GetNewClosure())
 
     $controls.BrowseWorkspace.Add_Click({ & $pickFolder 'Workspace' }.GetNewClosure())
     $controls.BrowseOrigin.Add_Click({ & $pickFile 'OriginProfile' 'JSON (*.json)|*.json' }.GetNewClosure())
@@ -687,6 +737,13 @@ function Start-MigrationDesktop {
             if ($state.functionalDraft.checks[0].result -ne 'passed' -or $controls.FunctionalCounts.Text -notmatch 'Aprobadas: 1') { throw 'Functional editor binding failed.' }
             $controls.FunctionalEvidenceFolder.Text = $fixture
             if ($state.functionalDraft -or $controls.SaveFunctional.IsEnabled) { throw 'Changing evidence folder did not invalidate draft.' }
+            if ($controls.MoveBegin.IsEnabled -or $controls.MoveRecord.IsEnabled -or $controls.MoveTemplate.IsEnabled) { throw 'Unloaded recorder journal must remain disabled.' }
+            & $clickAndWait $controls.MovePlan
+            if ($controls.Status.Text -notlike 'Error*' -or $controls.Output.Text -notmatch 'Confirme exactamente') { throw 'Recorder plan confirmation gate failed.' }
+            $controls.MoveFolder.Text = $fixture
+            $controls.MoveHash.Text = 'bad-hash'
+            & $clickAndWait $controls.MoveStatus
+            if ($controls.Status.Text -notlike 'Error*' -or $controls.MoveBegin.IsEnabled -or $controls.MoveRecord.IsEnabled) { throw 'Recorder journal invalid hash gate failed.' }
             Write-Output 'WPF synthetic interaction checks passed.'
         }
         finally {
