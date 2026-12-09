@@ -309,7 +309,8 @@ function Get-LabFunctionalBasis {
             configSha256=$state.config.sha256; validationSha256=$report.sha256; manifestSha256=$manifest.sha256
             host=$config.host; siteId=$topology.siteId
             recorders=@($topology.recorders.Keys | Sort-Object)
-            cameras=@($topology.cameras.Values | Sort-Object id | Select-Object id,recorderId,enabled,recordingEnabled)
+            hardware=@($topology.hardware.Values | Sort-Object id | Select-Object id,recorderId,enabled)
+            cameras=@($topology.cameras.Values | Sort-Object id | Select-Object id,hardwareId,recorderId,enabled,recordingEnabled)
             productionApproved=$false
         }
     }

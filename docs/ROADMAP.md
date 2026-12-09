@@ -114,3 +114,6 @@ Expediente de muestreo histórico tras revisar todos los lotes: HistoryTemplate 
 
 ### 10F.2 — 0.9.15
 Editor WPF compartido para histórico previo/posterior, borradores, referencia previa no sobrescribible registrada antes del primer intento, revalidación de evidencia y comparación por GUID/comprobación. Los diarios anteriores sin referencia siguen compatibles, pero se informa ausencia. No comprueba igualdad de intervalos ni contenido. CI y ensayo real pendientes.
+
+### 11A — 0.9.16
+Auditoría integral de evidencias existentes mediante Start-IntegrationReview.ps1: revalida coordinador de gestión y resultados funcionales, correlaciona sitio/host/GUID/estados con baseline de traslado, distingue nuevo grabador, reevalúa histórico si lotes completos y conserva expediente. No es ejecución integral real. CI sintético pendiente; prueba de extremo a extremo del coordinador real, GUI de auditoría y laboratorio aún pendientes.

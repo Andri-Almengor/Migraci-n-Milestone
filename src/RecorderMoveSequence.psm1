@@ -241,4 +241,38 @@ function Get-RecorderHistoryEvidenceComparison {
     })
     [pscustomobject]@{ baselineAvailable=[bool]$PreAssessment; rows=$rows; sameIntervalVerified=$false; fullHistoricalCoverageVerified=$false; retirementAllowed=$false }
 }
-Export-ModuleMember -Function New-RecorderMoveSequence, Test-RecorderMoveCheckpoint, New-RecorderMoveReviewTemplate, Get-RecorderMoveReconciliation, New-RecorderHistoryTemplate, New-RecorderPreHistoryTemplate, Get-RecorderHistoryEvidenceComparison
+# Cross-stage correlation, not a production gate. Only allow the newly
+# registered empty target recorder to differ from the management basis.
+function Compare-IntegratedMigrationBasis {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Management,[Parameter(Mandatory)]$Transition)
+    $issues=New-Object 'System.Collections.Generic.List[string]'
+    if ($Management.host -ine $Transition.managementHost) { $issues.Add('Management host differs.') }
+    if ($Management.siteId -ine $Transition.siteId) { $issues.Add('Site differs.') }
+    if ($Management.productionApproved -ne $false -or $Transition.productionApproved -ne $false) { throw 'Unapproved evidence only.' }
+    if ($Transition.sourceRecorder -notin @($Management.recorders)) { $issues.Add('Original recorder absent from reviewed management basis.') }
+    if ($Transition.targetRecorder -in @($Management.recorders)) { $issues.Add('Target recorder is not a new identity relative to reviewed management basis.') }
+    $expectedRecorders=@(@($Management.recorders)+@($Transition.targetRecorder) | Sort-Object -Unique)
+    if (($expectedRecorders -join ',') -cne (@($Transition.recorders | Sort-Object) -join ',')) { $issues.Add('Recorder set differs.') }
+    foreach ($kind in @('hardware','cameras')) {
+        $old=@{}
+        $new=@{}
+        foreach ($item in @($Management.$kind)) {
+            if ($old.ContainsKey([string]$item.id)) { throw 'Duplicate management identity.' }
+            $old[[string]$item.id]=$item
+        }
+        foreach ($item in @($Transition.$kind)) {
+            if ($new.ContainsKey([string]$item.id)) { throw 'Duplicate transition identity.' }
+            $new[[string]$item.id]=$item
+        }
+        foreach ($id in $old.Keys) {
+            if (-not $new.ContainsKey($id)) { $issues.Add("Missing $kind : $id"); continue }
+            $a=$old[$id]; $b=$new[$id]
+            if ($a.enabled -isnot [bool] -or $b.enabled -isnot [bool] -or $a.recorderId -ne $b.recorderId -or $a.enabled -ne $b.enabled) { $issues.Add("Changed or unknown $kind state : $id") }
+            if ($kind -eq 'cameras' -and ($a.hardwareId -ne $b.hardwareId -or $a.recordingEnabled -isnot [bool] -or $b.recordingEnabled -isnot [bool] -or $a.recordingEnabled -ne $b.recordingEnabled)) { $issues.Add("Changed camera binding or recording state : $id") }
+        }
+        foreach ($id in $new.Keys) { if (-not $old.ContainsKey($id)) { $issues.Add("Unexpected $kind : $id") } }
+    }
+    [pscustomobject]@{ status=if ($issues.Count) { 'cross-stage-differences-stop' } else { 'cross-stage-identities-match-review-required' }; issues=@($issues.ToArray()); executionAllowed=$false; productionApproved=$false; retirementAllowed=$false }
+}
+Export-ModuleMember -Function New-RecorderMoveSequence, Test-RecorderMoveCheckpoint, New-RecorderMoveReviewTemplate, Get-RecorderMoveReconciliation, New-RecorderHistoryTemplate, New-RecorderPreHistoryTemplate, Get-RecorderHistoryEvidenceComparison, Compare-IntegratedMigrationBasis

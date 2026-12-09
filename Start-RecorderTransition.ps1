@@ -2,7 +2,7 @@
 # This script cannot move hardware, change services, retire recorders or delete media.
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('Plan','Status','Begin','Template','Record','ProbeApi','InspectApiTask','Reconcile','HistoryTemplate','HistoryAssess','HistoryPreTemplate','HistoryPreAssess')][string]$Mode,
+    [Parameter(Mandatory)][ValidateSet('Plan','Status','Begin','Template','Record','ProbeApi','InspectApiTask','Reconcile','HistoryTemplate','HistoryAssess','HistoryPreTemplate','HistoryPreAssess','IntegrationBasis')][string]$Mode,
     [string]$OutputRoot,[string]$JournalFolder,[string]$PlanHash,[string]$Profile,
     [guid]$SourceRecorder,[guid]$TargetRecorder,[ValidateRange(1,50)][int]$BatchSize=5,
     [string]$ResultsFile,[string]$EvidenceFolder,[string]$Confirmation,
@@ -111,6 +111,21 @@ try {
     if ($null -eq $next) { $state='all-batches-reviewed-no-retirement' }
     $preIndexPath=Assert-PackageLocalPath -Path (Join-Path $localFolder 'history-pre-reference.json')
     $preExists=Test-Path -LiteralPath $preIndexPath
+    if ($Mode -eq 'IntegrationBasis') {
+        Import-Module (Join-Path $PSScriptRoot 'src/RoleSwap.psm1') -ErrorAction Stop
+        $topology=Get-RoleSwapTopology -Profile $base.data
+        [pscustomobject]@{
+            schemaVersion=1; mode='TransitionIntegrationBasis'; managementHost=$sequence.managementHost; siteId=$sequence.siteId
+            planSha256=$PlanHash; baselineSha256=$base.sha256; lastResultSha256=$previousHash
+            sourceRecorder=$sequence.sourceRecorder; targetRecorder=$sequence.targetRecorder
+            recorders=@($topology.recorders.Keys | Sort-Object)
+            hardware=@($topology.hardware.Values | Sort-Object id | Select-Object id,recorderId,enabled)
+            cameras=@($topology.cameras.Values | Sort-Object id | Select-Object id,hardwareId,recorderId,enabled,recordingEnabled)
+            status=$state; reviewedBatches=$reviewed; totalBatches=$sequence.batches.Count
+            preHistoryRegistered=$preExists; productionApproved=$false; retirementAllowed=$false
+        }
+        return
+    }
     if ($Mode -eq 'Status') {
         [pscustomobject]@{ folder=$localFolder; status=$state; reviewedBatches=$reviewed; totalBatches=$sequence.batches.Count; nextBatch=$next; nextHardware=if ($null -ne $next) { $sequence.batches[$next-1].hardwareIds } else { @() }; preHistoryRegistered=$preExists; productionApproved=$false; retirementAllowed=$false }
         return

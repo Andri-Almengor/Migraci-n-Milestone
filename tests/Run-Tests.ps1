@@ -684,6 +684,21 @@ try {
     # Independent successful synthetic journal for final history sampling.
     $historyPlan=& $runner -Mode Plan -OutputRoot $transitionTemp -Profile $beforePath -SourceRecorder $oldRecorder -TargetRecorder $newRecorder -Confirmation 'ENSAYO AISLADO'
     $historyContext=@{ JournalFolder=$historyPlan.folder; PlanHash=$historyPlan.planHash }
+    $transitionBasis=& $runner -Mode IntegrationBasis @historyContext
+    $managementBasis=[pscustomobject]@{
+        host=$transitionBasis.managementHost; siteId=$transitionBasis.siteId; productionApproved=$false
+        recorders=@($transitionBasis.recorders | Where-Object { $_ -ne $transitionBasis.targetRecorder })
+        hardware=$transitionBasis.hardware; cameras=$transitionBasis.cameras
+    }
+    $cross=Compare-IntegratedMigrationBasis -Management $managementBasis -Transition $transitionBasis
+    Assert-True ($cross.status -eq 'cross-stage-identities-match-review-required' -and -not $cross.productionApproved) 'Cross-stage topology matches with a new empty recorder.'
+    $managementBasis.host='WRONG-HOST'
+    $cross=Compare-IntegratedMigrationBasis -Management $managementBasis -Transition $transitionBasis
+    Assert-True ($cross.status -eq 'cross-stage-differences-stop') 'Different management host rejected.'
+    $managementBasis.host=$transitionBasis.managementHost
+    $managementBasis.cameras=@($managementBasis.cameras | Select-Object -Skip 1)
+    $cross=Compare-IntegratedMigrationBasis -Management $managementBasis -Transition $transitionBasis
+    Assert-True ($cross.status -eq 'cross-stage-differences-stop') 'Different camera set rejected.'
     $preLoaded=& $desktopWorker -Root $root -Task LoadMoveReview -InputData @{ folder=$historyPlan.folder; hash=$historyPlan.planHash; profile=$beforePath; reviewKind='pre'; review=''; evidence=$transitionTemp }
     Assert-True ($preLoaded.moveDraft.mode -eq 'RecorderPreHistorySampleReview') 'Desktop loads pre-history template.'
     $preDraft=$preLoaded.moveDraft
@@ -707,6 +722,8 @@ try {
     }
     Assert-Throws { & $runner -Mode HistoryTemplate @historyContext -Profile $afterPath } 'Current topology must match full migration.'
     Assert-Throws { & $runner -Mode HistoryPreTemplate @historyContext -Profile $allPath } 'Late pre-history capture forbidden.'
+    $completedBasis=& $runner -Mode IntegrationBasis @historyContext
+    Assert-True ($completedBasis.status -eq 'all-batches-reviewed-no-retirement' -and $completedBasis.reviewedBatches -eq 2 -and $completedBasis.lastResultSha256 -match '\A[A-Fa-f0-9]{64}\z') 'Completed transition basis retains reviewed result identity.'
     $postLoaded=& $desktopWorker -Root $root -Task LoadMoveReview -InputData @{ folder=$historyPlan.folder; hash=$historyPlan.planHash; profile=$allPath; reviewKind='post'; review=''; evidence=$transitionTemp }
     Assert-True ($postLoaded.moveDraft.mode -eq 'RecorderHistorySampleReview') 'Desktop loads post-history template.'
     $historyTemplate=& $runner -Mode HistoryTemplate @historyContext -Profile $allPath

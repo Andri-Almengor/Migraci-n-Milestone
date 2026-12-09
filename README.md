@@ -170,3 +170,6 @@ Plantilla y evaluación por cámara tras revisar todos los lotes, muestras anter
 
 ### Preview 0.9.15 — histórico gráfico antes/después
 Referencia previa no sobrescribible, editor de evidencia y comparación posterior por cámara. No certifica intervalos, cobertura total ni retiro. CI pendiente.
+
+### Preview 0.9.16 — auditoría integral 11A
+Nuevo Start-IntegrationReview.ps1 correlaciona expediente de gestión, pruebas funcionales, diario de traslado y revisión histórica. Solo lectura de evidencias y escritura de informes; no ejecución de producción. GUI y laboratorio real pendientes.
