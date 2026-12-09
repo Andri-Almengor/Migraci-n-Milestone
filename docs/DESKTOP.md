@@ -43,3 +43,6 @@ En el host físico SQL original, seleccione carpeta protegida, perfil A, endpoin
 
 ### 0.9.5
 Restauración de ensayo integrada en Laboratorio, exige comprobación previa SQL, informe y hash, atestación separada y hash, confirmación RESTAURAR LABORATORIO. No habilita producción; mantiene guardas y respaldo preventivo. No certifica vinculación real SQL. Pruebas reales pendientes.
+
+### 0.9.7 — Validación funcional
+Tras revisar las cinco etapas, seleccione su carpeta en Laboratorio y abra Validación funcional. Seleccione una carpeta local protegida de evidencias, cargue el expediente o un functional-results.json guardado, indique responsable y seleccione una fila. Adjunte evidencia dentro de la carpeta (se calcula SHA-256), seleccione resultado y pulse Registrar resultado seleccionado. Pendiente no exige evidencia. Confirme REGISTRAR EVIDENCIAS y guarde para generar un borrador y un informe en una nueva carpeta de trabajo. Guarde antes de cambiar expediente, carpeta o borrador, porque se invalidan las selecciones en memoria. Reabrir valida todos los hashes existentes; no reemplaza evidencia modificada. No autoriza producción, upgrade ni retiro. Prueba real pendiente.
