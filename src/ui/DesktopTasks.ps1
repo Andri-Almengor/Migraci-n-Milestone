@@ -23,7 +23,7 @@ foreach ($name in @('Workspace','Inventory','AdvancedInventory','Planning','Back
     Import-Module (Join-Path $Root "src/$name.psm1") -ErrorAction Stop
 }
 $workspace = $null
-if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','AssessSwap','CreateLabCoordinator','CreateBackup')) {
+if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','AssessSwap','CreateLabCoordinator','CreateBackup','SaveFunctional')) {
     $workspace = Get-DesktopLocalItem -Path $InputData.workspace -Kind Folder -Label 'la carpeta de trabajo'
 }
 switch ($Task) {
@@ -303,6 +303,48 @@ switch ($Task) {
         $message = @($labSummary.steps | ForEach-Object { "$($_.id): $($_.status)" }) -join [Environment]::NewLine
         if ($preflight) { $message += [Environment]::NewLine + 'Comprobaciones SQL previas superadas. No se restauro ni se creo checkpoint. Revise vinculacion SQL y el informe: ' + $preflight.path }
         return [pscustomobject]@{ folder=$labSummary.folder; path=$null; status=$labSummary.status; message=$message; labSummary=$labSummary; preflight=$preflight }
+    }
+    { $_ -in @('LoadFunctional','AttachFunctional','SaveFunctional') } {
+        Import-Module (Join-Path $Root 'src/FunctionalEvidence.psm1') -ErrorAction Stop
+        if ($Task -eq 'AttachFunctional') {
+            $root = Get-DesktopLocalItem -Path $InputData.evidenceFolder -Kind Folder -Label 'la carpeta de evidencias'
+            $file = Get-DesktopLocalItem -Path $InputData.file -Kind File -Label 'la evidencia seleccionada'
+            $name = [IO.Path]::GetFileName($file)
+            if ((Split-Path -Parent $file).TrimEnd('\') -ine $root.TrimEnd('\') -or
+                $name -notmatch '\A[A-Za-z0-9][A-Za-z0-9_.-]{0,126}\.(txt|json|csv|png|jpg|jpeg|pdf|mp4)\z' -or (Get-Item -LiteralPath $file).Length -gt 1GB) { throw 'DMS_INPUT: Seleccione un archivo admitido dentro de la carpeta de evidencias (maximo 1 GB).' }
+            $attachment = [pscustomobject]@{ evidenceFile=$name; evidenceSha256=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash }
+            return [pscustomobject]@{ folder=$null; path=$null; status='attachment-hashed'; message='Hash calculado. No certifica contenido.'; attachment=$attachment; checkId=$InputData.checkId }
+        }
+        Import-Module (Join-Path $Root 'src/LabCoordinator.psm1') -ErrorAction Stop
+        $folder = Get-DesktopLocalItem -Path $InputData.folder -Kind Folder -Label 'el coordinador de laboratorio'
+        $basis = Get-LabFunctionalBasis -Folder $folder
+        $template = New-LabFunctionalTemplate -Basis $basis
+        if ($Task -eq 'LoadFunctional') {
+            $draft = $template
+            if ($InputData.resultsFile) {
+                $path = Get-DesktopLocalItem -Path $InputData.resultsFile -Kind File -Label 'el borrador funcional' -Extensions @('.json')
+                if ((Get-Item -LiteralPath $path).Length -gt 32MB) { throw 'DMS_INPUT: El borrador supera 32 MB.' }
+                $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+                $draft = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+                if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $hash) { throw 'DMS_INPUT: El borrador cambio durante la lectura.' }
+                $evidence = Get-DesktopLocalItem -Path $InputData.evidenceFolder -Kind Folder -Label 'la carpeta de evidencias'
+                $null = Test-LabFunctionalEvidence -Template $template -Results $draft -EvidenceFolder $evidence
+            }
+            return [pscustomobject]@{ folder=$null; path=$null; status='functional-loaded'; message='Registre exclusivamente pruebas observadas. No se aprueba produccion.'; functionalDraft=$draft; functionalFolder=$folder }
+        }
+        if ($InputData.confirmation -cne 'REGISTRAR EVIDENCIAS') { throw 'DMS_INPUT: Confirme REGISTRAR EVIDENCIAS despues de revisar los resultados.' }
+        $evidence = Get-DesktopLocalItem -Path $InputData.evidenceFolder -Kind Folder -Label 'la carpeta de evidencias'
+        $draft = $InputData.draft
+        $report = Test-LabFunctionalEvidence -Template $template -Results $draft -EvidenceFolder $evidence
+        $after = Get-LabFunctionalBasis -Folder $folder
+        if ($after.configSha256 -ne $basis.configSha256 -or $after.validationSha256 -ne $basis.validationSha256 -or $after.manifestSha256 -ne $basis.manifestSha256) { throw 'DMS_INPUT: El ensayo cambio durante la evaluacion.' }
+        $output = New-MigrationWorkspace -Root $workspace
+        $draftPath = Join-Path $output 'functional-results.json'
+        Write-MigrationJson -Path $draftPath -Data $draft
+        $report | Add-Member -NotePropertyName resultsSha256 -NotePropertyValue (Get-FileHash -LiteralPath $draftPath -Algorithm SHA256).Hash
+        $reportPath = Join-Path $output 'functional-assessment.json'
+        Write-MigrationJson -Path $reportPath -Data $report
+        return [pscustomobject]@{ folder=$output; path=$reportPath; status=$report.status; message=("Aprobadas por operador: " + $report.counts.passed + " | Fallidas: " + $report.counts.failed + " | Pendientes: " + $report.counts.pending); functionalSaved=$draftPath }
     }
     default { throw 'Unsupported desktop task.' }
 }
