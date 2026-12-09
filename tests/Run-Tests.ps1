@@ -568,3 +568,76 @@ try {
 }
 finally { if (Test-Path -LiteralPath $evidenceTemp) { Remove-Item -LiteralPath $evidenceTemp -Recurse -Force } }
 Write-Host 'All functional evidence assertions passed.'
+
+
+# Phase 10E.1: sequential recorder observation journal (synthetic profiles only).
+Write-Host 'START: phase 10E recorder sequence'
+Import-Module (Join-Path $root 'src/RecorderMoveSequence.psm1')
+$unit2 = $unit | ConvertTo-Json -Depth 8 | ConvertFrom-Json
+$unit2.hardware.id = [guid]::NewGuid().ToString()
+$unit2.cameras[0].id = [guid]::NewGuid().ToString()
+$sequenceBefore = New-FixtureRoleProfile -HostName 'FIX-B' -Role Destination -Recorders @(
+    (New-FixtureRecorder -Id $oldRecorder -Units @($unit,$unit2)),(New-FixtureRecorder -Id $newRecorder),(New-FixtureRecorder -Id $otherRecorder))
+$sequenceBefore | Add-Member -NotePropertyName schemaVersion -NotePropertyValue 1
+$sequence = New-RecorderMoveSequence -Before $sequenceBefore -SourceRecorder $oldRecorder -TargetRecorder $newRecorder -BatchSize 5
+Assert-True ($sequence.batches.Count -eq 2 -and $sequence.batches[0].hardwareIds.Count -eq 1 -and $sequence.hardwareCount -eq 2) 'Single hardware pilot required.'
+$pilotId = $sequence.batches[0].hardwareIds[0]
+$pilot = @(@($unit,$unit2) | Where-Object { $_.hardware.id -eq $pilotId })
+$remaining = @(@($unit,$unit2) | Where-Object { $_.hardware.id -ne $pilotId })
+$sequenceAfter = New-FixtureRoleProfile -HostName 'FIX-B' -Role Destination -Recorders @(
+    (New-FixtureRecorder -Id $oldRecorder -Units $remaining),(New-FixtureRecorder -Id $newRecorder -Units $pilot),(New-FixtureRecorder -Id $otherRecorder))
+$sequenceAfter | Add-Member -NotePropertyName schemaVersion -NotePropertyValue 1
+$allMoved = New-FixtureRoleProfile -HostName 'FIX-B' -Role Destination -Recorders @(
+    (New-FixtureRecorder -Id $oldRecorder),(New-FixtureRecorder -Id $newRecorder -Units @($unit,$unit2)),(New-FixtureRecorder -Id $otherRecorder))
+$allMoved | Add-Member -NotePropertyName schemaVersion -NotePropertyValue 1
+$checkpoint = Test-RecorderMoveCheckpoint -Before $sequenceBefore -After $sequenceAfter -Sequence $sequence -CompletedBatches 1
+Assert-True ($checkpoint.status -eq 'checkpoint-matches-review-required' -and $checkpoint.observedHardwareOnSource -eq 1) 'Expected pilot comparison.'
+$checkpoint = Test-RecorderMoveCheckpoint -Before $sequenceBefore -After $allMoved -Sequence $sequence -CompletedBatches 1
+Assert-True ($checkpoint.status -eq 'topology-differences-detected') 'Moving future hardware prematurely must fail.'
+$checkpoint = Test-RecorderMoveCheckpoint -Before $sequenceBefore -After $allMoved -Sequence $sequence -CompletedBatches 2
+Assert-True ($checkpoint.status -eq 'checkpoint-matches-review-required' -and -not $checkpoint.retirementAllowed) 'Empty source does not authorize retirement.'
+$transitionTemp = Join-Path ([IO.Path]::GetTempPath()) ('DMS-TRANSITION-' + [guid]::NewGuid().ToString('N'))
+try {
+    $null = New-Item -ItemType Directory -Path $transitionTemp
+    $beforePath = Join-Path $transitionTemp 'before.json'
+    $afterPath = Join-Path $transitionTemp 'after.json'
+    $allPath = Join-Path $transitionTemp 'all.json'
+    Write-MigrationJson -Path $beforePath -Data $sequenceBefore
+    Write-MigrationJson -Path $afterPath -Data $sequenceAfter
+    Write-MigrationJson -Path $allPath -Data $allMoved
+    $runner = Join-Path $root 'Start-RecorderTransition.ps1'
+    $plan = & $runner -Mode Plan -OutputRoot $transitionTemp -Profile $beforePath -SourceRecorder $oldRecorder -TargetRecorder $newRecorder -Confirmation 'ENSAYO AISLADO'
+    $context = @{ JournalFolder=$plan.folder; PlanHash=$plan.planHash }
+    $status = & $runner -Mode Status @context
+    Assert-True ($status.status -eq 'pending' -and $status.nextBatch -eq 1) 'Initial batch must be pending.'
+    Assert-Throws { & $runner -Mode Begin @context -Profile $afterPath -Confirmation 'REGISTRAR LOTE DE ENSAYO' } 'Unexpected movement before intent rejected.'
+    $opened = & $runner -Mode Begin @context -Profile $beforePath -Confirmation 'REGISTRAR LOTE DE ENSAYO'
+    Assert-True ($opened.status -eq 'awaiting-observation' -and $opened.batchNumber -eq 1) 'Pilot intent expected.'
+    Assert-Throws { & $runner -Mode Begin @context -Profile $beforePath -Confirmation 'REGISTRAR LOTE DE ENSAYO' } 'Open intent must block second begin.'
+    $review = Get-Content -LiteralPath $opened.reviewTemplate -Raw -Encoding UTF8 | ConvertFrom-Json
+    $review.operator = 'Synthetic fixture'
+    $evidence = Join-Path $transitionTemp 'fixture.txt'
+    [IO.File]::WriteAllText($evidence,'Synthetic only; no actual camera or recorder.')
+    $hash = (Get-FileHash -LiteralPath $evidence -Algorithm SHA256).Hash
+    foreach ($item in $review.checks) { $item.result='passed'; $item.evidenceFile='fixture.txt'; $item.evidenceSha256=$hash }
+    $reviewPath = Join-Path $transitionTemp 'review1.json'
+    Write-MigrationJson -Path $reviewPath -Data $review
+    $result = & $runner -Mode Record @context -Profile $afterPath -ResultsFile $reviewPath -EvidenceFolder $transitionTemp -Confirmation 'REGISTRAR RESULTADO DE ENSAYO'
+    Assert-True ($result.status -eq 'reviewed' -and -not $result.retirementAllowed) 'Reviewed pilot must not approve retirement.'
+    $status = & $runner -Mode Status @context
+    Assert-True ($status.nextBatch -eq 2 -and $status.reviewedBatches -eq 1) 'Next batch requires completed prior review.'
+    $opened = & $runner -Mode Begin @context -Profile $afterPath -Confirmation 'REGISTRAR LOTE DE ENSAYO'
+    $review = Get-Content -LiteralPath $opened.reviewTemplate -Raw -Encoding UTF8 | ConvertFrom-Json
+    $review.operator = 'Synthetic fixture'
+    $reviewPath = Join-Path $transitionTemp 'review2.json'
+    Write-MigrationJson -Path $reviewPath -Data $review
+    $result = & $runner -Mode Record @context -Profile $allPath -ResultsFile $reviewPath -EvidenceFolder $transitionTemp -Confirmation 'REGISTRAR RESULTADO DE ENSAYO'
+    Assert-True ($result.status -eq 'blocked-functional') 'Pending functional checks block even with matching topology.'
+    $status = & $runner -Mode Status @context
+    Assert-True ($status.status -eq 'blocked-functional' -and -not $status.retirementAllowed) 'Blocked state persists.'
+    Assert-Throws { & $runner -Mode Begin @context -Profile $allPath -Confirmation 'REGISTRAR LOTE DE ENSAYO' } 'Blocked journal cannot proceed.'
+    [IO.File]::AppendAllText($evidence,'changed')
+    Assert-Throws { & $runner -Mode Status @context } 'Changed prior evidence must invalidate journal review.'
+}
+finally { if (Test-Path -LiteralPath $transitionTemp) { Remove-Item -LiteralPath $transitionTemp -Recurse -Force } }
+Write-Host 'All recorder sequence assertions passed.'
