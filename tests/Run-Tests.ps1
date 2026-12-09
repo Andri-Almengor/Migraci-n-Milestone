@@ -387,3 +387,20 @@ $validation = New-ManagementValidationReport -Origin $beforeRole -After $afterMi
 Assert-True ($validation.status -eq 'configuration-differences-detected' -and $validation.issues.Count -eq 2) 'Missing hardware and camera must be reported.'
 Assert-Throws { New-ManagementValidationReport -Origin $beforeRole -After $afterManagement -RestoreReport $restoreEvidence -ExpectedManifestHash ('E' * 64) } 'Wrong package hash must fail.'
 Write-Host 'All management restore planning assertions passed.'
+
+# Phase 09D: explicit hop and hardware-batch contracts, no installer/API mutations.
+Import-Module (Join-Path $root 'src/UpgradeRehearsal.psm1')
+Import-Module (Join-Path $root 'src/RecorderTransition.psm1')
+Assert-Throws { Assert-UpgradeHop -Catalog $catalog -Edition 'Professional+' -From '2024 R2' -To '2026 R2' -WindowsServerYear 2022 -SqlServerYear 2022 -DotNetMajors @(8,10) } 'Unverified hop must fail.'
+Assert-Throws { Assert-UpgradeHop -Catalog $fixtureCatalog -Edition 'Professional+' -From '2024 R2' -To '2026 R2' -WindowsServerYear 2022 -SqlServerYear 2022 -DotNetMajors @(8,10) } 'Skipping intermediate hop must fail.'
+$hop = Assert-UpgradeHop -Catalog $fixtureCatalog -Edition 'Professional+' -From '2024 R2' -To '2025 R2' -WindowsServerYear 2022 -SqlServerYear 2022 -DotNetMajors @(8,10)
+Assert-True ($hop.releases.Count -eq 2) 'Synthetic documented hop expected.'
+Assert-Throws { Assert-UpgradeHop -Catalog $fixtureCatalog -Edition 'Professional+' -From '2024 R2' -To '2025 R2' -WindowsServerYear 2022 -SqlServerYear 2022 -DotNetMajors @(10) } 'Missing runtime must fail.'
+$batchBefore = New-FixtureRoleProfile -HostName 'FIX-B' -Role Destination -Recorders @((New-FixtureRecorder -Id $oldRecorder -Units @($unit)),(New-FixtureRecorder -Id $newRecorder),(New-FixtureRecorder -Id $otherRecorder))
+$batch = New-RecorderBatchAssessment -Before $batchBefore -After $afterRole -SourceRecorder $oldRecorder -TargetRecorder $newRecorder -HardwareIds @($hw)
+Assert-True ($batch.status -eq 'batch-topology-matches-review-required' -and -not $batch.retirementAllowed -and $batch.cameraChecks.Count -eq 1) 'Matching batch must not approve retirement.'
+Assert-Throws { New-RecorderBatchAssessment -Before $batchBefore -SourceRecorder $oldRecorder -TargetRecorder $newRecorder -HardwareIds @($hw,$hw) } 'Duplicate selection rejected.'
+Assert-Throws { New-RecorderBatchAssessment -Before $batchBefore -SourceRecorder $newRecorder -TargetRecorder $oldRecorder -HardwareIds @($hw) } 'Wrong hardware owner rejected.'
+$batch = New-RecorderBatchAssessment -Before $batchBefore -After $missing -SourceRecorder $oldRecorder -TargetRecorder $newRecorder -HardwareIds @($hw)
+Assert-True ($batch.status -eq 'batch-differences-detected') 'Missing unrelated recorder and devices detected.'
+Write-Host 'All upgrade and recorder batch assertions passed.'

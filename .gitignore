@@ -57,3 +57,6 @@ obj/
 
 **/management-restore-*.json
 **/management-validation.json
+
+**/lab-upgrade-*.json
+**/recorder-batch-assessment.json

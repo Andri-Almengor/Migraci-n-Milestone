@@ -14,13 +14,13 @@ if ((Test-Path -LiteralPath $zip) -or (Test-Path -LiteralPath $hashPath)) { thro
 
 $paths = @('Start-Desktop.cmd','Start-Desktop.ps1','Start-Migration.ps1','README.md','AGENTS.md',
     'src/AdvancedInventory.psm1','src/BackupPackage.psm1','src/DestinationPreparation.psm1',
-    'src/Integration.psm1','src/InstallerDiscovery.psm1','src/InstallerConfiguration.psm1','src/InstallerLab.psm1','src/ManagementRestoreLab.psm1','src/ManagementValidation.psm1','src/Inventory.psm1','src/Planning.psm1','src/RoleSwap.psm1','src/RoleSwapConsole.psm1',
+    'src/Integration.psm1','src/InstallerDiscovery.psm1','src/InstallerConfiguration.psm1','src/InstallerLab.psm1','src/ManagementRestoreLab.psm1','src/ManagementValidation.psm1','src/UpgradeRehearsal.psm1','src/RecorderTransition.psm1','src/Inventory.psm1','src/Planning.psm1','src/RoleSwap.psm1','src/RoleSwapConsole.psm1',
     'src/SqlBackup.psm1','src/SqlInventory.psm1','src/SqlRestoreLab.psm1','src/UpgradeCompatibility.psm1',
     'src/UpgradeConsole.psm1','src/WorkflowConsole.psm1','src/WorkflowDefinition.psm1','src/WorkflowState.psm1',
     'src/Workspace.psm1','src/XProtectInventory.psm1','src/ui/Desktop.psm1','src/ui/DesktopTasks.ps1',
     'src/ui/MainWindow.xaml','config/compatibility/catalog.json',
     'docs/ADVANCED-INVENTORY.md','docs/ARCHITECTURE.md','docs/BACKUP.md','docs/DESTINATION.md',
-    'docs/ROADMAP.md','docs/ROLE-SWAP.md','docs/UPGRADE.md','docs/USAGE.md','docs/WORKFLOW.md','docs/DESKTOP.md','docs/INTEGRATION.md','docs/INSTALLATION.md','docs/MANAGEMENT-RESTORE.md')
+    'docs/ROADMAP.md','docs/ROLE-SWAP.md','docs/UPGRADE.md','docs/USAGE.md','docs/WORKFLOW.md','docs/DESKTOP.md','docs/INTEGRATION.md','docs/INSTALLATION.md','docs/MANAGEMENT-RESTORE.md','docs/UPGRADE-REHEARSAL.md')
 $stage = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
 try {
     $null = New-Item -ItemType Directory -Path $stage

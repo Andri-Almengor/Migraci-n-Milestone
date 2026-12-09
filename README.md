@@ -2,7 +2,7 @@
 
 Herramienta interna de DMS para preparar migraciones y actualizaciones de Milestone XProtect en Windows Server.
 
-**Estado: fase 09C — instalación de ensayo, restauración de configuración SQL y comparación posterior en laboratorio. Producción bloqueada.**
+**Estado: fase 09D — restauración, preparación de actualizaciones y evaluación de traslado por lotes. Producción bloqueada.**
 
 ## Interfaz gráfica (previsualización)
 
@@ -70,8 +70,12 @@ Opciones 14–16: comparación de XML, instalación nueva en VM de laboratorio d
 
 Opciones 17–18: restauración de Surveillance exclusivamente en Management Server de laboratorio desechable y comparación de topología posterior. Incluye respaldo previo de la base de laboratorio. Ver [restauración de gestión](docs/MANAGEMENT-RESTORE.md). No utilizar en A/B.
 
+Opciones 19–21: salto de actualización documentado en laboratorio, observación posterior y evaluación de lotes de hardware. El catálogo actual no contiene transiciones confirmadas; el lanzamiento queda bloqueado. Ver [actualización e intercambio](docs/UPGRADE-REHEARSAL.md).
+
 ## Estructura
 
+- `src/UpgradeRehearsal.psm1`: respaldo, puerta de compatibilidad y asistente de actualización.
+- `src/RecorderTransition.psm1`: comparación de lotes de hardware por GUID.
 - `src/ManagementRestoreLab.psm1`: restauración SQL restringida a laboratorio.
 - `src/ManagementValidation.psm1`: comparación de configuración recuperada.
 - `src/InstallerConfiguration.psm1`: comparación estructural de argumentos.

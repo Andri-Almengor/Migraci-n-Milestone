@@ -55,3 +55,6 @@ InstallerConfiguration valida estructura y claves únicas del XML oficial, con r
 
 ## Restauración fase 09C
 ManagementRestoreLab limita la sobrescritura al laboratorio separado, recién instalado, con instancia local confirmada y base Surveillance de dos archivos. Exige respaldo previo, evidencia de instalación y controles de identidad, sesiones y servicios. No fuerza desconexiones, no inicia servicios ni restaura CNF. ManagementValidation compara topología observada y conserva validaciones funcionales pendientes. Las operaciones son de ensayo no certificadas.
+
+## Actualización e intercambio fase 09D
+UpgradeRehearsal exige una arista oficial explícita, evidencia de restauración/validación, respaldo nuevo y ejecución interactiva en laboratorio. El catálogo distribuido no contiene aristas. RecorderTransition evalúa lotes y detecta cambios de dispositivos ajenos; no modifica la configuración. No inferir éxito por código de salida ni equivalencia de GUID.

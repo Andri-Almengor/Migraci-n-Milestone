@@ -24,3 +24,5 @@
 - Nunca reutilizar XML de instalacion nueva para modificar parametros durante una actualizacion. No registrar valores XML ni secretos. Un codigo de salida exitoso o rol detectado no prueba funcionamiento; conservar intencion y reconciliar antes de reintentar.
 
 - REPLACE solo se admite en el adaptador de laboratorio desechable con respaldo previo verificado e identidad local comprobada. No forzar sesiones, no iniciar servicios sin revision de recuperacion y no convertir coincidencia de GUID en aprobacion funcional.
+
+- Para actualizar no usar argumentos de instalacion nueva. No lanzar salto sin arista oficial, respaldo y evidencia de laboratorio. Al modificar scripts, usar sustituciones literales y comprobar sintaxis; no interpolar referencias de reemplazo.

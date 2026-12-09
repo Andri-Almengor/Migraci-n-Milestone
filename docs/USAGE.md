@@ -26,3 +26,5 @@ Opciones 12 y 13: expediente integrado y descubrimiento de argumentos en laborat
 Opciones 14–16: comparar copia XML, instalar en VM desechable y observar estado tras posible reinicio. Ver [INSTALLATION.md](INSTALLATION.md). Nunca ejecutar opción 15 en A/B.
 
 Opciones 17–18: restauración de configuración SQL y comparación posterior en laboratorio. Ver [MANAGEMENT-RESTORE.md](MANAGEMENT-RESTORE.md). No usar opción 17 en A/B.
+
+Opciones 19–21: ensayo de actualización (bloqueado mientras no haya ruta documentada), observación y evaluación de lote. Ver [UPGRADE-REHEARSAL.md](UPGRADE-REHEARSAL.md).

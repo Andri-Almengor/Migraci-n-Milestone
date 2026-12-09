@@ -1,0 +1,17 @@
+# Fase 09D — actualización e intercambio controlado
+
+## Actualización en laboratorio
+La opción 19 prepara un único salto documentado, comprueba requisitos de ambos releases y exige evidencias de restauración y comparación de topología de la fase 09C. El catálogo distribuido sigue sin transiciones confirmadas: por tanto la ejecución queda bloqueada hasta incorporar y revisar una transición oficial concreta por edición y versión. No completar el catálogo con suposiciones. La ruta 2024 R2 a 2026 R2 no está certificada. Se admite solamente el primer salto sobre el laboratorio original restaurado; una secuencia de saltos requiere nuevos controles y checkpoints, no reutilizar el mismo expediente.
+
+Antes de cualquier ensayo, confirmar VM aislada, snapshot, edición/build, permisos, licencia, SQL vinculado, servicios e integraciones, prueba funcional, requisitos por versión y hash confiable del instalador exacto. El operador declara los años de Windows/SQL y versiones .NET, que deben verificarse en el host. El motor exige Management Server sin grabador y SQL local independiente sin HA/TDE. Registra intención, consume el expediente una sola vez y genera respaldo COPY_ONLY con checksum antes de lanzar el EXE oficial interactivo. No utiliza XML de instalación nueva ni inventa argumentos silenciosos. En el asistente utilizar Custom y conservar la base y los datos existentes (Keep), cuando corresponda al release. Si no aparece esa opción o hay diferencias, cancelar y reconciliar. El operador introduce la licencia manualmente. No reiniciar ni repetir a ciegas. Opción 20 observa versión y servicios tras el ensayo; no certifica el resultado funcional ni autoriza otro salto.
+
+## Intercambio por lotes
+Opción 21 genera una evaluación de lote de hasta 50 GUID de hardware (no cámaras individuales). Obtener perfiles avanzados desde el mismo Management Server antes y después de cada lote; ambos grabadores deben estar registrados y observados. Seleccionar fuente, destino y GUID exactos de hardware, confirmar capacidad de almacenamiento, compatibilidad, drivers y estado de grabadores. Usar Move Hardware en Management Client para los elementos seleccionados. El motor no ejecuta el movimiento. Comparar asignaciones y estados de todos los dispositivos observados, incluso ajenos al lote; detener el proceso si hay diferencias. Revisar video en vivo, grabación nueva, reproducción anterior y Evidence Lock individualmente, además de audio/metadata/IO. No eliminar grabaciones ni retirar el grabador anterior. Los datos anteriores siguen en el grabador original y el nuevo puede requerir acceso a ese grabador para recuperarlos. El reporte no certifica disponibilidad ni permite retiro.
+
+## Referencias
+- https://doc.milestonesys.com/xprotect/xprotect-management-client/2026r2/en/upgrade-your-xprotect-vms
+- https://doc.milestonesys.com/xprotect/xprotect-management-client/2026r2/en/upgrade-requirements-and-considerations
+- https://doc.milestonesys.com/xprotect/xprotect-management-client/2026r2/en/move-hardware
+- https://doc.developer.milestonesys.com/mipsdk/gettingstarted/intro_movehardware.html
+
+Pendientes: pruebas de instalación y actualización reales, validación de rutas por edición/build, automatización de registro y movimiento con API/SDK oficial, verificación funcional y de histórico, despacho coordinado y recuperación. No usar en producción.

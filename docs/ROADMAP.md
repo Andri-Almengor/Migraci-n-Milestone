@@ -48,3 +48,6 @@ Implementados comparación de XML generado y revisado sin exportar valores, ensa
 
 ### Fase 09C — avance
 Adaptador de restauración de Surveillance sobre instalación nueva desechable, con validación de versión registrada, SQL local, servicios detenidos, respaldo previo y CHECKDB. Comparación de topología por GUID después del ensayo. Pendientes: ejecutar pruebas con SQL/XProtect reales, comprobar edición/build, contraseña, registro de servicios, permisos, reglas y alarmas, cutover A/B, pruebas funcionales y nuevo respaldo antes del upgrade. No se ha certificado producción.
+
+### Fase 09D — avance
+Adaptador de primer salto documentado con backup obligatorio, lanzamiento interactivo oficial condicionado a catálogo, registro y observación posterior. Evaluación de lotes de hardware y diferencias antes/después. Corregida duplicación del CLI de 09C detectada en CI. Pendientes: rutas reales, pruebas Windows/SQL/XProtect, múltiples saltos, registro automático, movimiento por API/SDK y reproducción/histórico. Producción bloqueada.
