@@ -936,9 +936,6 @@ function Start-MigrationDesktop {
         & $clearUpgradeReview
         & $startTask 'AssessUpgrade' @{ workspace=$controls.Workspace.Text; edition=$controls.UpgradeEdition.Text; from=$controls.UpgradeFrom.Text; to=$controls.UpgradeTo.Text; windows=$controls.UpgradeWindows.Text; sql=$controls.UpgradeSql.Text; runtimes=$controls.UpgradeRuntimes.Text; source=$controls.SourceInstaller.Text; target=$controls.TargetInstaller.Text; upgradeProfile=$controls.UpgradeProfile.Text; sourceBuild=$controls.UpgradeSourceBuild.Text; targetBuild=$controls.UpgradeTargetBuild.Text }
     }.GetNewClosure())
-        & $startTask 'AssessUpgrade' @{ workspace=$controls.Workspace.Text; edition=$controls.UpgradeEdition.Text; from=$controls.UpgradeFrom.Text; to=$controls.UpgradeTo.Text
-            windows=$controls.UpgradeWindows.Text; sql=$controls.UpgradeSql.Text; runtimes=$controls.UpgradeRuntimes.Text; source=$controls.SourceInstaller.Text; target=$controls.TargetInstaller.Text }
-    }.GetNewClosure())
     $invalidateSwap = {
         $state.recorderSelection = $null
         $controls.SwapOld.Items.Clear()
