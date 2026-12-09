@@ -22,6 +22,7 @@ function Start-MigrationDesktop {
         'BrowseSource','BrowseTarget','RunPlan','PackageFolder','BrowsePackage','BackupConsole','LabConsole','VerifyPackage',
         'PrepareDestination','UpgradeConsole','SwapConsole','PlanFile','BrowsePlan','WorkflowMode','CreateWorkflow',
         'WorkflowFolder','BrowseWorkflow','LoadWorkflow','WorkflowConsole','WorkflowProgress','WorkflowStatus',
+        'LabCoordinatorConsole','LabCoordinatorFolder','BrowseLabCoordinator','LoadLabCoordinator','LabCoordinatorProgress','LabCoordinatorStatus',
         'OpenReport','Output','Busy','Status')) {
         $controls[$name] = $window.FindName($name)
         if ($null -eq $controls[$name]) { throw "Missing desktop control: $name" }
@@ -90,7 +91,7 @@ function Start-MigrationDesktop {
         if ($state.worker -or $state.console) { return }
         # Only static, allowlisted mode arguments. Paths and secrets are requested
         # inside the child console; never interpolate user-controlled shell text.
-        if ($Mode -notin @('Backup','LabRestore','Workflow','UpgradeAssessment','RoleSwapAssessment','Menu')) { return }
+        if ($Mode -notin @('Backup','LabRestore','Workflow','UpgradeAssessment','RoleSwapAssessment','LabCoordinator','Menu')) { return }
         try {
             $args = '-NoProfile -File "' + $entryPath + '"'
             if ($Mode -ne 'Menu') { $args += ' -Mode ' + $Mode }
@@ -128,6 +129,14 @@ function Start-MigrationDesktop {
                     else { $controls.DestinationProfile.Text = $item.path }
                 }
                 if ($state.task -eq 'Plan') { $controls.PlanFile.Text = $item.path }
+                if ($item.PSObject.Properties['labSummary']) {
+                    $labSummary = $item.labSummary
+                    $controls.LabCoordinatorFolder.Text = $item.folder
+                    $labDone = @($labSummary.steps | Where-Object status -eq 'reviewed').Count
+                    $controls.LabCoordinatorProgress.Value = 100.0 * $labDone / @($labSummary.steps).Count
+                    $controls.LabCoordinatorStatus.Text = "$labDone / $(@($labSummary.steps).Count) | $($labSummary.status)"
+                    if ($labSummary.nextStep) { $controls.LabCoordinatorStatus.Text += " | Siguiente: $($labSummary.nextStep.title)" }
+                }
                 if ($item.PSObject.Properties['summary']) {
                     $summary = $item.summary
                     $controls.WorkflowFolder.Text = $item.folder
@@ -176,6 +185,9 @@ function Start-MigrationDesktop {
     $controls.UpgradeConsole.Add_Click({ & $startConsole 'UpgradeAssessment' }.GetNewClosure())
     $controls.SwapConsole.Add_Click({ & $startConsole 'RoleSwapAssessment' }.GetNewClosure())
     $controls.WorkflowConsole.Add_Click({ & $startConsole 'Workflow' }.GetNewClosure())
+    $controls.BrowseLabCoordinator.Add_Click({ & $pickFolder 'LabCoordinatorFolder' }.GetNewClosure())
+    $controls.LoadLabCoordinator.Add_Click({ & $startTask 'LoadLabCoordinator' @{ folder=$controls.LabCoordinatorFolder.Text } }.GetNewClosure())
+    $controls.LabCoordinatorConsole.Add_Click({ & $startConsole 'LabCoordinator' }.GetNewClosure())
     $controls.OpenReport.Add_Click({
         if ($state.lastFolder -and (Test-Path -LiteralPath $state.lastFolder -PathType Container)) {
             Invoke-Item -LiteralPath $state.lastFolder

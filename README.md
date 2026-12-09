@@ -2,7 +2,7 @@
 
 Herramienta interna de DMS para preparar migraciones y actualizaciones de Milestone XProtect en Windows Server.
 
-**Estado: fase 09D — restauración, preparación de actualizaciones y evaluación de traslado por lotes. Producción bloqueada.**
+**Estado: fase 09E — coordinador persistente de migración de ensayo en laboratorio. Producción bloqueada.**
 
 ## Interfaz gráfica (previsualización)
 
@@ -71,6 +71,8 @@ Opciones 14–16: comparación de XML, instalación nueva en VM de laboratorio d
 Opciones 17–18: restauración de Surveillance exclusivamente en Management Server de laboratorio desechable y comparación de topología posterior. Incluye respaldo previo de la base de laboratorio. Ver [restauración de gestión](docs/MANAGEMENT-RESTORE.md). No utilizar en A/B.
 
 Opciones 19–21: salto de actualización documentado en laboratorio, observación posterior y evaluación de lotes de hardware. El catálogo actual no contiene transiciones confirmadas; el lanzamiento queda bloqueado. Ver [actualización e intercambio](docs/UPGRADE-REHEARSAL.md).
+
+Opción 22 (pestaña Laboratorio): coordina preparación, descubrimiento, instalación original, restauración y comparación de configuración en una VM desechable. Registra intención, resultados y revisiones; no reintenta operaciones interrumpidas. Ver [coordinador de ensayo](docs/LAB-COORDINATOR.md). No incluye actualización ni traslado efectivo de producción.
 
 ## Estructura
 

@@ -126,7 +126,7 @@
             <Button x:Name="PrepareDestination" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Comparar configuración de destino"/>
             <TextBlock Margin="0,12,0,4" FontWeight="SemiBold" Text="Evaluaciones especializadas"/>
             <WrapPanel><Button x:Name="UpgradeConsole" Content="Compatibilidad de versiones (consola)"/><Button x:Name="SwapConsole" Content="Intercambio A/B e histórico (consola)"/></WrapPanel>
-            <TextBlock TextWrapping="Wrap" Text="Los instaladores se inspeccionan, nunca se ejecutan. El retiro del grabador B permanece bloqueado."/>
+            <TextBlock TextWrapping="Wrap" Text="Las operaciones de instalación se limitan al ensayo aislado. El retiro del grabador B permanece bloqueado."/>
           </StackPanel></ScrollViewer>
         </TabItem>
         <TabItem Header="Seguimiento">
@@ -141,6 +141,19 @@
             <WrapPanel><Button x:Name="LoadWorkflow" Content="Consultar progreso"/><Button x:Name="WorkflowConsole" Content="Reanudar / revisar etapas (consola)"/></WrapPanel>
             <ProgressBar x:Name="WorkflowProgress" Height="12" Minimum="0" Maximum="100" Value="0" Margin="0,8"/>
             <TextBlock x:Name="WorkflowStatus" TextWrapping="Wrap" Text="Sin flujo consultado."/>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+        <TabItem Header="Laboratorio">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Asistente de migración de ensayo"/>
+            <TextBlock Margin="0,8" Foreground="#92400E" TextWrapping="Wrap" Text="Solo VM desechable y aislada de producción, distinta de A/B. Instala y restaura únicamente en laboratorio. No es simulación."/>
+            <Button x:Name="LabCoordinatorConsole" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Crear o reabrir ensayo (consola)"/>
+            <Label Content="Carpeta del coordinador existente" Target="{Binding ElementName=LabCoordinatorFolder}"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabCoordinator" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabCoordinatorFolder"/></DockPanel>
+            <Button x:Name="LoadLabCoordinator" HorizontalAlignment="Left" Content="Consultar estado"/>
+            <ProgressBar x:Name="LabCoordinatorProgress" Height="12" Minimum="0" Maximum="100" Value="0" Margin="0,8"/>
+            <TextBlock x:Name="LabCoordinatorStatus" TextWrapping="Wrap" Text="Sin ensayo consultado."/>
+            <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Text="El progreso cuenta etapas revisadas. Si una etapa se interrumpe, revise los diarios y el estado real; no repita automáticamente."/>
           </StackPanel></ScrollViewer>
         </TabItem>
       </TabControl>

@@ -58,3 +58,6 @@ ManagementRestoreLab limita la sobrescritura al laboratorio separado, recién in
 
 ## Actualización e intercambio fase 09D
 UpgradeRehearsal exige una arista oficial explícita, evidencia de restauración/validación, respaldo nuevo y ejecución interactiva en laboratorio. El catálogo distribuido no contiene aristas. RecorderTransition evalúa lotes y detecta cambios de dispositivos ajenos; no modifica la configuración. No inferir éxito por código de salida ni equivalencia de GUID.
+
+## Coordinación fase 09E
+LabCoordinator y LabCoordinatorConsole mantienen un flujo aislado separado de WorkflowState. La configuración fija hashes de entradas; los resultados de módulos se vinculan al siguiente paso mediante rutas locales dentro de la carpeta del ensayo y hashes. Bloqueo exclusivo por carpeta, intención antes de efectos, revisión humana de cada resultado y abandono explícito ante incertidumbre. No se guarda licencia ni valores XML en el diario. La UI consulta estado en runspace y abre consola con modo fijo. No hay bloqueo global entre carpetas ni coordinación con operaciones CLI independientes; el operador debe usar una sola VM/flujo a la vez.

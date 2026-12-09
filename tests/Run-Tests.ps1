@@ -404,3 +404,51 @@ Assert-Throws { New-RecorderBatchAssessment -Before $batchBefore -SourceRecorder
 $batch = New-RecorderBatchAssessment -Before $batchBefore -After $missing -SourceRecorder $oldRecorder -TargetRecorder $newRecorder -HardwareIds @($hw)
 Assert-True ($batch.status -eq 'batch-differences-detected') 'Missing unrelated recorder and devices detected.'
 Write-Host 'All upgrade and recorder batch assertions passed.'
+
+# Phase 09E: synthetic journal, no installer/SQL invocation.
+Import-Module (Join-Path $root 'src/LabCoordinator.psm1')
+$temp = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
+try {
+    $null = New-Item -ItemType Directory -Path $temp
+    $configPath = Join-Path $temp 'lab-coordinator.json'
+    Write-MigrationJson -Path $configPath -Data ([pscustomobject]@{
+        schemaVersion=1; mode='IsolatedSameVersionLab'; host=$env:COMPUTERNAME
+        originHost=('FIX-' + [guid]::NewGuid().ToString('N')); destinationHost=('FIX-' + [guid]::NewGuid().ToString('N'))
+        productionApproved=$false
+    })
+    $status = Get-LabCoordinatorStatus -Folder $temp
+    Assert-True ($status.nextStep.id -eq 'prepare' -and $status.status -eq 'pending' -and -not $status.productionApproved) 'Initial lab stage incorrect.'
+    Assert-Throws { Invoke-LabCoordinatorStep -Folder $temp -Step install -Confirm:$false } 'Coordinator must reject skipped stages before dispatch.'
+    $intentPath = Join-Path $temp 'stage-prepare-intent.json'
+    Write-MigrationJson -Path $intentPath -Data ([pscustomobject]@{
+        step='prepare'; configSha256=(Get-FileHash -LiteralPath $configPath -Algorithm SHA256).Hash; productionApproved=$false
+    })
+    $status = Get-LabCoordinatorStatus -Folder $temp
+    Assert-True ($status.status -eq 'recovery-required') 'Interrupted intent must block retry.'
+    Assert-Throws { Invoke-LabCoordinatorStep -Folder $temp -Step prepare -Confirm:$false } 'Interrupted stage cannot repeat.'
+    $artifact = Join-Path $temp 'integration-dossier.json'
+    Write-MigrationJson -Path $artifact -Data ([pscustomobject]@{ status='correlated-preparation-only'; productionApproved=$false })
+    $resultPath = Join-Path $temp 'stage-prepare-result.json'
+    Write-MigrationJson -Path $resultPath -Data ([pscustomobject]@{
+        step='prepare'; intentSha256=(Get-FileHash -LiteralPath $intentPath -Algorithm SHA256).Hash
+        status='module-returned'; artifactPath=$artifact; artifactSha256=(Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash
+        productionApproved=$false
+    })
+    $status = Get-LabCoordinatorStatus -Folder $temp
+    Assert-True ($status.status -eq 'awaiting-review') 'Expected review gate.'
+    Assert-Throws { Register-LabCoordinatorReview -Folder $temp -Step prepare -ExpectedResultHash ('F' * 64) -EvidenceFile $artifact } 'Stale review hash rejected.'
+    Register-LabCoordinatorReview -Folder $temp -Step prepare -ExpectedResultHash $status.nextStep.resultSha256 -EvidenceFile $artifact
+    $status = Get-LabCoordinatorStatus -Folder $temp
+    Assert-True ($status.nextStep.id -eq 'discover' -and $status.steps[0].status -eq 'reviewed') 'Reviewed stage must advance.'
+    $lock = [IO.File]::Open((Join-Path $temp 'lab-coordinator.lock'),[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+    try { Assert-Throws { Get-LabCoordinatorStatus -Folder $temp } 'Concurrent access must fail.' }
+    finally { $lock.Dispose() }
+    Stop-LabCoordinatorRun -Folder $temp -EvidenceFile $artifact
+    $status = Get-LabCoordinatorStatus -Folder $temp
+    Assert-True ($status.status -eq 'abandoned' -and $null -eq $status.nextStep) 'Abandoned flow must be terminal.'
+    Assert-Throws { Invoke-LabCoordinatorStep -Folder $temp -Step discover -Confirm:$false } 'Abandoned flow cannot execute.'
+    [IO.File]::AppendAllText($artifact,' ')
+    Assert-Throws { Get-LabCoordinatorStatus -Folder $temp } 'Changed module evidence must fail.'
+}
+finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force } }
+Write-Host 'All lab coordinator journal assertions passed.'

@@ -17,3 +17,6 @@ Los botones gráficos ejecutan los módulos existentes en un runspace independie
 
 ## Distribución
 Desde el repositorio ejecutar .\build\New-PortablePackage.ps1 -OutputDirectory D:\Distribucion (carpeta nueva o sin el ZIP previo). Genera ZIP portable y SHA-256. No incluye instaladores de Milestone, backups, perfiles ni licencias. GitHub Actions intenta construir el ZIP después de pruebas y comprobación de carga XAML; no es una publicación certificada ni un instalador EXE. Verificar hash por un canal confiable. No ejecutar en producción sin completar adaptadores y validaciones.
+
+## Pestaña Laboratorio (09E)
+Abrir el asistente coordinado desde la consola; consultar la carpeta del ensayo con el botón de estado. El indicador cuenta etapas revisadas, no éxito funcional. Solo un flujo por VM; no ejecutar otras operaciones simultáneamente. No reintentar una etapa interrumpida. Ver [LAB-COORDINATOR.md](LAB-COORDINATOR.md).

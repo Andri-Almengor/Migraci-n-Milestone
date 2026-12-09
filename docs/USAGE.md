@@ -28,3 +28,5 @@ Opciones 14–16: comparar copia XML, instalar en VM desechable y observar estad
 Opciones 17–18: restauración de configuración SQL y comparación posterior en laboratorio. Ver [MANAGEMENT-RESTORE.md](MANAGEMENT-RESTORE.md). No usar opción 17 en A/B.
 
 Opciones 19–21: ensayo de actualización (bloqueado mientras no haya ruta documentada), observación y evaluación de lote. Ver [UPGRADE-REHEARSAL.md](UPGRADE-REHEARSAL.md).
+
+Opción 22: crear/reabrir asistente de ensayo de migración en la misma versión, exclusivamente en VM desechable. Ver [LAB-COORDINATOR.md](LAB-COORDINATOR.md). En escritorio, pestaña Laboratorio para abrir el asistente o consultar progreso.

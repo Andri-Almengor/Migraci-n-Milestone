@@ -2,7 +2,7 @@
 # No production installation, restoration or role-change execution is available.
 [CmdletBinding()]
 param(
-    [ValidateSet('Inventory','Plan','Backup','VerifyPackage','PrepareDestination','LabRestore','Workflow','UpgradeAssessment','RoleSwapAssessment','IntegratedPreparation','InstallerDiscovery','ReviewInstallerArguments','LabInstallation','ObserveLabInstallation','ManagementRestoreLab','ManagementValidation','LabUpgrade','ObserveLabUpgrade','RecorderBatch')][string]$Mode,
+    [ValidateSet('Inventory','Plan','Backup','VerifyPackage','PrepareDestination','LabRestore','Workflow','UpgradeAssessment','RoleSwapAssessment','IntegratedPreparation','InstallerDiscovery','ReviewInstallerArguments','LabInstallation','ObserveLabInstallation','ManagementRestoreLab','ManagementValidation','LabUpgrade','ObserveLabUpgrade','RecorderBatch','LabCoordinator')][string]$Mode,
     [ValidateSet('Origin','Destination')][string]$Role,
     [ValidateSet('Migrate','MigrateAndUpgrade','Swap','SwapAndUpgrade')][string]$Operation,
     [string]$OriginProfile,
@@ -14,6 +14,7 @@ param(
     [string[]]$Databases,
     [string]$PackageFolder,
     [string]$WorkflowFolder,
+    [string]$LabCoordinatorFolder,
     [string]$PlanPath,
     [string]$ExpectedManifestHash,
     [string]$LabReport,
@@ -65,9 +66,11 @@ Import-Module (Join-Path $PSScriptRoot 'src/ManagementValidation.psm1') -ErrorAc
 Import-Module (Join-Path $PSScriptRoot 'src/UpgradeRehearsal.psm1') -ErrorAction Stop
 Import-Module (Join-Path $PSScriptRoot 'src/RecorderTransition.psm1') -ErrorAction Stop
 
+Import-Module (Join-Path $PSScriptRoot 'src/LabCoordinatorConsole.psm1') -ErrorAction Stop
+
 try {
     if (-not $Mode) {
-        Write-Host 'DMS XProtect Migration Manager | Fase 09D'
+        Write-Host 'DMS XProtect Migration Manager | Fase 09E'
         Write-Host '1. Inventario servidor A (origen)'
         Write-Host '2. Inventario servidor B (destino)'
         Write-Host '3. Crear plan (sin ejecutar cambios)'
@@ -89,6 +92,7 @@ try {
         Write-Host '19. Actualizar un salto documentado (solo laboratorio)'
         Write-Host '20. Observar version tras actualizacion de ensayo'
         Write-Host '21. Evaluar lote de traslado de hardware'
+        Write-Host '22. Asistente coordinado de migracion de ensayo (solo laboratorio)'
         Write-Host '0. Salir'
         switch (Read-Host 'Seleccione una opcion') {
             '1' { $Mode = 'Inventory'; $Role = 'Origin' }
@@ -122,9 +126,15 @@ try {
             '19' { $Mode = 'LabUpgrade' }
             '20' { $Mode = 'ObserveLabUpgrade' }
             '21' { $Mode = 'RecorderBatch' }
+            '22' { $Mode = 'LabCoordinator' }
             '0' { return }
             default { throw 'Opcion invalida.' }
         }
+    }
+
+    if ($Mode -eq 'LabCoordinator') {
+        Start-LabCoordinatorConsole -Folder $LabCoordinatorFolder
+        return
     }
 
     if ($Mode -in @('ManagementRestoreLab','ManagementValidation')) {

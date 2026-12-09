@@ -60,3 +60,10 @@ obj/
 
 **/lab-upgrade-*.json
 **/recorder-batch-assessment.json
+
+**/lab-coordinator.json
+**/lab-coordinator.lock
+**/lab-coordinator-abandoned.json
+**/stage-*-intent.json
+**/stage-*-result.json
+**/stage-*-review.json

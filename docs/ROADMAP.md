@@ -51,3 +51,6 @@ Adaptador de restauración de Surveillance sobre instalación nueva desechable, 
 
 ### Fase 09D — avance
 Adaptador de primer salto documentado con backup obligatorio, lanzamiento interactivo oficial condicionado a catálogo, registro y observación posterior. Evaluación de lotes de hardware y diferencias antes/después. Corregida duplicación del CLI de 09C detectada en CI. Pendientes: rutas reales, pruebas Windows/SQL/XProtect, múltiples saltos, registro automático, movimiento por API/SDK y reproducción/histórico. Producción bloqueada.
+
+### Fase 09E — avance
+Coordinador separado para ensayo de gestión en la misma versión, despacha cinco adaptadores reales bajo aprobación, enlaza evidencias y conserva diarios por etapa, permite consultar/reabrir y abandonar con evidencia sin reintentar. Pestaña Laboratorio con consulta de progreso y entrada al asistente. Pendientes: pruebas reales, recuperación/rollback efectivo, reconciliación de reinicios con continuación, integración de upgrade y traslado, operaciones productivas A/B, y certificación. No hay autorización de producción.

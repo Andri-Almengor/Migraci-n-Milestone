@@ -59,5 +59,11 @@ switch ($Task) {
         $summary = Get-MigrationWorkflowSummary -State $state
         return [pscustomobject]@{ folder = (Assert-PackageLocalPath -Path $InputData.folder); path = $null; status = $summary.status; message = "Revision: $($summary.revision)"; summary = $summary }
     }
+    'LoadLabCoordinator' {
+        Import-Module (Join-Path $Root 'src/LabCoordinator.psm1') -ErrorAction Stop
+        $labSummary = Get-LabCoordinatorStatus -Folder $InputData.folder
+        $message = @($labSummary.steps | ForEach-Object { "$($_.id): $($_.status)" }) -join [Environment]::NewLine
+        return [pscustomobject]@{ folder=$labSummary.folder; path=$null; status=$labSummary.status; message=$message; labSummary=$labSummary }
+    }
     default { throw 'Unsupported desktop task.' }
 }
