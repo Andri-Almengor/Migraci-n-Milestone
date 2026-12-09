@@ -122,3 +122,5 @@ Consultar [arquitectura](docs/ARCHITECTURE.md), [hoja de ruta](docs/ROADMAP.md) 
 
 ## Estabilización (10A)
 Consultar [diagnóstico de CI](docs/STABILIZATION.md). Las pruebas unitarias y el arranque CLI/WPF tienen trabajos separados; la distribución solo se construye y publica después de los controles requeridos. Los artefactos no sustituyen certificación de laboratorio.
+
+La revisión 10A.2 corrige una colisión de ámbito del coordinador detectada durante el diagnóstico del timeout de fase 05. Consultar Actions del commit exacto para el resultado.

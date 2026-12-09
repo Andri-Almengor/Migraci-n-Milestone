@@ -15,3 +15,6 @@ Correcciones de revisión estática:
 Consultar Actions del commit exacto. Si unit falla, descargar unit-test-diagnostics cuando esté disponible, identificar la última línea START y revisar mensaje/stack. El job smoke puede terminar independientemente. Distribution se ejecuta solo si ambos pasan. Las ejecuciones anteriores sin resultado final y logs no disponibles no equivalen a un fallo identificado ni a una aprobación.
 
 Pendiente confirmar resultados de Windows, disponibilidad de Inno Setup y ensayo real del EXE. No se certifica Milestone ni se cambia el bloqueo de producción.
+
+## Corrección 10A.2
+Las ejecuciones 29 y 30 aprobaron sintaxis, inicio CLI/WPF y fases unitarias 01–04; se agotaron 8 minutos en fase 05. La distribución no se ejecutó. La revisión encontró una colisión de ámbito dinámico: el helper de bloqueo usaba Action para el scriptblock y la transición usaba Action para su nombre. Se separan nombres y se pasa un objeto de transición explícito al callback, evitando que el diario serialice un scriptblock. Se verifica tipo de evento, se añade un caso de regresión de ida/vuelta JSON y se instrumenta cada transición. Pendiente confirmar la hipótesis y el resultado completo en Windows. No se desactivan pruebas ni bloqueos.

@@ -161,13 +161,18 @@ try {
     $null = New-Item -ItemType Directory -Path $temp
     $planPath = Join-Path $temp 'migration-plan.json'
     Write-MigrationJson -Path $planPath -Data $plan
+    Write-Host '05: create simulation'
     $created = New-MigrationWorkflow -Root $temp -PlanPath $planPath -Mode Simulation
     $folder = $created.folder
     $state = Get-MigrationWorkflow -Folder $folder
     Assert-True ($state.revision -eq 0 -and $state.mode -eq 'Simulation') 'Initial workflow state incorrect.'
     Assert-Throws { Update-MigrationWorkflow -Folder $folder -ExpectedRevision 0 -StepId 'backup' -Action Begin } 'Dependency bypass must fail.'
+    Write-Host '05: begin first transition'
     $state = Update-MigrationWorkflow -Folder $folder -ExpectedRevision 0 -StepId inventory -Action Begin
     Assert-True ($state.steps[0].status -eq 'running' -and $state.revision -eq 1) 'Simulation begin failed.'
+    Assert-True ($state.event.action -is [string] -and $state.event.action -ceq 'Begin') 'Transition must persist an action string, never a scriptblock.'
+    $persisted = Get-Content -LiteralPath (Join-Path $folder 'revision-00000001.json') -Raw | ConvertFrom-Json
+    Assert-True ($persisted.event.action -is [string] -and $persisted.event.action -ceq 'Begin') 'Persisted action must round-trip as a string.'
     Assert-Throws { Update-MigrationWorkflow -Folder $folder -ExpectedRevision 0 -StepId inventory -Action Approve } 'Stale revision must fail.'
     $reopened = Get-MigrationWorkflow -Folder $folder
     $summary = Get-MigrationWorkflowSummary -State $reopened
@@ -178,6 +183,7 @@ try {
     $state = Update-MigrationWorkflow -Folder $folder -ExpectedRevision 2 -StepId inventory -Action Reconcile
     Assert-True ($state.steps[0].status -eq 'pending') 'Reconciliation must reset to pending.'
     foreach ($step in @(Get-MigrationWorkflowDefinition -Operation $plan.operation)) {
+        Write-Host "05: simulate $($step.id)"
         $state = Update-MigrationWorkflow -Folder $folder -ExpectedRevision $state.revision -StepId $step.id -Action Begin
         $state = Update-MigrationWorkflow -Folder $folder -ExpectedRevision $state.revision -StepId $step.id -Action Approve
     }
@@ -185,6 +191,7 @@ try {
     Assert-True ($summary.status -eq 'simulation-complete' -and -not $summary.productionApproved) 'Simulation cannot approve production.'
     Assert-True ($state.steps[0].attempts -eq 2) 'Attempt count must persist.'
 
+    Write-Host '05: create preparation'
     $prepRun = New-MigrationWorkflow -Root $temp -PlanPath $planPath -Mode Preparation
     $prepFolder = $prepRun.folder
     $state = $prepRun.state
@@ -199,6 +206,7 @@ try {
     Assert-True ($summary.status -eq 'blocked' -and -not $summary.productionApproved) 'Preparation must block production.'
     Assert-Throws { Update-MigrationWorkflow -Folder $prepFolder -ExpectedRevision $state.revision -StepId 'install-original' -Action Begin } 'Production step must be blocked.'
 
+    Write-Host '05: verify exclusive lock and hash chain'
     $lock = [IO.File]::Open((Join-Path $prepFolder 'workflow.lock'),[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
     try { Assert-Throws { Get-MigrationWorkflow -Folder $prepFolder } 'Concurrent workflow lock must fail.' }
     finally { $lock.Dispose() }

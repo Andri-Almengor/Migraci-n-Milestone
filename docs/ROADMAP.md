@@ -60,3 +60,6 @@ Código de distribución ZIP y EXE (Inno Setup 6), manifiesto de integridad, CI 
 
 ## Fase 10A — estabilización inicial
 Separación de CI en unit, smoke y distribution; diagnósticos por fase, regresiones de inventario vacío, evidencias y rutas de actualización; persistencia reforzada. Pendiente confirmar resultados de Windows y resolver fallos observados. No se han ejecutado pruebas funcionales reales de Milestone.
+
+### Fase 10A.2
+CI 29/30: sintaxis y arranque aprobados, unitarias 01–04 aprobadas, timeout en fase 05. Corregida colisión de variable de acción del coordinador y añadidas regresiones, pendiente CI del nuevo commit. Distribución sigue condicionada a todas las pruebas.

@@ -21,13 +21,15 @@ function Assert-WorkflowRegularFile {
 }
 
 function Invoke-WithWorkflowLock {
-    param([string]$Folder, [scriptblock]$Action)
+    param([string]$Folder, [scriptblock]$CriticalSection, $Context)
     $path = Join-Path $Folder 'workflow.lock'
     if (Test-Path -LiteralPath $path) { Assert-WorkflowRegularFile $path }
     # OS-held exclusive handle releases if the process exits or Windows reboots.
     # Keep the lock file to avoid deleting/recreating its identity between writers.
     $lock = [IO.File]::Open($path,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
-    try { & $Action }
+    # Pass explicit data to the callback. Do not shadow the transition's Action
+    # parameter with a scriptblock in the dynamic parent scope.
+    try { & $CriticalSection $Folder $Context }
     finally { $lock.Dispose() }
 }
 
@@ -55,6 +57,11 @@ function Read-WorkflowRevisionChain {
             $state.planSha256 -ne $previous.planSha256 -or $state.originHost -ne $previous.originHost -or
             $state.destinationHost -ne $previous.destinationHost)) {
             throw 'Workflow identity changed between revisions.'
+        }
+        if ($state.event.action -isnot [string] -or
+            ($index -eq 0 -and $state.event.action -cne 'created') -or
+            ($index -gt 0 -and $state.event.action -notin @('Begin','Approve','Fail','Reconcile','RecoverInterrupted'))) {
+            throw 'Invalid workflow event action.'
         }
         $definitions = @(Get-MigrationWorkflowDefinition -Operation $state.operation)
         if (@($state.steps).Count -ne $definitions.Count) { throw 'Workflow definition mismatch.' }
@@ -116,7 +123,10 @@ function New-MigrationWorkflow {
         })
         event = [pscustomobject]@{ action = 'created'; stepId = $null; atUtc = [DateTime]::UtcNow.ToString('o'); evidenceSha256 = $null }
     }
-    Invoke-WithWorkflowLock $folder { Write-MigrationJson -Path (Get-WorkflowRevisionPath $folder 0) -Data $state }
+    Invoke-WithWorkflowLock -Folder $folder -Context $state -CriticalSection {
+        param($lockedFolder,$initialState)
+        Write-MigrationJson -Path (Get-WorkflowRevisionPath $lockedFolder 0) -Data $initialState
+    }
     return [pscustomobject]@{ folder = $folder; state = $state }
 }
 
@@ -124,7 +134,10 @@ function Get-MigrationWorkflow {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Folder)
     $local = Assert-PackageLocalPath -Path $Folder
-    Invoke-WithWorkflowLock $local { (Read-WorkflowRevisionChain $local).state }
+    Invoke-WithWorkflowLock -Folder $local -CriticalSection {
+        param($lockedFolder,$unusedContext)
+        (Read-WorkflowRevisionChain $lockedFolder).state
+    }
 }
 
 function Update-MigrationWorkflow {
@@ -137,16 +150,20 @@ function Update-MigrationWorkflow {
         [ValidatePattern('^[A-Fa-f0-9]{64}$')][string]$EvidenceSha256
     )
     $local = Assert-PackageLocalPath -Path $Folder
-    Invoke-WithWorkflowLock $local {
-        $head = Read-WorkflowRevisionChain $local
+    $request = [pscustomobject]@{
+        revision = $ExpectedRevision; stepId = $StepId; action = [string]$Action; evidenceSha256 = $EvidenceSha256
+    }
+    Invoke-WithWorkflowLock -Folder $local -Context $request -CriticalSection {
+        param($lockedFolder,$transition)
+        $head = Read-WorkflowRevisionChain $lockedFolder
         $state = $head.state
-        if ($state.revision -ne $ExpectedRevision) { throw 'Workflow changed; reload before taking action.' }
+        if ($state.revision -ne $transition.revision) { throw 'Workflow changed; reload before taking action.' }
         $steps = @($state.steps)
         $next = @($steps | Where-Object { $_.status -notin @('reviewed','simulated') } | Select-Object -First 1)
-        if ($next.Count -ne 1 -or $next[0].id -ne $StepId) { throw 'Only the next incomplete step may change.' }
+        if ($next.Count -ne 1 -or $next[0].id -ne $transition.stepId) { throw 'Only the next incomplete step may change.' }
         $step = $next[0]
         if ($step.status -eq 'blocked') { throw 'Production adapter unavailable; workflow remains blocked.' }
-        $definition = @(Get-MigrationWorkflowDefinition -Operation $state.operation | Where-Object id -eq $StepId)[0]
+        $definition = @(Get-MigrationWorkflowDefinition -Operation $state.operation | Where-Object id -eq $transition.stepId)[0]
         foreach ($dependency in @($definition.dependsOn)) {
             if (@($steps | Where-Object { $_.id -eq $dependency -and $_.status -in @('reviewed','simulated') }).Count -ne 1) {
                 throw 'Prerequisite step incomplete.'
@@ -154,7 +171,7 @@ function Update-MigrationWorkflow {
         }
         # Review evidence is operator attestation, not a verified external action.
         # Simulation is deliberately unable to create real approval or checkpoint proof.
-        switch ($Action) {
+        switch ($transition.action) {
             'Begin' {
                 if ($step.status -ne 'pending') { throw 'Step must be pending.' }
                 $step.status = if ($state.mode -eq 'Simulation') { 'running' } else { 'awaiting-manual' }
@@ -162,9 +179,9 @@ function Update-MigrationWorkflow {
             }
             'Approve' {
                 if ($state.mode -eq 'Preparation') {
-                    if ($step.status -ne 'awaiting-manual' -or -not $EvidenceSha256) { throw 'Manual review and evidence hash required.' }
+                    if ($step.status -ne 'awaiting-manual' -or -not $transition.evidenceSha256) { throw 'Manual review and evidence hash required.' }
                     $step.status = 'reviewed'
-                    $step.evidenceSha256 = $EvidenceSha256.ToUpperInvariant()
+                    $step.evidenceSha256 = $transition.evidenceSha256.ToUpperInvariant()
                 }
                 else {
                     if ($step.status -ne 'running') { throw 'Simulation must be running.' }
@@ -180,20 +197,21 @@ function Update-MigrationWorkflow {
                 $step.status = 'recovery-required'
             }
             'Reconcile' {
-                if ($step.status -ne 'recovery-required' -or ($state.mode -eq 'Preparation' -and -not $EvidenceSha256)) {
+                if ($step.status -ne 'recovery-required' -or ($state.mode -eq 'Preparation' -and -not $transition.evidenceSha256)) {
                     throw 'Recovery review and evidence required before resetting.'
                 }
                 $step.status = 'pending'
                 $step.evidenceSha256 = $null
             }
+            default { throw 'Unknown transition action.' }
         }
         $state.revision++
         $state.previousSha256 = $head.sha256
         $state.event = [pscustomobject]@{
-            action = $Action; stepId = $StepId; atUtc = [DateTime]::UtcNow.ToString('o')
-            evidenceSha256 = if ($state.mode -eq 'Preparation' -and $EvidenceSha256) { $EvidenceSha256.ToUpperInvariant() } else { $null }
+            action = $transition.action; stepId = $transition.stepId; atUtc = [DateTime]::UtcNow.ToString('o')
+            evidenceSha256 = if ($state.mode -eq 'Preparation' -and $transition.evidenceSha256) { $transition.evidenceSha256.ToUpperInvariant() } else { $null }
         }
-        Write-MigrationJson -Path (Get-WorkflowRevisionPath $local $state.revision) -Data $state
+        Write-MigrationJson -Path (Get-WorkflowRevisionPath $lockedFolder $state.revision) -Data $state
         return $state
     }
 }

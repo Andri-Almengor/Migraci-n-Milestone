@@ -30,12 +30,12 @@ function Get-LabJsonFile {
 }
 
 function Invoke-LabCoordinatorLock {
-    param([string]$Folder,[scriptblock]$Action)
+    param([string]$Folder,[scriptblock]$CriticalSection)
     $local = Assert-PackageLocalPath -Path $Folder
     if (-not (Test-Path -LiteralPath $local -PathType Container)) { throw 'Coordinator directory not found.' }
     $lockPath = Assert-PackageLocalPath -Path (Join-Path $local 'lab-coordinator.lock')
     $lock = [IO.File]::Open($lockPath,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
-    try { & $Action $local }
+    try { & $CriticalSection $local }
     finally { $lock.Dispose() }
 }
 
