@@ -1,4 +1,4 @@
-# Guía inicial (fase 05)
+# Guía inicial (fase 06)
 
 1. Descargar el código de la rama de desarrollo y copiarlo al equipo A.
 2. Abrir Windows PowerShell 5.1 de 64 bits como administrador y ejecutar Start-Migration.ps1.
@@ -13,3 +13,5 @@ El inventario local no incluye cámaras, retención real, base SQL remota ni sec
 Opciones 7 y 8: preparación de B y ensayo SQL en un tercer host, respectivamente. Ver [guía de destino](DESTINATION.md). No ejecutar ensayo en A o B.
 
 Opción 9: crear o reabrir un flujo persistente de preparación o simulación desde migration-plan.json. Consultar [coordinación](WORKFLOW.md). Las operaciones externas siguen siendo independientes; las etapas productivas permanecen bloqueadas.
+
+Opción 10: evaluación de versiones e instaladores para actualización. Ver [compatibilidad](UPGRADE.md). No permite ejecutar actualizaciones.

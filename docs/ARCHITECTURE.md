@@ -37,3 +37,6 @@ DestinationPreparation compara evidencia observada sin convertirla en configurac
 
 ## Adaptadores fase 05
 WorkflowDefinition define IDs y dependencias; WorkflowState persiste revisiones encadenadas y controla concurrencia mediante handle exclusivo y revisión esperada. WorkflowConsole solicita atestaciones manuales y muestra el siguiente paso. No despacha acciones externas: Preparación bloquea producción y Simulación no puede crear aprobaciones reales. Los checkpoints son etiquetas; no son snapshots. Mantener esquema y definición compatibles con revisiones existentes; una modificación incompatible necesita migración de esquema explícita.
+
+## Adaptadores fase 06
+UpgradeCompatibility resuelve rutas dirigidas por transiciones documentadas y evalúa requisitos por edición/release. UpgradeConsole obtiene evidencia del instalador sin ejecutarlo; la versión declarada y la firma no demuestran identidad. El catálogo es código de configuración revisable, no un permiso. Requisitos mayores listados no prueban compatibilidad de builds, SQL entre versiones, parches ni infraestructura completa.

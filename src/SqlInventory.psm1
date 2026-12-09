@@ -9,15 +9,15 @@ function New-SqlInventoryConnectionString {
 
     if ([string]::IsNullOrWhiteSpace($Server)) { throw 'SQL endpoint required.' }
     $builder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
-    $builder.DataSource = $Server
-    $builder.InitialCatalog = 'master'
-    $builder.IntegratedSecurity = $true
-    $builder.Encrypt = $true
-    $builder.TrustServerCertificate = $false
-    $builder.ConnectTimeout = 10
-    $builder.Pooling = $false
-    $builder.ApplicationName = 'DMS XProtect Migration Inventory'
-    return $builder.ConnectionString
+    $builder['Data Source'] = $Server
+    $builder['Initial Catalog'] = 'master'
+    $builder['Integrated Security'] = $true
+    $builder['Encrypt'] = $true
+    $builder['TrustServerCertificate'] = $false
+    $builder['Connect Timeout'] = 10
+    $builder['Pooling'] = $false
+    $builder['Application Name'] = 'DMS XProtect Migration Inventory'
+    return $builder.get_ConnectionString()
 }
 
 function Invoke-SqlMetadataSelect {

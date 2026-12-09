@@ -27,3 +27,6 @@ Implementadas comparación de productos y configuración observada, preparación
 
 ## Avance fase 05
 Implementado coordinador persistente de preparación y simulación, dependencias, historial por revisión, bloqueo de archivo, atestaciones manuales y recuperación explícita. Pendientes: pruebas Windows/CI, despacho de adaptadores certificados, reconciliación de acciones reales, rollback específico, coordinación entre hosts y autorización de producción. Las etapas de producción siguen bloqueadas.
+
+## Avance fase 06
+Implementado catálogo inicial Professional+ y motor de rutas explícitas, requisitos Windows/SQL/.NET, evaluación de instaladores y alertas de arquitectura. Catálogo sin transiciones confirmadas; otras ediciones desconocidas. Pendientes: fuentes por edición/build, confirmación de saltos, inventario automático en todos los hosts, adaptadores de instalación certificados y prueba integral de actualización. Producción sigue bloqueada.

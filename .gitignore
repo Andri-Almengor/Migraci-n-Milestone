@@ -35,3 +35,5 @@ obj/
 **/revision-*.json
 **/workflow.lock
 **/revision-*.json.*.tmp
+
+**/upgrade-assessment.json

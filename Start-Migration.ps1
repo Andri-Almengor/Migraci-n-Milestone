@@ -2,7 +2,7 @@
 # No production installation, restoration or role-change execution is available.
 [CmdletBinding()]
 param(
-    [ValidateSet('Inventory','Plan','Backup','VerifyPackage','PrepareDestination','LabRestore','Workflow')][string]$Mode,
+    [ValidateSet('Inventory','Plan','Backup','VerifyPackage','PrepareDestination','LabRestore','Workflow','UpgradeAssessment')][string]$Mode,
     [ValidateSet('Origin','Destination')][string]$Role,
     [ValidateSet('Migrate','MigrateAndUpgrade','Swap','SwapAndUpgrade')][string]$Operation,
     [string]$OriginProfile,
@@ -37,9 +37,11 @@ Import-Module (Join-Path $PSScriptRoot 'src/SqlRestoreLab.psm1') -ErrorAction St
 
 Import-Module (Join-Path $PSScriptRoot 'src/WorkflowConsole.psm1') -ErrorAction Stop
 
+Import-Module (Join-Path $PSScriptRoot 'src/UpgradeConsole.psm1') -ErrorAction Stop
+
 try {
     if (-not $Mode) {
-        Write-Host 'DMS XProtect Migration Manager | Fase 05'
+        Write-Host 'DMS XProtect Migration Manager | Fase 06'
         Write-Host '1. Inventario servidor A (origen)'
         Write-Host '2. Inventario servidor B (destino)'
         Write-Host '3. Crear plan (sin ejecutar cambios)'
@@ -49,6 +51,7 @@ try {
         Write-Host '7. Preparar destino e instalador original (sin instalar)'
         Write-Host '8. Restauracion SQL de ensayo (solo laboratorio separado)'
         Write-Host '9. Coordinador de migracion (preparacion o simulacion)'
+        Write-Host '10. Evaluar compatibilidad de actualizacion'
         Write-Host '0. Salir'
         switch (Read-Host 'Seleccione una opcion') {
             '1' { $Mode = 'Inventory'; $Role = 'Origin' }
@@ -70,9 +73,15 @@ try {
             '7' { $Mode = 'PrepareDestination' }
             '8' { $Mode = 'LabRestore' }
             '9' { $Mode = 'Workflow' }
+            '10' { $Mode = 'UpgradeAssessment' }
             '0' { return }
             default { throw 'Opcion invalida.' }
         }
+    }
+
+    if ($Mode -eq 'UpgradeAssessment') {
+        Start-UpgradeAssessmentConsole -Workspace $Workspace
+        return
     }
 
     if ($Mode -eq 'Workflow') {

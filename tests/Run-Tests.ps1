@@ -58,9 +58,10 @@ Import-Module (Join-Path $root 'src/SqlInventory.psm1')
 Import-Module (Join-Path $root 'src/XProtectInventory.psm1')
 Import-Module (Join-Path $root 'src/AdvancedInventory.psm1')
 $connectionString = New-SqlInventoryConnectionString -Server 'LAB\SQL'
-$builder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder($connectionString)
-Assert-True ($builder.IntegratedSecurity -and $builder.Encrypt -and -not $builder.TrustServerCertificate) 'SQL secure defaults missing.'
-Assert-True ($builder.DataSource -eq 'LAB\SQL') 'Incorrect SQL endpoint.'
+$builder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
+$builder.set_ConnectionString($connectionString)
+Assert-True ($builder['Integrated Security'] -and $builder['Encrypt'] -and -not $builder['TrustServerCertificate']) 'SQL secure defaults missing.'
+Assert-True ($builder['Data Source'] -eq 'LAB\SQL') 'Incorrect SQL endpoint.'
 $base = Get-XProtectApiBase -Gateway 'https://lab.example:443/'
 Assert-True ($base -eq 'https://lab.example/api/rest/v1') 'Wrong API base.'
 Assert-Throws { Get-XProtectApiBase -Gateway 'http://lab.example' } 'HTTP must be rejected.'
@@ -205,3 +206,33 @@ finally {
     if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force }
 }
 Write-Host 'All workflow state assertions passed.'
+
+# Phase 06: real requirement catalogue and synthetic route graph.
+Import-Module (Join-Path $root 'src/UpgradeCompatibility.psm1')
+$catalog = Read-UpgradeCatalog
+$route = Find-DocumentedUpgradeRoute -Catalog $catalog -Edition 'Professional+' -Source '2024 R2' -Target '2026 R2'
+Assert-True ($route.status -eq 'route-unverified' -and $route.releases.Count -eq 0) 'Unverified upgrade path must not be invented.'
+$unknown = Find-DocumentedUpgradeRoute -Catalog $catalog -Edition Corporate -Source '2024 R2' -Target '2026 R2'
+Assert-True ($unknown.status -eq 'requirements-unknown') 'Do not extrapolate edition requirements.'
+Assert-Throws { Find-DocumentedUpgradeRoute -Catalog $catalog -Edition 'Professional+' -Source '2026 R2' -Target '2024 R2' } 'Downgrade must be rejected.'
+$oldHost = Get-UpgradeEnvironmentAssessment -Catalog $catalog -Edition 'Professional+' -Release '2026 R2' -WindowsServerYear 2016 -SqlServerYear 2016 -DotNetMajors @(8)
+Assert-True ($oldHost.status -eq 'requirements-not-met') 'Incompatible environment must block.'
+$modernHost = Get-UpgradeEnvironmentAssessment -Catalog $catalog -Edition 'Professional+' -Release '2026 R2' -WindowsServerYear 2022 -SqlServerYear 2022 -DotNetMajors @(8,10)
+Assert-True ($modernHost.status -eq 'major-requirements-listed') 'Listed requirements not recognized.'
+$assessment = New-UpgradeAssessment -Catalog $catalog -Edition 'Professional+' -Source '2024 R2' -Target '2026 R2' -Installers @() -WindowsServerYear 2022 -SqlServerYear 2022 -DotNetMajors @(8,10)
+Assert-True (-not $assessment.executionAllowed -and $assessment.requiredInstallerReleases.Count -eq 2) 'Assessment must remain blocked and require original and target installers.'
+Assert-True (@($assessment.warnings | Where-Object { $_ -match 'Log Server' }).Count -eq 1) 'Log history migration warning missing.'
+Assert-True (@($assessment.installerChecks | Where-Object status -eq 'missing-or-duplicate').Count -eq 2) 'Missing installer must be detected.'
+# Test path resolution with synthetic edges only. These are not real compatibility claims.
+$fixtureCatalog = [pscustomobject]@{
+    releases = $catalog.releases
+    routes = @(
+        [pscustomobject]@{ edition = 'Professional+'; from = '2024 R2'; to = '2025 R2'; status = 'vendor-documented'; source = 'https://doc.milestonesys.com/test-fixture'; conditions = 'Synthetic only' }
+        [pscustomobject]@{ edition = 'Professional+'; from = '2025 R2'; to = '2026 R2'; status = 'vendor-documented'; source = 'https://doc.milestonesys.com/test-fixture'; conditions = 'Synthetic only' }
+    )
+}
+$fixtureRoute = Find-DocumentedUpgradeRoute -Catalog $fixtureCatalog -Edition 'Professional+' -Source '2024 R2' -Target '2026 R2'
+Assert-True ($fixtureRoute.status -eq 'documented-review-required' -and $fixtureRoute.releases.Count -eq 3 -and $fixtureRoute.releases[1] -eq '2025 R2') 'Explicit intermediate path not found.'
+$fixtureAssessment = New-UpgradeAssessment -Catalog $fixtureCatalog -Edition 'Professional+' -Source '2024 R2' -Target '2026 R2' -Installers @() -WindowsServerYear 2022 -SqlServerYear 2022 -DotNetMajors @(8,10)
+Assert-True ($fixtureAssessment.requiredInstallerReleases.Count -eq 3 -and -not $fixtureAssessment.executionAllowed) 'Intermediate installer required without execution approval.'
+Write-Host 'All upgrade compatibility assertions passed.'

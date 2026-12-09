@@ -12,3 +12,5 @@
 - Actualizar ROADMAP y pruebas junto al cambio; CI verde no equivale a certificacion en produccion.
 
 - No modificar IDs, orden o significado de pasos existentes sin versionar el esquema y definir migracion de estado. Un flujo de simulacion nunca se convierte en produccion. Ante interrupcion de un adaptador real, reconciliar estado antes de reejecutar.
+
+- No agregar rutas al catalogo basandose solo en orden cronologico. Requerir documentacion oficial por edicion/release, condiciones y revision de builds/parches. Mantener la aprobacion productiva separada de la evaluacion.

@@ -2,7 +2,7 @@
 
 Herramienta interna de DMS para preparar migraciones y actualizaciones de Milestone XProtect en Windows Server.
 
-**Estado: fase 05 — diagnóstico, respaldos, ensayo SQL aislado y coordinación persistente. No ejecuta instalaciones ni restauraciones de producción.**
+**Estado: fase 06 — diagnóstico, respaldos, ensayo SQL, coordinación persistente y evaluación de actualizaciones. No ejecuta instalaciones ni restauraciones de producción.**
 
 ## Inicio rápido
 
@@ -48,8 +48,15 @@ Opción 9 crea o reabre un flujo de Preparación o Simulación a partir de un pl
 .\Start-Migration.ps1 -Mode Workflow -WorkflowFolder D:\DMS-Migrations\ruta-del-flujo
 ```
 
+## Compatibilidad y actualización
+
+Opción 10 solicita edición, versiones, instaladores y requisitos del entorno. Busca saltos explícitamente documentados en el catálogo y genera un informe bloqueado. No supone compatibilidad por antigüedad ni ejecuta instaladores. Ver [actualizaciones](docs/UPGRADE.md).
+
 ## Estructura
 
+- `config/compatibility/catalog.json`: requisitos y transiciones documentadas por edición.
+- `src/UpgradeCompatibility.psm1`: evaluación de entorno y resolución de rutas.
+- `src/UpgradeConsole.psm1`: ingreso de datos e instaladores.
 - `src/WorkflowDefinition.psm1`: etapas y dependencias estables.
 - `src/WorkflowState.psm1`: máquina de estados, revisiones y bloqueo.
 - `src/WorkflowConsole.psm1`: interfaz de coordinación y revisión manual.
