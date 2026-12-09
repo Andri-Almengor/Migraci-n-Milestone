@@ -20,7 +20,8 @@ function Start-MigrationDesktop {
     foreach ($name in @('Workspace','BrowseWorkspace','Pages','InventoryRole','InventorySql','InventoryGateway','InventoryToken','RunInventory','AdvancedConsole',
         'Operation','OriginProfile','DestinationProfile','SourceInstaller','TargetInstaller','BrowseOrigin','BrowseDestination',
         'BrowseSource','BrowseTarget','RunPlan','PackageFolder','BrowsePackage','BackupConsole','LabConsole','VerifyPackage',
-        'PrepareDestination','UpgradeConsole','SwapConsole','PlanFile','BrowsePlan','WorkflowMode','CreateWorkflow',
+        'PrepareDestination','UpgradeConsole','SwapConsole','UpgradeEdition','UpgradeFrom','UpgradeTo','UpgradeWindows','UpgradeSql','UpgradeRuntimes','AssessUpgrade',
+        'SwapAfter','BrowseSwapAfter','LoadSwapRecorders','SwapOld','SwapNew','SwapHistory','SwapConfirmation','AssessSwap','PlanFile','BrowsePlan','WorkflowMode','CreateWorkflow',
         'WorkflowFolder','BrowseWorkflow','LoadWorkflow','WorkflowConsole','WorkflowProgress','WorkflowStatus',
         'WorkflowSteps','WorkflowAction','WorkflowEvidence','BrowseWorkflowEvidence','WorkflowConfirmation','ApplyWorkflowAction',
         'LabCoordinatorConsole','LabCoordinatorFolder','BrowseLabCoordinator','LoadLabCoordinator','LabCoordinatorProgress','LabCoordinatorStatus',
@@ -29,7 +30,7 @@ function Start-MigrationDesktop {
         if ($null -eq $controls[$name]) { throw "Missing desktop control: $name" }
     }
     $state = @{ worker = $null; pending = $null; task = $null; lastFolder = $null; console = $null; token = $null
-        workflowSummary = $null; workflowFolder = $null }
+        workflowSummary = $null; workflowFolder = $null; recorderSelection = $null }
     $timer = New-Object Windows.Threading.DispatcherTimer
     $timer.Interval = [TimeSpan]::FromMilliseconds(250)
     $taskPath = Join-Path $Root 'src/ui/DesktopTasks.ps1'
@@ -60,6 +61,11 @@ function Start-MigrationDesktop {
     $startTask = {
         param([string]$Task,[hashtable]$Data)
         if ($state.worker -or $state.console) { if ($Data.ContainsKey('token') -and $Data.token) { $Data.token.Dispose() }; return }
+        if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','AssessSwap') -and [string]::IsNullOrWhiteSpace($Data.workspace)) {
+            if ($Data.ContainsKey('token') -and $Data.token) { $Data.token.Dispose() }
+            & $showError 'Seleccione una ruta local absoluta para la carpeta de trabajo.'
+            return
+        }
         if ($Data.ContainsKey('token')) { $state.token = $Data.token }
         $controls.OpenReport.IsEnabled = $false
         $state.lastFolder = $null
@@ -135,8 +141,28 @@ function Start-MigrationDesktop {
                 $result = @($state.worker.EndInvoke($state.pending))
                 if ($state.worker.HadErrors -or $result.Count -ne 1) { throw 'Unexpected worker result.' }
                 $item = $result[0]
+                if ($item.status -eq 'desktop-error') {
+                    & $showError $item.message
+                    if ($state.task -in @('LoadWorkflow','CreateWorkflow','WorkflowAction')) { & $clearWorkflowActions }
+                }
+                else {
                 $state.lastFolder = $item.folder
-                $controls.OpenReport.IsEnabled = $true
+                $controls.OpenReport.IsEnabled = [bool]$item.folder
+                if ($item.PSObject.Properties['recorderSelection']) {
+                    $state.recorderSelection = $item.recorderSelection
+                    foreach ($pair in @(@{ control='SwapOld'; rows=$item.recorderSelection.old },@{ control='SwapNew'; rows=$item.recorderSelection.new })) {
+                        $combo = $controls[$pair.control]
+                        $combo.Items.Clear()
+                        foreach ($row in @($pair.rows)) {
+                            $choice = New-Object Windows.Controls.ComboBoxItem
+                            $choice.Tag = $row.id
+                            $choice.Content = $row.label
+                            $null = $combo.Items.Add($choice)
+                        }
+                        $combo.IsEnabled = $combo.Items.Count -gt 0
+                    }
+                    $controls.AssessSwap.IsEnabled = $controls.SwapOld.Items.Count -gt 0
+                }
                 $controls.Output.Text = "$($item.status)" + [Environment]::NewLine + "$($item.folder)" + [Environment]::NewLine + "$($item.message)"
                 if ($state.task -eq 'Inventory') {
                     if ($controls.InventoryRole.SelectedItem.Tag -eq 'Origin') { $controls.OriginProfile.Text = $item.path }
@@ -183,6 +209,7 @@ function Start-MigrationDesktop {
                     $controls.WorkflowProgress.Value = 100.0 * $done / @($summary.steps).Count
                     $controls.WorkflowStatus.Text = "$($summary.mode) | Revision $($summary.revision) | $done / $(@($summary.steps).Count) | $($summary.status)"
                     if ($summary.nextStep) { $controls.WorkflowStatus.Text += " | Siguiente: $($summary.nextStep.title)" }
+                }
                 }
             }
             catch {
@@ -244,6 +271,36 @@ function Start-MigrationDesktop {
     $controls.AdvancedConsole.Add_Click({ & $startConsole 'Menu' }.GetNewClosure())
     $controls.BackupConsole.Add_Click({ & $startConsole 'Backup' }.GetNewClosure())
     $controls.LabConsole.Add_Click({ & $startConsole 'LabRestore' }.GetNewClosure())
+    $controls.AssessUpgrade.Add_Click({
+        & $startTask 'AssessUpgrade' @{ workspace=$controls.Workspace.Text; edition=$controls.UpgradeEdition.Text; from=$controls.UpgradeFrom.Text; to=$controls.UpgradeTo.Text
+            windows=$controls.UpgradeWindows.Text; sql=$controls.UpgradeSql.Text; runtimes=$controls.UpgradeRuntimes.Text; source=$controls.SourceInstaller.Text; target=$controls.TargetInstaller.Text }
+    }.GetNewClosure())
+    $invalidateSwap = {
+        $state.recorderSelection = $null
+        $controls.SwapOld.Items.Clear()
+        $controls.SwapNew.Items.Clear()
+        $controls.SwapOld.IsEnabled = $false
+        $controls.SwapNew.IsEnabled = $false
+        $controls.AssessSwap.IsEnabled = $false
+        $controls.SwapConfirmation.Clear()
+    }.GetNewClosure()
+    $controls.BrowseSwapAfter.Add_Click({ & $pickFile 'SwapAfter' 'JSON (*.json)|*.json' }.GetNewClosure())
+    $controls.OriginProfile.Add_TextChanged({ & $invalidateSwap }.GetNewClosure())
+    $controls.DestinationProfile.Add_TextChanged({ & $invalidateSwap }.GetNewClosure())
+    $controls.SwapAfter.Add_TextChanged({ & $invalidateSwap }.GetNewClosure())
+    $controls.LoadSwapRecorders.Add_Click({
+        if ($state.worker -or $state.console) { return }
+        & $invalidateSwap
+        & $startTask 'LoadSwapRecorders' @{ origin=$controls.OriginProfile.Text; after=$controls.SwapAfter.Text }
+    }.GetNewClosure())
+    $controls.AssessSwap.Add_Click({
+        $selection = $state.recorderSelection
+        if (-not $selection -or -not $controls.SwapOld.SelectedItem) { & $showError 'Cargue y seleccione el grabador original.'; return }
+        $newId = if ($controls.SwapNew.SelectedItem) { [string]$controls.SwapNew.SelectedItem.Tag } else { '' }
+        & $startTask 'AssessSwap' @{ workspace=$controls.Workspace.Text; origin=$controls.OriginProfile.Text; destination=$controls.DestinationProfile.Text
+            after=$controls.SwapAfter.Text; originHash=$selection.originHash; afterHash=$selection.afterHash
+            oldId=[string]$controls.SwapOld.SelectedItem.Tag; newId=$newId; strategy=[string]$controls.SwapHistory.SelectedItem.Tag; confirmation=$controls.SwapConfirmation.Text }
+    }.GetNewClosure())
     $controls.UpgradeConsole.Add_Click({ & $startConsole 'UpgradeAssessment' }.GetNewClosure())
     $controls.SwapConsole.Add_Click({ & $startConsole 'RoleSwapAssessment' }.GetNewClosure())
     $controls.WorkflowConsole.Add_Click({ & $startConsole 'Workflow' }.GetNewClosure())
@@ -281,7 +338,10 @@ function Start-MigrationDesktop {
                 if ($state.worker) { throw 'WPF interaction test timed out.' }
             }
             & $clickAndWait $controls.RunPlan
-            if ($controls.Status.Text -notlike 'Error*' -or $controls.Output.Text -notmatch 'carpeta de trabajo') { throw 'Missing workspace validation not displayed.' }
+            if ($controls.Status.Text -notlike 'Error*' -or $controls.Output.Text -notmatch 'carpeta de trabajo') { throw ("Missing workspace validation not displayed: " + $controls.Status.Text + " / " + $controls.Output.Text) }
+            $controls.Workspace.Text = Join-Path $fixture 'not-created'
+            & $clickAndWait $controls.RunPlan
+            if ($controls.Status.Text -notlike 'Error*' -or $controls.Output.Text -notmatch 'carpeta de trabajo') { throw ("Worker path validation not displayed: " + $controls.Status.Text + " / " + $controls.Output.Text) }
             $controls.Workspace.Text = $fixture
             $controls.PlanFile.Text = $plan
             $controls.WorkflowMode.SelectedIndex = 1
@@ -297,6 +357,15 @@ function Start-MigrationDesktop {
             $controls.WorkflowFolder.Text = $saved
             & $clickAndWait $controls.LoadWorkflow
             if (-not $state.workflowSummary -or $state.workflowSummary.revision -ne 2) { throw 'Reopen workflow binding failed.' }
+            $controls.UpgradeFrom.Text = '2024 R2'
+            $controls.UpgradeTo.Text = '2026 R2'
+            $controls.UpgradeWindows.Text = '2022'
+            $controls.UpgradeSql.Text = '2022'
+            $controls.UpgradeRuntimes.Text = '8,10'
+            & $clickAndWait $controls.AssessUpgrade
+            if ($controls.Status.Text -like 'Error*' -or -not $state.lastFolder) { throw ("Upgrade assessment UI failed: " + $controls.Output.Text) }
+            $upgradeReport = Get-Content -LiteralPath (Join-Path $state.lastFolder 'upgrade-assessment.json') -Raw | ConvertFrom-Json
+            if ($upgradeReport.executionAllowed -ne $false -or $upgradeReport.route.status -ne 'route-unverified') { throw 'Upgrade assessment must remain blocked.' }
             Write-Output 'WPF synthetic interaction checks passed.'
         }
         finally {

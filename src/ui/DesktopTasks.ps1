@@ -21,8 +21,9 @@ function Get-DesktopLocalItem {
     if ($Extensions -and $item.Extension -notin $Extensions) { throw "DMS_INPUT: Extension de archivo no admitida para $Label." }
     return $local
 }
+try {
 $workspace = $null
-if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow')) {
+if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','AssessSwap')) {
     $workspace = Get-DesktopLocalItem -Path $InputData.workspace -Kind Folder -Label 'la carpeta de trabajo'
 }
 switch ($Task) {
@@ -107,6 +108,91 @@ switch ($Task) {
         $summary = Get-MigrationWorkflowSummary -State $updated
         return [pscustomobject]@{ folder=$folder; path=$null; status=$summary.status; message='Accion registrada. No autoriza produccion.'; summary=$summary }
     }
+    'AssessUpgrade' {
+        Import-Module (Join-Path $Root 'src/UpgradeCompatibility.psm1') -ErrorAction Stop
+        $edition = $InputData.edition.Trim()
+        $from = $InputData.from.Trim()
+        $to = $InputData.to.Trim()
+        if (-not $edition -or $from -notmatch '\A20[0-9]{2} R[1-3]\z' -or $to -notmatch '\A20[0-9]{2} R[1-3]\z') { throw 'DMS_INPUT: Indique la edicion y releases con formato 2024 R2.' }
+        $years = @()
+        foreach ($year in @($InputData.windows,$InputData.sql)) {
+            if ($year -and $year -notmatch '\A20[0-9]{2}\z') { throw 'DMS_INPUT: Indique un ano de Windows/SQL de cuatro digitos, o deje vacio.' }
+            $years += [int]$year
+        }
+        $runtimes = @(if ($InputData.runtimes) {
+            foreach ($value in $InputData.runtimes.Split(',')) {
+                if ($value.Trim() -notmatch '\A[0-9]{1,2}\z') { throw 'DMS_INPUT: Indique versiones .NET separadas por coma.' }
+                [int]$value.Trim()
+            }
+        })
+        $installers = @(if ($InputData.source) {
+            [pscustomobject]@{ release=$from; evidence=(Get-InstallerEvidence -Path (Get-DesktopLocalItem -Path $InputData.source -Kind File -Label 'el instalador original' -Extensions @('.exe','.msi','.iso'))) }
+        }
+        if ($InputData.target -and $to -ne $from) {
+            [pscustomobject]@{ release=$to; evidence=(Get-InstallerEvidence -Path (Get-DesktopLocalItem -Path $InputData.target -Kind File -Label 'el instalador objetivo' -Extensions @('.exe','.msi','.iso'))) }
+        })
+        $report = New-UpgradeAssessment -Catalog (Read-UpgradeCatalog) -Edition $edition -Source $from -Target $to -Installers $installers -WindowsServerYear $years[0] -SqlServerYear $years[1] -DotNetMajors $runtimes
+        $folder = New-MigrationWorkspace -Root $workspace
+        $path = Join-Path $folder 'upgrade-assessment.json'
+        Write-MigrationJson -Path $path -Data $report
+        return [pscustomobject]@{ folder=$folder; path=$path; status=$report.status; message=("Ruta: " + $report.route.status + [Environment]::NewLine + ($report.blockers -join [Environment]::NewLine)) }
+    }
+    'LoadSwapRecorders' {
+        Import-Module (Join-Path $Root 'src/RoleSwap.psm1') -ErrorAction Stop
+        $originPath = Get-DesktopLocalItem -Path $InputData.origin -Kind File -Label 'el perfil A avanzado' -Extensions @('.json')
+        $originHash = (Get-FileHash -LiteralPath $originPath -Algorithm SHA256).Hash
+        $origin = Read-MigrationProfile -Path $originPath -Role Origin
+        $before = Get-RoleSwapTopology -Profile $origin
+        if ((Get-FileHash -LiteralPath $originPath -Algorithm SHA256).Hash -ne $originHash) { throw 'DMS_INPUT: El perfil A cambio durante la lectura.' }
+        $oldRows = @(foreach ($node in $before.recorders.Values) {
+            $name = if ($node.recorder.PSObject.Properties['name']) { [string]$node.recorder.name } else { 'Grabador' }
+            [pscustomobject]@{ id=[string]$node.recorder.id; label=($name + ' | ' + $node.recorder.id + ' | HW: ' + $node.hardwareCount) }
+        })
+        $newRows = @()
+        $afterHash = $null
+        if ($InputData.after) {
+            $afterPath = Get-DesktopLocalItem -Path $InputData.after -Kind File -Label 'el perfil posterior B' -Extensions @('.json')
+            $afterHash = (Get-FileHash -LiteralPath $afterPath -Algorithm SHA256).Hash
+            $after = Read-MigrationProfile -Path $afterPath -Role Destination
+            $topology = Get-RoleSwapTopology -Profile $after
+            if ($before.siteId -ne $topology.siteId -or (Get-FileHash -LiteralPath $afterPath -Algorithm SHA256).Hash -ne $afterHash) { throw 'DMS_INPUT: El perfil posterior cambio o pertenece a otro sitio.' }
+            $newRows = @(foreach ($node in $topology.recorders.Values) {
+                $name = if ($node.recorder.PSObject.Properties['name']) { [string]$node.recorder.name } else { 'Grabador' }
+                [pscustomobject]@{ id=[string]$node.recorder.id; label=($name + ' | ' + $node.recorder.id + ' | HW: ' + $node.hardwareCount) }
+            })
+        }
+        return [pscustomobject]@{ folder=$null; path=$null; status='recorders-observed'; message='Seleccione identidades y confirme su correspondencia con los equipos fisicos.'; recorderSelection=[pscustomobject]@{ old=$oldRows; new=$newRows; originHash=$originHash; afterHash=$afterHash } }
+    }
+    'AssessSwap' {
+        Import-Module (Join-Path $Root 'src/RoleSwap.psm1') -ErrorAction Stop
+        $originPath = Get-DesktopLocalItem -Path $InputData.origin -Kind File -Label 'el perfil A avanzado' -Extensions @('.json')
+        $destinationPath = Get-DesktopLocalItem -Path $InputData.destination -Kind File -Label 'el perfil original B' -Extensions @('.json')
+        if ((Get-FileHash -LiteralPath $originPath -Algorithm SHA256).Hash -ne $InputData.originHash) { throw 'DMS_INPUT: El perfil A cambio. Cargue nuevamente los grabadores.' }
+        $origin = Read-MigrationProfile -Path $originPath -Role Origin
+        $destination = Read-MigrationProfile -Path $destinationPath -Role Destination
+        if ((Get-FileHash -LiteralPath $originPath -Algorithm SHA256).Hash -ne $InputData.originHash) { throw 'DMS_INPUT: El perfil A cambio durante la lectura.' }
+        $after = $null
+        if ($InputData.after) {
+            $afterPath = Get-DesktopLocalItem -Path $InputData.after -Kind File -Label 'el perfil posterior B' -Extensions @('.json')
+            if ((Get-FileHash -LiteralPath $afterPath -Algorithm SHA256).Hash -ne $InputData.afterHash) { throw 'DMS_INPUT: El perfil posterior cambio. Cargue nuevamente los grabadores.' }
+            $after = Read-MigrationProfile -Path $afterPath -Role Destination
+            if ((Get-FileHash -LiteralPath $afterPath -Algorithm SHA256).Hash -ne $InputData.afterHash) { throw 'DMS_INPUT: El perfil posterior cambio durante la lectura.' }
+        }
+        elseif ($InputData.afterHash) { throw 'DMS_INPUT: El perfil posterior cambio. Cargue nuevamente los grabadores.' }
+        $oldId = [guid]::Empty
+        $newId = [guid]::Empty
+        if (-not [guid]::TryParse($InputData.oldId,[ref]$oldId) -or $oldId -eq [guid]::Empty) { throw 'DMS_INPUT: Seleccione el grabador original B.' }
+        if ($after -and (-not [guid]::TryParse($InputData.newId,[ref]$newId) -or $newId -eq [guid]::Empty)) { throw 'DMS_INPUT: Seleccione el grabador nuevo A observado.' }
+        if ($InputData.confirmation -cne 'IDENTIDADES REVISADAS') { throw 'DMS_INPUT: Confirme IDENTIDADES REVISADAS antes de evaluar.' }
+        $report = New-RoleSwapAssessment -Origin $origin -Destination $destination -OldRecorderId $oldId -NewRecorderId $newId -AfterProfile $after -HistoryStrategy $InputData.strategy
+        $folder = New-MigrationWorkspace -Root $workspace
+        $path = Join-Path $folder 'role-swap-assessment.json'
+        Write-MigrationJson -Path $path -Data $report
+        if ($report.cameraChecks.Count -gt 0) {
+            $report.cameraChecks | Select-Object cameraId,hardwareId,baselineEnabled,baselineRecordingEnabled,expectedRecorderId,observedRecorderId,liveVideo,newRecordingPlayback,preMovePlayback,evidenceLocks,evidenceReference | Export-Csv -LiteralPath (Join-Path $folder 'camera-validation.csv') -NoTypeInformation -Encoding UTF8 -NoClobber
+        }
+        return [pscustomobject]@{ folder=$folder; path=$path; status=$report.status; message=("Hardware: " + $report.hardwareToMove.Count + " | Cameras: " + $report.cameraChecks.Count + " | " + $report.topologyComparison + [Environment]::NewLine + ($report.blockers -join [Environment]::NewLine)) }
+    }
     'LoadLabCoordinator' {
         Import-Module (Join-Path $Root 'src/LabCoordinator.psm1') -ErrorAction Stop
         $folder = Get-DesktopLocalItem -Path $InputData.folder -Kind Folder -Label 'el coordinador de laboratorio'
@@ -115,4 +201,11 @@ switch ($Task) {
         return [pscustomobject]@{ folder=$labSummary.folder; path=$null; status=$labSummary.status; message=$message; labSummary=$labSummary }
     }
     default { throw 'Unsupported desktop task.' }
+}
+}
+catch {
+    $message = $_.Exception.Message
+    if ($message -match '\ADMS_INPUT: ([^\r\n]{1,180})\z') { $safe = $Matches[1] }
+    else { $safe = 'Operacion no completada. Revise los datos, permisos y requisitos. Tipo: ' + $_.Exception.GetType().Name }
+    return [pscustomobject]@{ folder=$null; path=$null; status='desktop-error'; message=$safe }
 }

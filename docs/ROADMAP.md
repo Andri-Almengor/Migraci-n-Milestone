@@ -66,3 +66,6 @@ CI 29/30: sintaxis y arranque aprobados, unitarias 01–04 aprobadas, timeout en
 
 ### 10C.1 — interfaz 0.9.2
 Inventario HTTPS con token en memoria, seguimiento gráfico de preparación/simulación con acciones explícitas, validación local de rutas y comprobaciones de interacción WPF sintética. Aprobado CI completo de 0.9.1; arranque de 0.9.0 confirmado por el operador tras configurar la política permitida. 0.9.2 pendiente de CI y ensayo interactivo. No se integra todavía el coordinador real ni se habilita producción.
+
+### 10C.2
+CI 35/36: unitarias y carga inicial aprobadas; interacción WPF falla al mostrar validación de carpeta vacía. Se añade validación inmediata y resultado de error estructurado, conservando prueba original y ampliándola a carpeta inexistente. Evaluaciones gráficas de compatibilidad e intercambio por selección de grabadores, sin operaciones reales. Pendiente confirmar CI; 0.9.1 sigue siendo distribución aprobada.

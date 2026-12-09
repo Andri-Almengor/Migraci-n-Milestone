@@ -131,6 +131,29 @@
             <TextBlock Margin="0,12,0,4" FontWeight="SemiBold" Text="Evaluaciones especializadas"/>
             <WrapPanel><Button x:Name="UpgradeConsole" Content="Compatibilidad de versiones (consola)"/><Button x:Name="SwapConsole" Content="Intercambio A/B e histórico (consola)"/></WrapPanel>
             <TextBlock TextWrapping="Wrap" Text="Las operaciones de instalación se limitan al ensayo aislado. El retiro del grabador B permanece bloqueado."/>
+            <Separator Margin="0,12"/>
+            <TextBlock FontSize="20" FontWeight="SemiBold" Text="Compatibilidad de versiones"/>
+            <TextBlock TextWrapping="Wrap" Text="Reutiliza los instaladores de Plan, si fueron indicados. El catálogo no contiene rutas confirmadas; esta evaluación no autoriza actualizar."/>
+            <Label Content="Edición exacta"/><TextBox x:Name="UpgradeEdition" Text="Professional+"/>
+            <Label Content="Release original (ej. 2024 R2)"/><TextBox x:Name="UpgradeFrom"/>
+            <Label Content="Release objetivo"/><TextBox x:Name="UpgradeTo"/>
+            <Label Content="Año de Windows Server (opcional)"/><TextBox x:Name="UpgradeWindows"/>
+            <Label Content="Año de SQL Server (opcional)"/><TextBox x:Name="UpgradeSql"/>
+            <Label Content="Versiones principales .NET, separadas por coma (opcional)"/><TextBox x:Name="UpgradeRuntimes"/>
+            <Button x:Name="AssessUpgrade" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Evaluar compatibilidad"/>
+            <Separator Margin="0,12"/>
+            <TextBlock FontSize="20" FontWeight="SemiBold" Text="Intercambio de grabadores A/B"/>
+            <TextBlock TextWrapping="Wrap" Text="Usa los perfiles A y B originales indicados en Plan. Seleccione grabadores observados; compruebe su identidad física en Management Client."/>
+            <Label Content="Perfil posterior B (opcional, con topología avanzada)"/>
+            <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseSwapAfter" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="SwapAfter"/></DockPanel>
+            <Button x:Name="LoadSwapRecorders" HorizontalAlignment="Left" Content="Cargar grabadores desde perfiles"/>
+            <Label Content="Grabador original B"/><ComboBox x:Name="SwapOld" IsEnabled="False"/>
+            <Label Content="Grabador nuevo A (si hay perfil posterior)"/><ComboBox x:Name="SwapNew" IsEnabled="False"/>
+            <Label Content="Estrategia propuesta de histórico"/>
+            <ComboBox x:Name="SwapHistory" SelectedIndex="0"><ComboBoxItem Content="Sin decidir" Tag="Undecided"/><ComboBoxItem Content="Mantener grabador B" Tag="KeepOldRecorder"/><ComboBoxItem Content="Exportación verificada" Tag="VerifiedExport"/><ComboBoxItem Content="Retención vencida" Tag="RetentionExpired"/></ComboBox>
+            <Label Content="Confirmación: IDENTIDADES REVISADAS"/><TextBox x:Name="SwapConfirmation"/>
+            <Button x:Name="AssessSwap" Style="{StaticResource Primary}" HorizontalAlignment="Left" IsEnabled="False" Content="Evaluar intercambio e histórico"/>
+            <TextBlock Foreground="#92400E" TextWrapping="Wrap" Text="Solo evaluación. No se mueve hardware, elimina vídeo ni retira ningún grabador."/>
           </StackPanel></ScrollViewer>
         </TabItem>
         <TabItem Header="Seguimiento">
