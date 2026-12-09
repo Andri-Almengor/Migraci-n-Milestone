@@ -1,0 +1,12 @@
+# Normas de mantenimiento
+
+- Nombres de codigo, funciones, tipos y archivos en ingles; interfaz y documentacion operativa en espanol.
+- PowerShell: Verb-Noun, cuatro espacios, funciones pequenas, parametros tipados y errores explicitos. Mantener compatibilidad con Windows PowerShell 5.1 (archivos fuente ASCII o UTF-8 con BOM).
+- Documentar responsabilidad del modulo, contratos, limites y decisiones peligrosas. Evitar comentarios obvios linea por linea.
+- No mezclar UI con inventario, adaptadores de instalacion, SQL o motor de ejecucion.
+- Toda operacion mutante futura necesita precondiciones, simulacion, aprobacion, registro, verificacion posterior y estrategia de recuperacion.
+- No ejecutar argumentos de instalacion supuestos. Registrar fuente oficial, version, edicion, compilacion y pruebas de laboratorio por adaptador.
+- Nunca registrar secretos ni incluir datos reales en tests. No usar Win32_Product, que puede iniciar reparaciones MSI.
+- No editar directamente tablas internas de XProtect; usar mecanismos oficiales.
+- No activar dos servidores con identidades duplicadas; proteger grabaciones e historicos antes de cualquier cambio de rol.
+- Actualizar ROADMAP y pruebas junto al cambio; CI verde no equivale a certificacion en produccion.

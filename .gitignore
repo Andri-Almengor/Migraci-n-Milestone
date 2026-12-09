@@ -1,0 +1,25 @@
+# Runtime artifacts and customer infrastructure
+/workspace/
+/artifacts/
+/installers/
+/backups/
+/logs/
+**/migration-runs/
+**/inventory-*.json
+**/migration-plan.json
+*.bak
+*.trn
+*.mdf
+*.ldf
+*.lic
+*.pfx
+*.p12
+*.exe
+*.msi
+*.iso
+*.zip
+.env
+.env.*
+.vs/
+bin/
+obj/

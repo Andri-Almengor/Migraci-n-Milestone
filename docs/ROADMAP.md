@@ -1,0 +1,17 @@
+# Hoja de ruta
+
+| Fase | Alcance | Criterio de salida |
+|---|---|---|
+| 01 | CLI, inventario local, evidencia de instaladores, planificación bloqueada | Pruebas unitarias y prueba de inventario Windows |
+| 02 | Inventario XProtect/SQL real, topología, configuración y compatibilidad | Comparación con Management Client y SQL en laboratorio |
+| 03 | Respaldos SQL y configuración oficial, hashes, restauración de prueba | Restauración íntegra verificada y paquete portable seguro |
+| 04 | Preparación B, adaptadores de instaladores, instalación versión original | Migración misma versión validada sin tocar origen |
+| 05 | Motor persistente, intervenciones manuales, reanudación y rollback | Simular errores y reinicio |
+| 06 | Actualización por rutas compatibles, dispositivos y otros grabadores | Matriz de pruebas por versión/build |
+| 07 | Intercambio A/B y conservación del histórico | Grabación en vivo e histórico verificados antes de retiro |
+| 08 | UI de escritorio, empaquetado, documentación de operador | Ensayo integral y aprobación técnica |
+
+## Primer escenario de laboratorio
+XProtect 2024 R2 a destino con la misma compilación y parches, luego actualización a una versión objetivo verificada. Comprobar edición, SQL, Windows, espacio, identidad, licencias y ruta de actualización antes de elegir instaladores. No afirmar soporte universal por el solo hecho de cargar archivos.
+
+No implementar restauración con sobrescritura, eliminación de componentes o movimiento de medios sin gates y procedimientos oficiales.

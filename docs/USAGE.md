@@ -1,0 +1,11 @@
+# Guía inicial (fase 01)
+
+1. Descargar el código de la rama de desarrollo y copiarlo al equipo A.
+2. Abrir Windows PowerShell 5.1 de 64 bits como administrador y ejecutar Start-Migration.ps1.
+3. Seleccionar inventario de origen; conservar la ruta de salida.
+4. Repetir en B seleccionando destino. No se detienen servicios.
+5. Transferir ambos perfiles mediante un canal autorizado y seleccionar la opción de planificación.
+6. Seleccionar el tipo de operación y proporcionar rutas de instaladores originales; para actualización, también el nuevo.
+7. Revisar el JSON generado. Todos los planes están bloqueados para ejecución en esta fase.
+
+El inventario local no incluye cámaras, retención real, base SQL remota ni secretos. Un resultado parcial conserva los errores por sonda. IIS no instalado puede aparecer como sonda no disponible. No compartir perfiles sin revisión. No utilizar esta fase como herramienta de respaldo ni para una migración real.

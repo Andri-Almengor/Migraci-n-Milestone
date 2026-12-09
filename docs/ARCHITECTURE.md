@@ -1,0 +1,27 @@
+# Arquitectura
+
+## Decisión inicial
+PowerShell 5.1 para el adaptador de Windows por disponibilidad en servidores; una futura UI .NET/WPF puede consumir contratos JSON o invocar el motor. No mezclar la UI con acciones de sistema. La versión inicial no exige Python ni módulos SQL externos.
+
+## Límites
+- Inventory: sondas de solo lectura y evidencia explícita. Un rol detectado por nombre de servicio/producto no confirma edición, compilación ni topología.
+- Planning: evidencia de instaladores, propuesta y bloqueos. No contiene comandos ejecutables de instalación.
+- Workspace: resultados independientes, sin reemplazar informes anteriores. El operador debe usar un directorio con ACL adecuadas.
+- Próximos módulos: adaptadores XProtect/SQL, motor persistente de pasos, ejecución controlada, rollback, UI, empaquetado.
+
+## Contrato del motor futuro
+Cada paso tiene ID estable, versión del adaptador, precondiciones, riesgo, evidencia, acción, verificación posterior y recuperación. Estados: pending, blocked, awaiting-manual, running, succeeded, failed, recovery-required. Guardar el estado de forma atómica; después de reinicio reconciliar el estado real antes de reintentar. No marcar como completado por simple código de salida.
+
+## Topología e identidad
+Separar servidor de gestión, servidor SQL y grabadores. Modelar roles coexistentes, almacenamiento local/remoto, cuentas de servicio, certificados, plugins, rutas y diferencias de versión. No copiar indiscriminadamente credenciales, registro, certificados privados ni IDs. En el intercambio A/B, conservar el grabador B hasta que exista una estrategia verificada para su histórico. No iniciar dos grabadores con ID idéntico.
+
+## Compatibilidad
+Un manifiesto futuro por edición, versión y build debe registrar documentación, parámetros admitidos, requisitos Windows/SQL, ruta de actualización, parches, componentes retirados y pruebas de laboratorio. Una versión desconocida bloquea acciones. ISO requiere inspección de su contenido firmado; nombre de archivo y firma válida no demuestran identidad ni compatibilidad.
+
+## Fuentes iniciales
+- [Moving the management server, 2026 R1](https://doc.milestonesys.com/xprotect/xprotect-management-client/2026r1/en/moving-the-management-server)
+- [Custom installation, 2026 R2](https://doc.milestonesys.com/xprotect/xprotect-management-client/2026r2/en/install-some-system-components--custom-option-)
+- [Silent installation, 2026 R1](https://doc.milestonesys.com/xprotect/xprotect-management-client/2026r1/en/installing-silently-through-a-command-line-shell)
+- [Server components, 2026 R2](https://doc.milestonesys.com/xprotect/xprotect-system-architecture-guide/2026r2/en/server-components)
+
+Las fuentes son referencias de diseño, no una matriz de compatibilidad validada.
