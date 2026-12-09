@@ -37,14 +37,24 @@ function Get-XProtectCollection {
     param([string]$Base, [string]$Route, [hashtable]$Headers)
 
     $response = Invoke-RestMethod -Method Get -Uri ($Base + $Route) -Headers $Headers -MaximumRedirection 0 -TimeoutSec 30 -ErrorAction Stop
-    if (-not $response.PSObject.Properties['data'] -or $null -eq $response.data) {
+    return @(ConvertFrom-XProtectCollectionResponse -Response $response)
+}
+
+function ConvertFrom-XProtectCollectionResponse {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Response)
+    if (-not $Response.PSObject.Properties['data'] -or $null -eq $Response.data) {
         throw 'Unexpected Configuration API response.'
     }
     # Do not silently follow unknown pagination URLs or send the token to other hosts.
     if ($response.PSObject.Properties['next'] -or $response.PSObject.Properties['nextLink'] -or $response.PSObject.Properties['pagination']) {
         throw 'Pagination requires a validated version-specific adapter.'
     }
-    return @($response.data)
+    if ($Response.data -isnot [array]) { throw 'Expected API collection array.' }
+    foreach ($item in $Response.data) {
+        if ($null -eq $item) { throw 'Unexpected null collection item.' }
+        $item
+    }
 }
 
 function Get-XProtectConfigurationInventory {
@@ -65,7 +75,7 @@ function Get-XProtectConfigurationInventory {
         $recorders = @(Get-XProtectCollection $base '/recordingServers?disabled' $headers | ForEach-Object {
             ConvertTo-XProtectInventoryItem -Item $_ -Kind 'recordingServer'
         })
-        $topology = foreach ($recorder in $recorders) {
+        $topology = @(foreach ($recorder in $recorders) {
             $id = [guid]::Empty
             if (-not [guid]::TryParse([string]$recorder.id, [ref]$id)) { throw 'Unexpected recorder ID.' }
             $prefix = '/recordingServers/' + $id.ToString()
@@ -75,22 +85,22 @@ function Get-XProtectConfigurationInventory {
             $storage = @(Get-XProtectCollection $base ($prefix + '/storages') $headers | ForEach-Object {
                 ConvertTo-XProtectInventoryItem -Item $_ -Kind 'storage'
             })
-            $devices = foreach ($unit in $hardware) {
+            $devices = @(foreach ($unit in $hardware) {
                 $hardwareId = [guid]::Empty
                 if (-not [guid]::TryParse([string]$unit.id, [ref]$hardwareId)) { throw 'Unexpected hardware ID.' }
                 $cameras = @(Get-XProtectCollection $base ('/hardware/' + $hardwareId.ToString() + '/cameras?disabled') $headers | ForEach-Object {
                     ConvertTo-XProtectInventoryItem -Item $_ -Kind 'camera'
                 })
                 [pscustomobject]@{ hardware = $unit; cameras = $cameras; cameraCount = $cameras.Count }
-            }
-            [pscustomobject]@{ recorder = $recorder; storage = $storage; hardware = @($devices); hardwareCount = $hardware.Count }
-        }
+            })
+            [pscustomobject]@{ recorder = $recorder; storage = $storage; hardware = $devices; hardwareCount = $hardware.Count }
+        })
         [pscustomobject]@{
             status = 'observed'
             gateway = $base
             visibility = 'permission-and-version-dependent'
             sites = $sites
-            recorders = @($topology)
+            recorders = $topology
             recorderCount = $recorders.Count
             completeness = 'unverified'
         }
@@ -101,4 +111,4 @@ function Get-XProtectConfigurationInventory {
     }
 }
 
-Export-ModuleMember -Function Get-XProtectApiBase, ConvertTo-XProtectInventoryItem, Get-XProtectConfigurationInventory
+Export-ModuleMember -Function Get-XProtectApiBase, ConvertTo-XProtectInventoryItem, ConvertFrom-XProtectCollectionResponse, Get-XProtectConfigurationInventory

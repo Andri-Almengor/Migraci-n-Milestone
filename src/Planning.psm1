@@ -85,8 +85,12 @@ function New-MigrationPlan {
             $blockers += "Advanced evidence missing on $($profile.computerName)."
         }
         else {
-            foreach ($probe in @($profile.advancedProbes | Where-Object status -ne 'observed')) {
-                $blockers += "Advanced probe $($probe.name) not observed on $($profile.computerName)."
+            foreach ($requiredProbe in @('sqlMetadata','xprotectConfiguration')) {
+                $all = @($profile.advancedProbes | Where-Object { $null -ne $_ -and $_.name -eq $requiredProbe })
+                $observed = @($all | Where-Object { $_.status -eq 'observed' -and $null -ne $_.data })
+                if ($observed.Count -ne 1 -or $all.Count -ne 1) {
+                    $blockers += "Advanced probe $requiredProbe missing, incomplete or ambiguous on $($profile.computerName)."
+                }
             }
         }
     }

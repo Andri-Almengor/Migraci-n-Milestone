@@ -20,7 +20,7 @@ $paths = @('Start-Desktop.cmd','Start-Desktop.ps1','Start-Migration.ps1','README
     'src/Workspace.psm1','src/XProtectInventory.psm1','src/ui/Desktop.psm1','src/ui/DesktopTasks.ps1',
     'src/ui/MainWindow.xaml','config/compatibility/catalog.json',
     'docs/ADVANCED-INVENTORY.md','docs/ARCHITECTURE.md','docs/BACKUP.md','docs/DESTINATION.md',
-    'docs/ROADMAP.md','docs/ROLE-SWAP.md','docs/UPGRADE.md','docs/USAGE.md','docs/WORKFLOW.md','docs/DESKTOP.md','docs/INTEGRATION.md','docs/INSTALLATION.md','docs/MANAGEMENT-RESTORE.md','docs/UPGRADE-REHEARSAL.md','docs/LAB-COORDINATOR.md','docs/VALIDATION-CHECKLIST.md','docs/DISTRIBUTION.md')
+    'docs/ROADMAP.md','docs/ROLE-SWAP.md','docs/UPGRADE.md','docs/USAGE.md','docs/WORKFLOW.md','docs/DESKTOP.md','docs/INTEGRATION.md','docs/INSTALLATION.md','docs/MANAGEMENT-RESTORE.md','docs/UPGRADE-REHEARSAL.md','docs/LAB-COORDINATOR.md','docs/VALIDATION-CHECKLIST.md','docs/DISTRIBUTION.md','docs/STABILIZATION.md')
 $stage = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
 try {
     $null = New-Item -ItemType Directory -Path $stage

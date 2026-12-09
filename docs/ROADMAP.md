@@ -57,3 +57,6 @@ Coordinador separado para ensayo de gestión en la misma versión, despacha cinc
 
 ### Fase 09F — distribución preliminar
 Código de distribución ZIP y EXE (Inno Setup 6), manifiesto de integridad, CI Windows para carga de entradas, instalación/desinstalación y conservación de workspace, checklist de validación. Ajustes de rutas y validaciones. Pendientes: resultado completo de CI, instalación visual y ensayos SQL/XProtect reales. Sin firma digital ni certificación de producción. Las fases iniciales tienen implementación, pero quedan adaptadores y operaciones reales A/B, actualización documentada, traslado de histórico y rollback por completar.
+
+## Fase 10A — estabilización inicial
+Separación de CI en unit, smoke y distribution; diagnósticos por fase, regresiones de inventario vacío, evidencias y rutas de actualización; persistencia reforzada. Pendiente confirmar resultados de Windows y resolver fallos observados. No se han ejecutado pruebas funcionales reales de Milestone.

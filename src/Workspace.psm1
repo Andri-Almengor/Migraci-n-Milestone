@@ -25,7 +25,14 @@ function Write-MigrationJson {
     $temporary = "$Path.$([Guid]::NewGuid().ToString('N')).tmp"
     try {
         $json = ConvertTo-Json -InputObject $Data -Depth 20
-        [System.IO.File]::WriteAllText($temporary, $json, (New-Object System.Text.UTF8Encoding($false)))
+        $encoding = New-Object System.Text.UTF8Encoding($false)
+        $bytes = $encoding.GetBytes($json)
+        $stream = [IO.File]::Open($temporary,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+        try {
+            $stream.Write($bytes,0,$bytes.Length)
+            $stream.Flush($true)
+        }
+        finally { $stream.Dispose() }
         [System.IO.File]::Move($temporary, $Path)
     }
     finally {

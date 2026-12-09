@@ -70,3 +70,5 @@ obj/
 
 **/payload-manifest.json
 *.sha256
+
+/ci-diagnostics/

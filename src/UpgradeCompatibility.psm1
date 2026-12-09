@@ -48,9 +48,10 @@ function Find-DocumentedUpgradeRoute {
             $_.edition -eq $Edition -and $_.from -eq $current -and $_.status -eq 'vendor-documented'
         })) {
             if ($edge.to -notin $known -or (Get-ReleaseOrdinal $edge.to) -le (Get-ReleaseOrdinal $current) -or
-                (Get-ReleaseOrdinal $edge.to) -gt $end -or
                 [string]$edge.source -notmatch '\Ahttps://(?:doc|www|supportcommunity)\.milestonesys\.com/' -or
                 [string]::IsNullOrWhiteSpace($edge.conditions)) { throw 'Invalid documented route entry.' }
+            # A valid edge beyond the requested target is irrelevant, not corrupt.
+            if ((Get-ReleaseOrdinal $edge.to) -gt $end) { continue }
             if ($visited.ContainsKey([string]$edge.to)) { continue }
             $path = [pscustomobject]@{ releases = @($node.releases) + @($edge.to); evidence = @($node.evidence) + @($edge) }
             if ($edge.to -eq $Target) { return [pscustomobject]@{ status = 'documented-review-required'; releases = $path.releases; evidence = $path.evidence } }

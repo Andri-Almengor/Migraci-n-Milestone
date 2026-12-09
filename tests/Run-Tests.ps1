@@ -17,6 +17,7 @@ function Assert-Throws {
     Assert-True $threw $Message
 }
 
+Write-Host 'START: foundation assertions'
 $origin = [pscustomobject]@{ schemaVersion = 1; computerName = 'LAB-A'; operatorRole = 'Origin'; detectedRoles = @('ManagementServer'); status = 'collected'; probes = @() }
 $destination = [pscustomobject]@{ schemaVersion = 1; computerName = 'LAB-B'; operatorRole = 'Destination'; detectedRoles = @('RecordingServer'); status = 'collected'; probes = @() }
 $installer = [pscustomobject]@{ signatureStatus = 'Valid'; sha256 = 'fixture'; compatibility = 'unverified' }
@@ -54,6 +55,7 @@ finally {
 Write-Host 'All foundation assertions passed.'
 
 # Phase 02: test boundaries without touching SQL, network, or real credentials.
+Write-Host 'START: phase 02'
 Import-Module (Join-Path $root 'src/SqlInventory.psm1')
 Import-Module (Join-Path $root 'src/XProtectInventory.psm1')
 Import-Module (Join-Path $root 'src/AdvancedInventory.psm1')
@@ -77,6 +79,7 @@ Assert-True (@($advancedProfile.advancedProbes | Where-Object status -eq 'not-re
 Write-Host 'All advanced inventory assertions passed.'
 
 # Phase 03: verify package invariants without a live SQL instance or real backups.
+Write-Host 'START: phase 03'
 Import-Module (Join-Path $root 'src/SqlBackup.psm1')
 Import-Module (Join-Path $root 'src/BackupPackage.psm1')
 $header = [pscustomobject]@{
@@ -124,6 +127,7 @@ finally {
 Write-Host 'All backup package assertions passed.'
 
 # Phase 04: pure destination comparisons and generated file mappings.
+Write-Host 'START: phase 04'
 Import-Module (Join-Path $root 'src/DestinationPreparation.psm1')
 Import-Module (Join-Path $root 'src/SqlRestoreLab.psm1')
 $origin.probes = @([pscustomobject]@{ name = 'products'; status = 'ok'; data = @([pscustomobject]@{ DisplayName = 'XProtect Management Server'; DisplayVersion = '24.2.0' }) })
@@ -149,6 +153,7 @@ Assert-Throws { New-LabFileMapping -Files $files -Folder $temp } 'Duplicate logi
 Write-Host 'All destination and laboratory restore planning assertions passed.'
 
 # Phase 05: persistence, dependency gates, stale writers and interrupted simulation.
+Write-Host 'START: phase 05'
 Import-Module (Join-Path $root 'src/WorkflowDefinition.psm1')
 Import-Module (Join-Path $root 'src/WorkflowState.psm1')
 $temp = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
@@ -208,6 +213,7 @@ finally {
 Write-Host 'All workflow state assertions passed.'
 
 # Phase 06: real requirement catalogue and synthetic route graph.
+Write-Host 'START: phase 06'
 Import-Module (Join-Path $root 'src/UpgradeCompatibility.psm1')
 $catalog = Read-UpgradeCatalog
 $route = Find-DocumentedUpgradeRoute -Catalog $catalog -Edition 'Professional+' -Source '2024 R2' -Target '2026 R2'
@@ -238,6 +244,7 @@ Assert-True ($fixtureAssessment.requiredInstallerReleases.Count -eq 3 -and -not 
 Write-Host 'All upgrade compatibility assertions passed.'
 
 # Phase 07: synthetic topology, GUID preservation, unrelated device checks.
+Write-Host 'START: phase 07'
 Import-Module (Join-Path $root 'src/RoleSwap.psm1')
 $site = '10000000-0000-0000-0000-000000000001'
 $oldRecorder = '20000000-0000-0000-0000-000000000001'
@@ -288,6 +295,7 @@ Assert-Throws { Get-RoleSwapTopology -Profile $duplicate } 'Duplicate hardware G
 Write-Host 'All role swap assessment assertions passed.'
 
 # Phase 09A: binding tests with synthetic evidence; never launch a real installer.
+Write-Host 'START: phase 09A'
 Import-Module (Join-Path $root 'src/Integration.psm1')
 Import-Module (Join-Path $root 'src/InstallerDiscovery.psm1')
 $manifestHash = 'B' * 64
@@ -317,6 +325,7 @@ Assert-Throws { New-InstallerDiscoveryArgument -Folder '\\remote\share' } 'Remot
 Write-Host 'All integration and discovery argument assertions passed.'
 
 # Phase 09B: synthetic XML and command construction. No real installation.
+Write-Host 'START: phase 09B'
 Import-Module (Join-Path $root 'src/InstallerConfiguration.psm1')
 $temp = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
 try {
@@ -348,6 +357,7 @@ Assert-Throws { New-LabInstallationArguments -ArgumentsPath 'C:\Lab\a.xml' -Lice
 Write-Host 'All installation configuration assertions passed.'
 
 # Phase 09C: pure file mapping, registered versions and topology comparison.
+Write-Host 'START: phase 09C'
 Import-Module (Join-Path $root 'src/ManagementRestoreLab.psm1')
 Import-Module (Join-Path $root 'src/ManagementValidation.psm1')
 $sourceFiles = @(
@@ -389,6 +399,7 @@ Assert-Throws { New-ManagementValidationReport -Origin $beforeRole -After $after
 Write-Host 'All management restore planning assertions passed.'
 
 # Phase 09D: explicit hop and hardware-batch contracts, no installer/API mutations.
+Write-Host 'START: phase 09D'
 Import-Module (Join-Path $root 'src/UpgradeRehearsal.psm1')
 Import-Module (Join-Path $root 'src/RecorderTransition.psm1')
 Assert-Throws { Assert-UpgradeHop -Catalog $catalog -Edition 'Professional+' -From '2024 R2' -To '2026 R2' -WindowsServerYear 2022 -SqlServerYear 2022 -DotNetMajors @(8,10) } 'Unverified hop must fail.'
@@ -406,6 +417,7 @@ Assert-True ($batch.status -eq 'batch-differences-detected') 'Missing unrelated 
 Write-Host 'All upgrade and recorder batch assertions passed.'
 
 # Phase 09E: synthetic journal, no installer/SQL invocation.
+Write-Host 'START: phase 09E'
 Import-Module (Join-Path $root 'src/LabCoordinator.psm1')
 $temp = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
 try {
@@ -454,9 +466,33 @@ finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Re
 Write-Host 'All lab coordinator journal assertions passed.'
 
 # Phase 09F: single-release array shape and invalid local path guards.
+Write-Host 'START: phase 09F'
 $same = New-UpgradeAssessment -Catalog $catalog -Edition 'Professional+' -Source '2024 R2' -Target '2024 R2' -Installers @() -WindowsServerYear 2022 -SqlServerYear 2022 -DotNetMajors @(8)
 Assert-True (@($same.requiredInstallerReleases).Count -eq 1 -and @($same.installerChecks).Count -eq 1 -and -not $same.executionAllowed) 'Same-release assessment must remain a one-item blocked assessment.'
 Import-Module (Join-Path $root 'src/BackupPackage.psm1')
 Assert-Throws { Assert-PackageLocalPath -Path 'C:\Lab\file.json:stream' } 'Alternate data stream rejected.'
 Assert-Throws { Assert-PackageLocalPath -Path '\\server\share\file.json' } 'UNC path rejected.'
 Write-Host 'All distribution-adjacent assertions passed.'
+
+# Phase 10A: regressions using synthetic inputs only.
+Write-Host 'START: phase 10A'
+Import-Module (Join-Path $root 'src/XProtectInventory.psm1')
+$emptyCollection = @(ConvertFrom-XProtectCollectionResponse -Response ([pscustomobject]@{ data=@() }))
+Assert-True ($emptyCollection.Count -eq 0) 'Empty API collection must not become a phantom device.'
+$oneCollection = @(ConvertFrom-XProtectCollectionResponse -Response ([pscustomobject]@{ data=@([pscustomobject]@{ id='fixture' }) }))
+Assert-True ($oneCollection.Count -eq 1 -and $oneCollection[0].id -eq 'fixture') 'Single API collection item must survive.'
+Assert-Throws { ConvertFrom-XProtectCollectionResponse -Response ([pscustomobject]@{ data=$null }) } 'Null collection must fail.'
+Assert-Throws { ConvertFrom-XProtectCollectionResponse -Response ([pscustomobject]@{ data=@(); next='https://fixture.invalid' }) } 'Unreviewed pagination must fail.'
+$branchCatalog = [pscustomobject]@{
+    releases=$catalog.releases
+    routes=@(
+        [pscustomobject]@{ edition='Professional+'; from='2024 R2'; to='2026 R2'; status='vendor-documented'; source='https://doc.milestonesys.com/test-fixture'; conditions='Synthetic only' }
+        [pscustomobject]@{ edition='Professional+'; from='2024 R2'; to='2025 R2'; status='vendor-documented'; source='https://doc.milestonesys.com/test-fixture'; conditions='Synthetic only' }
+    )
+}
+$branchRoute = Find-DocumentedUpgradeRoute -Catalog $branchCatalog -Edition 'Professional+' -Source '2024 R2' -Target '2025 R2'
+Assert-True ($branchRoute.status -eq 'documented-review-required' -and $branchRoute.releases[-1] -eq '2025 R2') 'Later valid edge must not hide the requested route.'
+$emptyProfile = [pscustomobject]@{ schemaVersion=1; computerName='FIX-EMPTY'; operatorRole='Origin'; detectedRoles=@('ManagementServer'); status='collected'; probes=@(); advancedProbes=@() }
+$emptyPlan = New-MigrationPlan -Origin $emptyProfile -Destination $destination -Operation Migrate -SourceInstaller $installer
+Assert-True (@($emptyPlan.blockers | Where-Object { $_ -match 'missing, incomplete or ambiguous on FIX-EMPTY' }).Count -eq 2) 'Empty advanced inventory must keep both required probes blocked.'
+Write-Host 'All stabilization regression assertions passed.'

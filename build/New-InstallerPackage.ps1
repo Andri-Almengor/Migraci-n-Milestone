@@ -16,7 +16,10 @@ if (-not $Compiler) {
     if ($command) { $Compiler = $command.Source }
     else { $Compiler = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe' }
 }
-$compilerPath = (Get-Item -LiteralPath $Compiler -ErrorAction Stop).FullName
+$compilerFile = Get-Item -LiteralPath $Compiler -ErrorAction Stop
+if ($compilerFile.PSIsContainer -or $compilerFile.Name -ine 'ISCC.exe') { throw 'Select the installed Inno Setup ISCC.exe compiler.' }
+$compilerPath = $compilerFile.FullName
+Write-Host "Inno Setup compiler version: $($compilerFile.VersionInfo.FileVersion)"
 $installer = Join-Path $output 'DMS-XProtect-Migration-Manager-preview-setup.exe'
 if ((Test-Path -LiteralPath $installer) -or (Test-Path -LiteralPath "$installer.sha256")) { throw 'Installer output already exists.' }
 $stage = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))

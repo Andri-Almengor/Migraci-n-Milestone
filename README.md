@@ -119,3 +119,6 @@ Opción 22 (pestaña Laboratorio): coordina preparación, descubrimiento, instal
 No se recopilan contraseñas, claves privadas ni vídeo. El diagnóstico avanzado puede recopilar nombres, IDs y metadatos de cámaras y servidores. No se copian grabaciones ni se modifican servicios automáticamente. Los instaladores y la restauración con REPLACE solo se ejecutan en laboratorios desechables autorizados. La firma Authenticode y los hashes son evidencia preliminar, no certificación de compatibilidad. Un perfil parcial nunca autoriza una migración. Mantener la carpeta de trabajo en almacenamiento protegido con ACL restrictivas; no subirla a GitHub. El repositorio no debe contener datos de clientes, instaladores ni licencias.
 
 Consultar [arquitectura](docs/ARCHITECTURE.md), [hoja de ruta](docs/ROADMAP.md) y [guía inicial](docs/USAGE.md).
+
+## Estabilización (10A)
+Consultar [diagnóstico de CI](docs/STABILIZATION.md). Las pruebas unitarias y el arranque CLI/WPF tienen trabajos separados; la distribución solo se construye y publica después de los controles requeridos. Los artefactos no sustituyen certificación de laboratorio.
