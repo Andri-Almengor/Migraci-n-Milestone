@@ -56,3 +56,12 @@
 
 ## 6. Puerta de producción
 No marcar como listo por CI verde ni por completar el coordinador. Requiere pruebas reales firmadas por responsable técnico, procedimientos soportados por fabricante, adaptadores de corte A/B y rollback verificados, cobertura de histórico, ruta de upgrade confirmada, ventana de mantenimiento aprobada y autorización del cliente. La aplicación de esta versión no habilita esos cambios.
+
+## 7. Ensayo específico 2024 R2
+- [ ] Preparar VM A/B/LAB desechables, aisladas de producción, licencias autorizadas y snapshots. Registrar edición/build exacto XProtect, SQL/Windows, .NET y certificados; consultar documentación de esa release.
+- [ ] Crear datos ficticios con dos grabadores y cámaras activadas/desactivadas y grabación habilitada/deshabilitada; capturar GUID, estados y reproducción inicial.
+- [ ] Ejecutar inventario, CNF, paquete desde GUI en host SQL, verificar SHA-256 y restauración SQL de ensayo en instancia independiente limpia.
+- [ ] Crear ensayo LAB, generar/revisar XML, instalar versión exacta, confirmar SQL real de Management Server. Detener servicios manualmente; generar preflight. Documentar vinculación, snapshot y autorización en archivo separado, revisar hashes.
+- [ ] Ensayar rechazo de preflight modificado o instancia incorrecta; no borrar diarios ni reintentar si queda intento. Restaurar exclusivamente LAB, verificar checkpoint, CHECKDB y recuperación de snapshot. Documentar tiempos.
+- [ ] Recuperar configuración mediante herramientas oficiales; reiniciar servicios de LAB. Comparar topología, usuarios y reglas; probar vídeo/reproducción de laboratorio. Estado desconocido no equivale a coincidencia.
+- [ ] Registrar aprobado/fallo/no ejecutado con evidencias sin secretos. Si faltan VM, instalador o licencia, la etapa permanece pendiente.

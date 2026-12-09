@@ -117,6 +117,35 @@ WHERE database_id = DB_ID(N'Surveillance') AND session_id <> @@SPID;
     [pscustomobject]@{ identity = $identity[0]; database = $rows[0] }
 }
 
+function Assert-ManagementRestorePreflightBinding {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Reviewed,[Parameter(Mandatory)]$Current)
+    if ($Reviewed.schemaVersion -ne 1 -or $Reviewed.status -ne 'restore-preflight-checks-passed-review-required' -or
+        $Reviewed.restorePerformed -ne $false -or $Reviewed.productionApproved -ne $false -or $Reviewed.backupCheckpointCreated -ne $false) { throw 'Non-mutating preflight evidence required.' }
+    foreach ($field in @('host','sqlServer','database','manifestSha256','registeredManagementVersion','targetDatabaseId','targetCreateDate','installationIntentSha256','sourceBackupSha256','destinationProfileSha256')) {
+        if (-not $Reviewed.PSObject.Properties[$field] -or -not $Current.PSObject.Properties[$field] -or
+            [string]::IsNullOrWhiteSpace([string]$Reviewed.$field) -or [string]$Reviewed.$field -cne [string]$Current.$field) { throw "Reviewed preflight no longer matches: $field" }
+    }
+    if (@($Reviewed.mapping).Count -ne 2 -or @($Current.mapping).Count -ne 2) { throw 'Invalid reviewed mapping.' }
+    foreach ($type in @('D','L')) {
+        $a = @($Reviewed.mapping | Where-Object type -eq $type)
+        $b = @($Current.mapping | Where-Object type -eq $type)
+        if ($a.Count -ne 1 -or $b.Count -ne 1 -or $a[0].targetPath -cne $b[0].targetPath -or $a[0].logicalName -cne $b[0].logicalName -or [decimal]$a[0].bytes -ne [decimal]$b[0].bytes) { throw 'Reviewed SQL file mapping changed.' }
+    }
+    return $true
+}
+function Read-ManagementRestoreReview {
+    param([string]$Path,[string]$ExpectedHash)
+    $local = Assert-PackageLocalPath -Path $Path
+    $item = Get-Item -LiteralPath $local -Force
+    if ($item.PSIsContainer -or $item.Length -lt 1 -or $item.Length -gt 8MB -or $ExpectedHash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'Invalid local review file or SHA-256.' }
+    $bytes = [IO.File]::ReadAllBytes($local)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $hash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','') }
+    finally { $sha.Dispose() }
+    if ($hash -ne $ExpectedHash) { throw 'Reviewed evidence hash changed.' }
+    [pscustomobject]@{ bytes=$bytes; sha256=$hash }
+}
 function Invoke-ManagementRestoreLab {
     [CmdletBinding(SupportsShouldProcess,ConfirmImpact='High')]
     param(
@@ -126,8 +155,10 @@ function Invoke-ManagementRestoreLab {
         [Parameter(Mandatory)][string]$InstallRunFolder,
         [Parameter(Mandatory)][string]$SqlServer,
         [Parameter(Mandatory)][string]$ExpectedSqlName,
-        [Parameter(Mandatory)][string]$Root
+        [Parameter(Mandatory)][string]$Root,
+        [string]$PreflightReport,[string]$PreflightHash,[string]$BindingEvidence,[string]$BindingEvidenceHash
     )
+    if (-not $WhatIfPreference -and (-not $PreflightReport -or -not $PreflightHash -or -not $BindingEvidence -or -not $BindingEvidenceHash)) { throw 'Reviewed SQL preflight and separate binding attestation required before lab restore.' }
     $package = Assert-PackageLocalPath -Path $PackageFolder
     $null = Test-MigrationBackupPackage -Folder $package
     $manifestPath = Join-Path $package 'manifest.json'
@@ -142,7 +173,10 @@ function Invoke-ManagementRestoreLab {
     $install = Assert-PackageLocalPath -Path $InstallRunFolder
     $intentPath = Assert-PackageLocalPath -Path (Join-Path $install 'lab-install-intent.json')
     $resultPath = Assert-PackageLocalPath -Path (Join-Path $install 'lab-install-result.json')
+    $installIntentHash = (Get-FileHash -LiteralPath $intentPath -Algorithm SHA256).Hash
+    $destinationHash = (Get-FileHash -LiteralPath $DestinationProfile -Algorithm SHA256).Hash
     $intent = Get-Content -LiteralPath $intentPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ((Get-FileHash -LiteralPath $intentPath -Algorithm SHA256).Hash -ne $installIntentHash) { throw 'Installation intent changed.' }
     $result = Get-Content -LiteralPath $resultPath -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($intent.schemaVersion -ne 1 -or $result.schemaVersion -ne 1 -or
         $intent.host -ne $env:COMPUTERNAME -or $result.host -ne $env:COMPUTERNAME -or
@@ -203,20 +237,21 @@ FROM sys.master_files WHERE database_id = DB_ID(N'Surveillance');
             if ([decimal]$drive.AvailableFreeSpace -lt ($requiredByDrive[$driveRoot] * 1.2)) { throw 'Insufficient aggregate lab disk headroom.' }
         }
         Invoke-ManagementSql -Connection $connection -Path $sourcePath -Text 'RESTORE VERIFYONLY FROM DISK = @path WITH FILE = 1, CHECKSUM, STOP_ON_ERROR;'
-        if (-not $PSCmdlet.ShouldProcess("$ExpectedSqlName/Surveillance",'Replace disposable lab configuration after fresh verified backup')) {
-            # WhatIf has performed metadata/backup checks only. No restore intent,
-            # consumed marker, checkpoint or database mutation has been made.
-            if ($WhatIfPreference) {
-                return [pscustomobject]@{
-                    schemaVersion=1; status='restore-preflight-checks-passed-review-required'; host=$env:COMPUTERNAME
-                    sqlServer=$ExpectedSqlName; database='Surveillance'; manifestSha256=$ExpectedManifestHash
-                    registeredManagementVersion=$version; mapping=$mapping; productionApproved=$false
-                    restorePerformed=$false; backupCheckpointCreated=$false; functionalValidation='not-performed'
-                    sqlApplicationBinding='operator-review-required'
-                }
-            }
-            return
+        $preflight = [pscustomobject]@{
+            schemaVersion=1; status='restore-preflight-checks-passed-review-required'; host=$env:COMPUTERNAME
+            sqlServer=$ExpectedSqlName; database='Surveillance'; manifestSha256=$ExpectedManifestHash
+            registeredManagementVersion=$version; mapping=$mapping; productionApproved=$false
+            targetDatabaseId=$initial.database.databaseId; targetCreateDate=([datetime]$initial.database.createDate).ToString('o')
+            installationIntentSha256=$installIntentHash; sourceBackupSha256=$artifact[0].sha256; destinationProfileSha256=$destinationHash
+            restorePerformed=$false; backupCheckpointCreated=$false; functionalValidation='not-performed'; sqlApplicationBinding='operator-review-required'
         }
+        if ($WhatIfPreference) { return $preflight }
+        if ((Assert-PackageLocalPath -Path $PreflightReport) -eq (Assert-PackageLocalPath -Path $BindingEvidence)) { throw 'Separate SQL binding attestation required.' }
+        $reviewed = Read-ManagementRestoreReview -Path $PreflightReport -ExpectedHash $PreflightHash
+        $attestation = Read-ManagementRestoreReview -Path $BindingEvidence -ExpectedHash $BindingEvidenceHash
+        $reviewData = [Text.Encoding]::UTF8.GetString($reviewed.bytes).TrimStart([char]0xFEFF) | ConvertFrom-Json
+        $null = Assert-ManagementRestorePreflightBinding -Reviewed $reviewData -Current $preflight
+        if (-not $PSCmdlet.ShouldProcess("$ExpectedSqlName/Surveillance",'Replace disposable lab configuration after fresh verified backup')) { return }
         $folder = New-MigrationWorkspace -Root $rootPath
         $checkpointPath = Join-Path $folder 'pre-restore-lab.bak'
         $journal = [pscustomobject]@{
@@ -226,6 +261,7 @@ FROM sys.master_files WHERE database_id = DB_ID(N'Surveillance');
             registeredManagementVersion = $version; sqlServer = $ExpectedSqlName; database = 'Surveillance'
             targetDatabaseId = $initial.database.databaseId; targetCreateDate = $initial.database.createDate
             mapping = $mapping; atUtc = [DateTime]::UtcNow.ToString('o')
+            preflightSha256=$reviewed.sha256; bindingEvidenceSha256=$attestation.sha256; sqlApplicationBinding='operator-attested-not-independently-verified'
         }
         Write-MigrationJson -Path (Join-Path $folder 'management-restore-intent.json') -Data $journal
         Write-MigrationJson -Path $marker -Data ([pscustomobject]@{ runFolder = $folder; productionApproved = $false; status = 'consumed' })
@@ -255,6 +291,7 @@ FROM sys.master_files WHERE database_id = DB_ID(N'Surveillance');
                 manifestSha256 = $ExpectedManifestHash; checkpointSha256 = $checkpointHash
                 sqlServer = $ExpectedSqlName; registeredManagementVersion = $version
                 checkDb = 'passed'; servicesRestarted = $false; functionalValidation = 'not-performed'
+                preflightSha256=$reviewed.sha256; bindingEvidenceSha256=$attestation.sha256; sqlApplicationBinding='operator-attested-not-independently-verified'
                 productionApproved = $false
             }
             Write-MigrationJson -Path (Join-Path $folder 'management-restore-result.json') -Data $report
@@ -267,4 +304,4 @@ FROM sys.master_files WHERE database_id = DB_ID(N'Surveillance');
     }
     finally { $connection.Dispose(); $guard.Dispose() }
 }
-Export-ModuleMember -Function Assert-RegisteredManagementVersion, New-ManagementRestoreMapping, Invoke-ManagementRestoreLab
+Export-ModuleMember -Function Assert-RegisteredManagementVersion, New-ManagementRestoreMapping, Invoke-ManagementRestoreLab, Assert-ManagementRestorePreflightBinding

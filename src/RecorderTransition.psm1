@@ -23,11 +23,12 @@ function New-RecorderBatchAssessment {
     foreach ($id in $ids) {
         if (-not $baseline.hardware.ContainsKey($id) -or $baseline.hardware[$id].recorderId -ne $source) { throw 'Selected hardware not on source recorder.' }
     }
-    $issues = @()
+    $issues = @(Get-TopologyStateIssues -Topology $baseline -Label 'baseline')
     $current = $null
     if ($After) {
         if ($Before.computerName -ne $After.computerName) { throw 'Capture both observations from the same management host.' }
         $current = Get-RoleSwapTopology -Profile $After
+        $issues += @(Get-TopologyStateIssues -Topology $current -Label 'after')
         if ($current.siteId -ne $baseline.siteId) { throw 'Site identity changed.' }
         foreach ($id in $baseline.recorders.Keys) {
             if (-not $current.recorders.ContainsKey($id)) { $issues += "Missing recorder: $id" }

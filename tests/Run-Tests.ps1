@@ -404,6 +404,24 @@ $afterMissing = New-FixtureRoleProfile -HostName 'FIX-LAB' -Role Destination -Re
 $validation = New-ManagementValidationReport -Origin $beforeRole -After $afterMissing -RestoreReport $restoreEvidence -ExpectedManifestHash ('D' * 64)
 Assert-True ($validation.status -eq 'configuration-differences-detected' -and $validation.issues.Count -eq 2) 'Missing hardware and camera must be reported.'
 Assert-Throws { New-ManagementValidationReport -Origin $beforeRole -After $afterManagement -RestoreReport $restoreEvidence -ExpectedManifestHash ('E' * 64) } 'Wrong package hash must fail.'
+$preflightFixture = [pscustomobject]@{
+    schemaVersion=1; status='restore-preflight-checks-passed-review-required'; restorePerformed=$false; productionApproved=$false; backupCheckpointCreated=$false
+    host='FIX-LAB'; sqlServer='FIX-LAB\SQL'; database='Surveillance'; manifestSha256=('A'*64); registeredManagementVersion='24.2.1'
+    targetDatabaseId=5; targetCreateDate='2026-12-09T00:00:00.0000000'; installationIntentSha256=('B'*64); sourceBackupSha256=('C'*64); destinationProfileSha256=('D'*64); mapping=$map
+}
+$reviewedFixture = $preflightFixture | ConvertTo-Json -Depth 8 | ConvertFrom-Json
+Assert-True (Assert-ManagementRestorePreflightBinding -Reviewed $reviewedFixture -Current $preflightFixture) 'Exact preflight binding expected.'
+$reviewedFixture.targetDatabaseId = 6
+Assert-Throws { Assert-ManagementRestorePreflightBinding -Reviewed $reviewedFixture -Current $preflightFixture } 'Changed database identity must fail.'
+$reviewedFixture.targetDatabaseId = 5
+$reviewedFixture.mapping[0].targetPath = 'C:\Different.mdf'
+Assert-Throws { Assert-ManagementRestorePreflightBinding -Reviewed $reviewedFixture -Current $preflightFixture } 'Changed mapping must fail.'
+$unknownUnit = $unit | ConvertTo-Json -Depth 8 | ConvertFrom-Json
+$unknownUnit.cameras[0].PSObject.Properties.Remove('recordingEnabled')
+$unknownOrigin = New-FixtureRoleProfile -HostName 'FIX-A' -Role Origin -Recorders @((New-FixtureRecorder -Id $oldRecorder -Units @($unknownUnit)),(New-FixtureRecorder -Id $otherRecorder))
+$unknownAfter = New-FixtureRoleProfile -HostName 'FIX-LAB' -Role Destination -Recorders @((New-FixtureRecorder -Id $oldRecorder -Units @($unknownUnit)),(New-FixtureRecorder -Id $otherRecorder))
+$unknownValidation = New-ManagementValidationReport -Origin $unknownOrigin -After $unknownAfter -RestoreReport $restoreEvidence -ExpectedManifestHash ('D' * 64)
+Assert-True ($unknownValidation.status -eq 'configuration-differences-detected' -and $unknownValidation.issues.Count -eq 2) 'Two unknown camera states must never count as matching.'
 Write-Host 'All management restore planning assertions passed.'
 
 # Phase 09D: explicit hop and hardware-batch contracts, no installer/API mutations.

@@ -17,6 +17,15 @@ function Get-ObservedField {
     if ($null -ne $Item -and $Item.PSObject.Properties[$Name]) { return $Item.$Name }
 }
 
+function Get-TopologyStateIssues {
+    param([Parameter(Mandatory)]$Topology,[Parameter(Mandatory)][string]$Label)
+    foreach ($device in $Topology.hardware.Values) {
+        if ($device.enabled -isnot [bool]) { "Unknown hardware enabled state ($Label): $($device.id)" }
+    }
+    foreach ($camera in $Topology.cameras.Values) {
+        if ($camera.enabled -isnot [bool] -or $camera.recordingEnabled -isnot [bool]) { "Unknown camera enabled/recording state ($Label): $($camera.id)" }
+    }
+}
 function Get-RoleSwapTopology {
     [CmdletBinding()]
     param([Parameter(Mandatory)]$Profile)
@@ -94,12 +103,16 @@ function New-RoleSwapAssessment {
 
     $after = $null
     $issues = @()
+    $unknownBaseline = @(Get-TopologyStateIssues -Topology $before -Label 'baseline')
+    if ($unknownBaseline.Count) { $blockers += 'Baseline device states incomplete; verify in Management Client.' }
     if ($AfterProfile) {
         if ($AfterProfile.operatorRole -ne 'Destination' -or $AfterProfile.computerName -ne $Destination.computerName) {
             throw 'Post-move profile must be collected on management destination B.'
         }
         $after = Get-RoleSwapTopology -Profile $AfterProfile
         if ($after.siteId -ne $before.siteId) { throw 'Site identity differs from baseline.' }
+        $issues += $unknownBaseline
+        $issues += @(Get-TopologyStateIssues -Topology $after -Label 'after')
         if (-not $after.recorders.ContainsKey($newId)) { $issues += 'Target recorder absent after move.' }
         if (-not $after.recorders.ContainsKey($oldId)) { $issues += 'Old recorder absent; history access at risk.' }
         foreach ($recorder in $before.recorders.Keys) {
@@ -162,4 +175,4 @@ function New-RoleSwapAssessment {
         )
     }
 }
-Export-ModuleMember -Function Get-RoleSwapTopology, New-RoleSwapAssessment
+Export-ModuleMember -Function Get-RoleSwapTopology, New-RoleSwapAssessment, Get-TopologyStateIssues

@@ -15,7 +15,7 @@ function New-ManagementValidationReport {
     }
     $before = Get-RoleSwapTopology -Profile $Origin
     $current = Get-RoleSwapTopology -Profile $After
-    $issues = @()
+    $issues = @(Get-TopologyStateIssues -Topology $before -Label 'baseline') + @(Get-TopologyStateIssues -Topology $current -Label 'after')
     if ($before.siteId -ne $current.siteId) { $issues += 'Site identity differs.' }
     foreach ($kind in @('recorders','hardware','cameras')) {
         $old = $before.$kind

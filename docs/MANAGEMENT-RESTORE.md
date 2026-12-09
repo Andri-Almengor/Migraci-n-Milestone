@@ -21,3 +21,6 @@ El respaldo de la instalación desechable no es rollback automático. La operaci
 - https://doc.milestonesys.com/xprotect/xprotect-management-client/2026r2/en/system-configuration-password
 
 Referencias de diseño, no certificación de 2024 R2. Validar procedimientos en la edición/build reales antes de ejecutar.
+
+## Revisión previa obligatoria (10C.6)
+La consola genera informe SQL previo sin modificación; exige archivo separado de atestación con SHA-256. La atestación debe registrar responsable, VM/snapshot, identidad SQL y evidencia de que Management Server utiliza la instancia desechable; no incluir contraseñas. El motor vuelve a comprobar identidad de base, fecha de creación, mapeo, versión y hashes de respaldo, perfil B e intención de instalación. No verifica automáticamente que la aplicación use la instancia: es revisión manual. Los informes anteriores sin los nuevos campos requieren preflight nuevo. No se automatiza el rollback. CI sintético no demuestra restauración SQL real.

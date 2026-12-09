@@ -159,8 +159,17 @@ try {
             Write-Host 'SOLO VM desechable aislada. REPLACE sustituye Surveillance del laboratorio.'
             Write-Host 'Confirme snapshot, instalacion original equivalente, SQL vinculado, licencia y espacio.'
             Write-Host 'Detenga manualmente todos los servicios XProtect e IIS del laboratorio.'
+            $parameters = @{ PackageFolder=$PackageFolder; ExpectedManifestHash=$ExpectedManifestHash; DestinationProfile=$DestinationProfile; InstallRunFolder=$InstallRunFolder; SqlServer=$SqlServer; ExpectedSqlName=$ExpectedSqlName; Root=$Workspace }
+            $preflight = Invoke-ManagementRestoreLab @parameters -WhatIf
+            $preflightFolder = New-MigrationWorkspace -Root $Workspace
+            $parameters.PreflightReport = Join-Path $preflightFolder 'management-restore-preflight.json'
+            Write-MigrationJson -Path $parameters.PreflightReport -Data $preflight
+            $parameters.PreflightHash = (Get-FileHash -LiteralPath $parameters.PreflightReport -Algorithm SHA256).Hash
+            Write-Host "Preflight: $($parameters.PreflightReport) | SHA-256: $($parameters.PreflightHash)"
+            $parameters.BindingEvidence = Read-Host 'Archivo independiente de revision de vinculacion SQL, snapshot y autorizacion'
+            $parameters.BindingEvidenceHash = Read-Host 'SHA-256 revisado de atestacion'
             if ((Read-Host 'Escriba RESTAURAR LABORATORIO para autorizar') -cne 'RESTAURAR LABORATORIO') { throw 'Cancelado.' }
-            Invoke-ManagementRestoreLab -PackageFolder $PackageFolder -ExpectedManifestHash $ExpectedManifestHash -DestinationProfile $DestinationProfile -InstallRunFolder $InstallRunFolder -SqlServer $SqlServer -ExpectedSqlName $ExpectedSqlName -Root $Workspace -Confirm:$false | ConvertTo-Json -Depth 8
+            Invoke-ManagementRestoreLab @parameters -Confirm:$false | ConvertTo-Json -Depth 8
             return
         }
         if (-not $AfterProfile) { $AfterProfile = Read-Host 'Perfil avanzado posterior del Management Server de laboratorio' }

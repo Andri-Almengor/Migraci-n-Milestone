@@ -78,3 +78,6 @@ CI 39 aprobó unitarias, interacción WPF y distribución 0.9.2. Añadidos formu
 
 ### 10C.5 — 0.9.4
 Formulario de respaldo, enumeración SQL local, selección manual, revisión de CNF/perfil y hash, progreso por bases, verificación y enlace automático al paquete. Nuevos controles sintéticos. Restauración efectiva sigue en consola hasta ensayo real. CI 41 de 0.9.3 aprobó unitarias, WPF, compilación e instalación; comprobar publicación. 0.9.4 requiere CI propio.
+
+### 10C.6 — seguridad de restauración
+CI 43 de 0.9.4 aprobado. Se añade preflight obligatorio ligado a identidad de base, archivos e instalación; atestación separada con hash en CLI y coordinador. Comparación de estados desconocidos ya no se trata como coincidencia. Nuevas pruebas sintéticas y checklist 2024 R2. Pendiente CI de esta revisión y laboratorio real.

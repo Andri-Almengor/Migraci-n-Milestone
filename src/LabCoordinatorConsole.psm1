@@ -61,6 +61,14 @@ function Start-LabCoordinatorConsole {
                         Write-Host 'REPLACE solo en Surveillance desechable. Detenga manualmente todos los servicios XProtect e IIS del laboratorio.'
                         $parameters.SqlServer = Read-Host 'Endpoint SQL LOCAL'
                         $parameters.ExpectedSqlName = Read-Host 'Nombre SQL exacto confirmado'
+                        $check = Test-LabCoordinatorRestorePreflight -Folder $Folder -SqlServer $parameters.SqlServer -ExpectedSqlName $parameters.ExpectedSqlName
+                        Write-Host "Preflight: $($check.path) | SHA-256: $($check.sha256)"
+                        Write-Host 'Revise el informe y documente en archivo separado la vinculacion real SQL/Management, snapshot y autorizacion.'
+                        $parameters.PreflightReport = $check.path
+                        $parameters.PreflightHash = $check.sha256
+                        $parameters.BindingEvidence = Read-Host 'Archivo de atestacion de vinculacion SQL (sin secretos)'
+                        $parameters.BindingEvidenceHash = Read-Host 'SHA-256 revisado de atestacion'
+                        if ((Read-Host 'Confirme REVISADO SQL LABORATORIO') -cne 'REVISADO SQL LABORATORIO') { return }
                     }
                     'validate' {
                         Write-Host 'Recupere contrasena y servicios mediante procedimiento oficial, sin conectar produccion.'

@@ -182,7 +182,7 @@ function Invoke-LabCoordinatorStep {
     param([Parameter(Mandatory)][string]$Folder,
         [Parameter(Mandatory)][ValidateSet('prepare','discover','install','restore','validate')][string]$Step,
         [string]$ReviewedArguments,[string]$ArgumentsHash,[string]$License,[string]$SqlServer,
-        [string]$ExpectedSqlName,[string]$AfterProfile)
+        [string]$ExpectedSqlName,[string]$AfterProfile,[string]$PreflightReport,[string]$PreflightHash,[string]$BindingEvidence,[string]$BindingEvidenceHash)
     # Preserve caller's confirmation decision; module adapters retain their own guards.
     if (-not $PSCmdlet.ShouldProcess($Folder,"Run laboratory step $Step")) { return }
     Invoke-LabCoordinatorLock $Folder {
@@ -192,7 +192,7 @@ function Invoke-LabCoordinatorStep {
         $config = $state.config.data
         Assert-LabCoordinatorInputs $config
         if ($Step -eq 'install' -and (-not $ReviewedArguments -or $ArgumentsHash -notmatch '\A[A-Fa-f0-9]{64}\z' -or -not $License)) { throw 'Reviewed XML, its trusted hash and lab license required.' }
-        if ($Step -eq 'restore' -and (-not $SqlServer -or -not $ExpectedSqlName)) { throw 'Confirmed local SQL endpoint/name required.' }
+        if ($Step -eq 'restore' -and (-not $SqlServer -or -not $ExpectedSqlName -or -not $PreflightReport -or -not $BindingEvidence -or $PreflightHash -notmatch '\A[A-Fa-f0-9]{64}\z' -or $BindingEvidenceHash -notmatch '\A[A-Fa-f0-9]{64}\z')) { throw 'Local SQL endpoint, reviewed preflight and independent binding attestation required.' }
         if ($Step -eq 'validate' -and -not $AfterProfile) { throw 'Post-restore advanced lab profile required.' }
         $definition = @(Get-LabCoordinatorDefinition | Where-Object id -eq $Step)[0]
         $intentPath = Get-LabStagePath $local $Step 'intent'
@@ -219,7 +219,7 @@ function Invoke-LabCoordinatorStep {
                 }
                 'restore' {
                     $installation = @($state.steps | Where-Object id -eq 'install')[0].artifactPath
-                    $result = Invoke-ManagementRestoreLab -PackageFolder $config.packageFolder -ExpectedManifestHash $config.manifestSha256 -DestinationProfile $config.destinationProfile -InstallRunFolder (Split-Path -Parent $installation) -SqlServer $SqlServer -ExpectedSqlName $ExpectedSqlName -Root $local -Confirm:$false
+                    $result = Invoke-ManagementRestoreLab -PackageFolder $config.packageFolder -ExpectedManifestHash $config.manifestSha256 -DestinationProfile $config.destinationProfile -InstallRunFolder (Split-Path -Parent $installation) -SqlServer $SqlServer -ExpectedSqlName $ExpectedSqlName -Root $local -PreflightReport $PreflightReport -PreflightHash $PreflightHash -BindingEvidence $BindingEvidence -BindingEvidenceHash $BindingEvidenceHash -Confirm:$false
                     $artifactPath = Join-Path $result.folder $definition.artifact
                 }
                 'validate' {
@@ -274,7 +274,7 @@ function Test-LabCoordinatorRestorePreflight {
         $output = New-MigrationWorkspace -Root $local
         $path = Join-Path $output 'management-restore-preflight.json'
         Write-MigrationJson -Path $path -Data $report
-        [pscustomobject]@{ path=$path; report=$report }
+        [pscustomobject]@{ path=$path; report=$report; sha256=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash }
     }
 }
 
