@@ -8,6 +8,8 @@ set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" (
     echo.
     echo La consola termino con un error. Revise el mensaje anterior.
+    echo Si RemoteSigned bloquea un ZIP de confianza, desbloquee el ZIP antes de extraerlo.
+    echo No cambie la politica de ejecucion ni use Bypass.
     pause
 )
 exit /b %RC%

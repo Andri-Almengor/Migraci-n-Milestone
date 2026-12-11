@@ -911,3 +911,32 @@ try {
     Assert-Throws { & $acceptRunner -Mode Template @acceptContext } 'Modified acceptance plan rejected.'
 } finally { if (Test-Path -LiteralPath $acceptTemp) { Remove-Item -LiteralPath $acceptTemp -Recurse -Force } }
 Write-Host 'Laboratory acceptance dossier synthetic tests passed.'
+
+# 12A.1: assisted journal and worker; never invoke real migration operations.
+$assistTemp=Join-Path ([IO.Path]::GetTempPath()) ('DMS-assist-'+[guid]::NewGuid().ToString('N'))
+try {
+    $null=New-Item -ItemType Directory -Path $assistTemp
+    $runner=Join-Path $root 'Start-AssistedMigration.ps1'
+    $worker=Join-Path $root 'src/ui/DesktopTasks.ps1'
+    $plan=& $worker -Root $root -Task AssistedMigration -InputData @{mode='Plan';workspace=$assistTemp;a='LAB-A';b='LAB-B';operator='Synthetic CI';confirmation='CREAR GUIA ASISTIDA'}
+    Assert-True ($plan.status -eq 'pending' -and $plan.assistSummary.rows.Count -eq 10) 'Assisted plan and worker.'
+    $ctx=@{JournalFolder=$plan.folder;PlanHash=$plan.assistHash}
+    Assert-Throws { & $runner -Mode Begin @ctx -StepId 'backup' -Confirmation 'REGISTRAR INTENCION' } 'Skip blocked.'
+    $null=& $runner -Mode Begin @ctx -StepId 'inventory' -Confirmation 'REGISTRAR INTENCION'
+    $status=& $runner -Mode Status @ctx
+    Assert-True ($status.status -eq 'open-reconcile-before-action') 'Open journal resumes with reconciliation.'
+    Assert-Throws { & $runner -Mode Begin @ctx -StepId 'inventory' -Confirmation 'REGISTRAR INTENCION' } 'No repeated intent.'
+    $ev=Join-Path $assistTemp 'evidence.txt'
+    [IO.File]::WriteAllText($ev,'Synthetic observation only.')
+    $null=& $runner -Mode Record @ctx -StepId 'inventory' -Result Passed -EvidenceFile $ev -Confirmation 'REGISTRAR RESULTADO'
+    $status=& $runner -Mode Status @ctx
+    Assert-True ($status.next.id -eq 'backup' -and -not $status.executionAllowed) 'Only next step available.'
+    $null=& $runner -Mode Begin @ctx -StepId 'backup' -Confirmation 'REGISTRAR INTENCION'
+    $null=& $runner -Mode Record @ctx -StepId 'backup' -Result Failed -EvidenceFile $ev -Confirmation 'REGISTRAR RESULTADO'
+    $status=& $runner -Mode Status @ctx
+    Assert-True ($status.status -eq 'failed-stop' -and -not $status.productionApproved) 'Failure stops workflow.'
+    Assert-Throws { & $runner -Mode Begin @ctx -StepId 'transfer' -Confirmation 'REGISTRAR INTENCION' } 'Failed journal cannot advance.'
+    [IO.File]::AppendAllText((Join-Path $plan.folder 'inventory-evidence.txt'),'changed')
+    Assert-Throws { & $runner -Mode Status @ctx } 'Changed copied evidence rejected.'
+} finally { if (Test-Path -LiteralPath $assistTemp) { Remove-Item -LiteralPath $assistTemp -Recurse -Force } }
+Write-Host 'Assisted workflow checks passed.'

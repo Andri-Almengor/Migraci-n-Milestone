@@ -34,12 +34,13 @@ function Start-MigrationDesktop {
         'DashLab','BrowseDashLab','DashFunctional','BrowseDashFunctional','DashFunctionalEvidence','BrowseDashFunctionalEvidence','DashMove','BrowseDashMove','DashProfile','BrowseDashProfile','DashHistory','BrowseDashHistory','DashHistoryEvidence','BrowseDashHistoryEvidence','DashInventory','DashPlan','DashBackup','DashPrepare','DashWorkflow','DashLabNav','DashFunctionalNav','DashMoveNav','DashHash','DashCopy','DashRefresh','DashAudit','DashStatus','DashRows','DashBlockers','DashReport',
         'CutA','BrowseCutA','CutB','BrowseCutB','CutPackage','BrowseCutPackage','CutManifest','CutManagement','CutRecording','CutOld','CutFolder','BrowseCutFolder','CutHash','CutNew','CutReview','BrowseCutReview','CutEvidence','BrowseCutEvidence','CutCopy','CutPlan','CutConfirmation','CutStatus','CutBegin','CutObserve','CutState','CutObservation','CutIssues','CutTemplate','CutLoad','CutTemplatePath','CutOperator','CutCounts','CutChecks','CutInstruction','CutCheckResult','CutAttach','CutAttachment','CutApply','CutSaveConfirmation','CutSave','CutRecord','DashCutNav',
         'UpgradeReviewHash','UpPostFile','BrowseUpPostFile','UpPostHash','UpPostAfter','BrowseUpPostAfter','UpPostResults','BrowseUpPostResults','UpPostEvidence','BrowseUpPostEvidence','UpPostConfirm','UpPostObserve','UpPostAssess','UpPostStatus','UpPostRows','UpPostIssues',
+        'AssistA','AssistB','AssistOperator','AssistFolder','BrowseAssistFolder','AssistHash','AssistEvidence','BrowseAssistEvidence','AssistPackage','BrowseAssistPackage','AssistManifest','DashAssistNav','AssistPlan','AssistStatus','AssistState','AssistProgress','AssistRows','AssistInstruction','AssistNavigate','AssistConfirm','AssistBegin','AssistResult','AssistRecord','AssistCopy','AssistCopyResult',
         'OpenReport','Output','Busy','Status')) {
         $controls[$name] = $window.FindName($name)
         if ($null -eq $controls[$name]) { throw "Missing desktop control: $name" }
     }
     $state = @{ worker = $null; pending = $null; task = $null; lastFolder = $null; console = $null; token = $null
-        workflowSummary = $null; workflowFolder = $null; recorderSelection = $null; labSummary = $null; labFolder = $null; backupSelection = $null; backupInputs = $null; functionalDraft = $null; functionalFolder = $null; functionalAttachment = $null; moveDraft = $null; moveAttachment = $null; moveReviewKind = 'batch'; cutDraft=$null; cutAttachment=$null }
+        workflowSummary = $null; workflowFolder = $null; recorderSelection = $null; labSummary = $null; labFolder = $null; backupSelection = $null; backupInputs = $null; functionalDraft = $null; functionalFolder = $null; functionalAttachment = $null; moveDraft = $null; moveAttachment = $null; moveReviewKind = 'batch'; cutDraft=$null; cutAttachment=$null; assistNext=$null }
     $timer = New-Object Windows.Threading.DispatcherTimer
     $timer.Interval = [TimeSpan]::FromMilliseconds(250)
     $taskPath = Join-Path $Root 'src/ui/DesktopTasks.ps1'
@@ -354,6 +355,23 @@ function Start-MigrationDesktop {
                     $controls.UpPostRows.ItemsSource=@($obs.recorders)
                     $controls.UpPostIssues.Text=(@($obs.issues)+@("Plantilla: $($post.templatePath)","Informe: $($post.path)","SHA-256: $($post.sha256)","Ruta: $($obs.routeStatus). No se autoriza reintento ni rollback.") -join [Environment]::NewLine)
                 }
+                if ($item.PSObject.Properties['assistSummary']) {
+                    $summary=$item.assistSummary
+                    $controls.AssistFolder.Text=$summary.folder
+                    $controls.AssistHash.Text=$item.assistHash
+                    $state.assistNext=$summary.next
+                    $controls.AssistState.Text="$($summary.status) | A: $($summary.hostA) | B: $($summary.hostB)"
+                    $controls.AssistRows.ItemsSource=@($summary.rows)
+                    $controls.AssistProgress.Value=@($summary.rows | Where-Object status -eq 'operator-reported-passed').Count
+                    $controls.AssistBegin.IsEnabled=$summary.status -eq 'pending'
+                    $controls.AssistRecord.IsEnabled=$summary.status -eq 'open-reconcile-before-action'
+                    $controls.AssistNavigate.IsEnabled=[bool]$summary.next
+                    $controls.AssistInstruction.Text=if ($summary.next) { "$($summary.next.host) | $($summary.next.instruction)" } else { 'Detenga la operacion. Revise el diario y obtenga revision independiente.' }
+                    $controls.AssistConfirm.Clear()
+                    $controls.AssistEvidence.Clear()
+                    $controls.AssistResult.SelectedIndex=-1
+                }
+                if ($item.PSObject.Properties['assistCopy']) { $controls.AssistCopyResult.Text="Copia verificada: $($item.assistCopy)" }
                 if ($item.PSObject.Properties['cutSummary']) {
                     $cut=$item.cutSummary
                     if ($item.PSObject.Properties['cutPlanHash']) {
@@ -640,6 +658,39 @@ function Start-MigrationDesktop {
     $controls.DashFunctionalNav.Add_Click({ $controls.Pages.SelectedIndex=7 }.GetNewClosure())
     $controls.DashMoveNav.Add_Click({ $controls.Pages.SelectedIndex=8 }.GetNewClosure())
     $controls.DashCutNav.Add_Click({ $controls.Pages.SelectedIndex=9 }.GetNewClosure())
+    $controls.DashAssistNav.Add_Click({ $controls.Pages.SelectedIndex=10 }.GetNewClosure())
+    $controls.BrowseAssistFolder.Add_Click({ & $pickFolder 'AssistFolder' }.GetNewClosure())
+    $controls.BrowseAssistEvidence.Add_Click({ & $pickFile 'AssistEvidence' 'Evidencia (*.txt;*.json;*.csv;*.pdf;*.png;*.jpg;*.jpeg;*.mp4)|*.txt;*.json;*.csv;*.pdf;*.png;*.jpg;*.jpeg;*.mp4' }.GetNewClosure())
+    $controls.BrowseAssistPackage.Add_Click({ & $pickFolder 'AssistPackage' }.GetNewClosure())
+    $clearAssist={
+        $state.assistNext=$null
+        $controls.AssistRows.ItemsSource=$null
+        $controls.AssistState.Text='Consulte el diario antes de continuar.'
+        $controls.AssistInstruction.Text=''
+        $controls.AssistProgress.Value=0
+        $controls.AssistBegin.IsEnabled=$false
+        $controls.AssistRecord.IsEnabled=$false
+        $controls.AssistNavigate.IsEnabled=$false
+        $controls.AssistConfirm.Clear()
+    }.GetNewClosure()
+    foreach ($name in @('AssistFolder','AssistHash','AssistA','AssistB','AssistOperator','Workspace')) { $controls[$name].Add_TextChanged({ & $clearAssist }.GetNewClosure()) }
+    foreach ($name in @('AssistPackage','AssistManifest')) { $controls[$name].Add_TextChanged({ $controls.AssistCopyResult.Text=''; $controls.AssistConfirm.Clear() }.GetNewClosure()) }
+    $assistAction={
+        param([string]$Mode)
+        if ($state.worker -or $state.console) { return }
+        if ($Mode -eq 'Begin' -and -not $controls.AssistBegin.IsEnabled) { return }
+        if ($Mode -eq 'Record' -and (-not $controls.AssistRecord.IsEnabled -or -not $controls.AssistResult.SelectedItem)) { & $showError 'Seleccione resultado observado.'; return }
+        $result=if ($controls.AssistResult.SelectedItem) { [string]$controls.AssistResult.SelectedItem.Tag } else { '' }
+        $data=@{ mode=$Mode; workspace=$controls.Workspace.Text; a=$controls.AssistA.Text; b=$controls.AssistB.Text; operator=$controls.AssistOperator.Text; folder=$controls.AssistFolder.Text; hash=$controls.AssistHash.Text; confirmation=$controls.AssistConfirm.Text; evidence=$controls.AssistEvidence.Text; result=$result; package=$controls.AssistPackage.Text; manifest=$controls.AssistManifest.Text; step=if ($state.assistNext) { $state.assistNext.id } else { '' } }
+        if ($Mode -ne 'CopyPackage') { & $clearAssist } else { $controls.AssistCopyResult.Text=''; $controls.AssistConfirm.Clear() }
+        & $startTask 'AssistedMigration' $data
+    }.GetNewClosure()
+    $controls.AssistPlan.Add_Click({ & $assistAction 'Plan' }.GetNewClosure())
+    $controls.AssistStatus.Add_Click({ & $assistAction 'Status' }.GetNewClosure())
+    $controls.AssistBegin.Add_Click({ & $assistAction 'Begin' }.GetNewClosure())
+    $controls.AssistRecord.Add_Click({ & $assistAction 'Record' }.GetNewClosure())
+    $controls.AssistCopy.Add_Click({ & $assistAction 'CopyPackage' }.GetNewClosure())
+    $controls.AssistNavigate.Add_Click({ if ($state.assistNext) { $controls.Pages.SelectedIndex=[int]$state.assistNext.tab } }.GetNewClosure())
     $controls.BrowseCutA.Add_Click({ & $pickFile 'CutA' 'JSON (*.json)|*.json' }.GetNewClosure())
     $controls.BrowseCutB.Add_Click({ & $pickFile 'CutB' 'JSON (*.json)|*.json' }.GetNewClosure())
     $controls.BrowseCutPackage.Add_Click({ & $pickFolder 'CutPackage' }.GetNewClosure())

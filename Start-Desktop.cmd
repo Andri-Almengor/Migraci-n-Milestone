@@ -14,6 +14,8 @@ echo.
 echo Politicas de ejecucion de PowerShell:
 "%PS%" -NoProfile -NonInteractive -Command "Get-ExecutionPolicy -List | Format-Table -AutoSize"
 echo.
+echo Si RemoteSigned bloquea un ZIP de confianza, desbloquee el ZIP antes de extraerlo.
+echo No cambie la politica de ejecucion ni use Bypass.
 echo Capture el error anterior y las politicas para el soporte tecnico.
 pause
 exit /b %RC%
