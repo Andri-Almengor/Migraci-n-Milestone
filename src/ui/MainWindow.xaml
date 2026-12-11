@@ -25,6 +25,8 @@
       <Setter Property="Margin" Value="0,4,0,10"/>
       <Setter Property="Padding" Value="7"/>
     </Style>
+    <Style x:Key="FieldHelp" TargetType="TextBlock"><Setter Property="Foreground" Value="#475569"/><Setter Property="FontSize" Value="12"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="2,0,2,4"/></Style>
+    <Style x:Key="StepHeading" TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="16"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Foreground" Value="#174A8B"/><Setter Property="Margin" Value="0,14,0,5"/></Style>
     <Style TargetType="TabItem">
       <Setter Property="Padding" Value="12,9"/>
     </Style>
@@ -49,139 +51,132 @@
     </Border>
     <Border Grid.Row="1" Margin="16,12,16,8" Background="White" Padding="12" CornerRadius="5">
       <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <TextBlock VerticalAlignment="Center" Margin="0,0,12,0" Text="Carpeta de trabajo protegida"/>
-        <TextBox Grid.Column="1" x:Name="Workspace" Margin="0" VerticalContentAlignment="Center" ToolTip="Carpeta existente con permisos restringidos"/>
-        <Button Grid.Column="2" x:Name="BrowseWorkspace" Margin="8,0,0,0" Content="Examinar"/>
+        <TextBlock VerticalAlignment="Center" Margin="0,0,12,0" Text="Paso 0. Carpeta de trabajo"/>
+        <TextBox Grid.Column="1" x:Name="Workspace" Margin="0" VerticalContentAlignment="Center" ToolTip="Cree en Explorador una carpeta local fija existente, p. ej. D:\Migracion. Permisos restringidos; no use Program Files, red UNC ni discos de grabación. Para respaldos, la cuenta del servicio SQL necesita escritura."/>
+        <Button Grid.Column="2" x:Name="BrowseWorkspace" Margin="8,0,0,0" Content="Examinar"/><TextBlock Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource FieldHelp}" Margin="0,6,0,0" Text="Cree primero en Explorador una carpeta local fija protegida (ej. D:\Migracion). No use discos de vídeo, Program Files ni rutas de red. Para respaldar SQL, otorgue acceso de escritura a su cuenta de servicio."/>
       </Grid>
     </Border>
     <Grid Grid.Row="2" Margin="16,0,16,8">
       <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="150"/></Grid.RowDefinitions>
       <TabControl x:Name="Pages" Background="White" BorderBrush="#CBD5E1">
-        <TabItem Header="Inicio">
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="20">
-              <TextBlock FontSize="25" FontWeight="SemiBold" Text="Preparar una migración"/>
-              <TextBlock Margin="0,8,0,16" TextWrapping="Wrap" Text="Seleccione la carpeta de trabajo y avance por las pestañas. Los informes son evidencias, no autorización de producción."/>
-              <UniformGrid Columns="2">
-                <Border Margin="0,0,8,8" Padding="14" Background="#EAF2FF" CornerRadius="5">
-                  <StackPanel><TextBlock FontWeight="SemiBold" FontSize="18" Text="Servidor A · Origen"/><TextBlock TextWrapping="Wrap" Text="Inventario y respaldo de la configuración original."/></StackPanel>
-                </Border>
-                <Border Margin="0,0,0,8" Padding="14" Background="#E6F5EE" CornerRadius="5">
-                  <StackPanel><TextBlock FontWeight="SemiBold" FontSize="18" Text="Servidor B · Destino"/><TextBlock TextWrapping="Wrap" Text="Comparación, preparación e instalación equivalente pendiente."/></StackPanel>
-                </Border>
-              </UniformGrid>
-              <TextBlock Margin="0,12,0,4" FontWeight="SemiBold" Text="Módulos disponibles"/>
-              <TextBlock TextWrapping="Wrap" Text="1. Inventario → 2. Plan → 3. Respaldos y paquete → 4. Preparación → 5. Seguimiento → 6. Compatibilidad e intercambio."/>
-              <TextBlock Margin="0,12,0,0" Foreground="#92400E" TextWrapping="Wrap" Text="No se ejecutan instalaciones, cambios de rol, movimientos de cámaras ni restauraciones de producción."/>
-              <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,16,0,4" Text="Panel central de migración"/>
-              <TextBlock TextWrapping="Wrap" Text="Acceda a los módulos y consulte los diarios. Las rutas seleccionadas no demuestran progreso."/>
-              <WrapPanel><Button x:Name="DashInventory" Content="Inventario"/><Button x:Name="DashPlan" Content="Plan"/><Button x:Name="DashBackup" Content="Respaldos"/><Button x:Name="DashPrepare" Content="Preparación"/><Button x:Name="DashWorkflow" Content="Seguimiento"/><Button x:Name="DashLabNav" Content="Laboratorio"/><Button x:Name="DashFunctionalNav" Content="Validación funcional"/><Button x:Name="DashMoveNav" Content="Traslado e histórico"/><Button x:Name="DashCutNav" Content="Corte A/B"/></WrapPanel>
-              <GroupBox Header="Expedientes del mismo ensayo" Margin="0,8"><StackPanel Margin="8">
-                <Button x:Name="DashCopy" HorizontalAlignment="Left" Content="Copiar rutas de las pestañas"/>
-                <TextBlock TextWrapping="Wrap" Text="Revise las rutas copiadas; seleccione resultados finales guardados, no plantillas."/>
-                <Label Content="Coordinador de gestión"/><DockPanel><Button x:Name="BrowseDashLab" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashLab"/></DockPanel>
-                <Label Content="Resultados funcionales (JSON)"/><DockPanel><Button x:Name="BrowseDashFunctional" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashFunctional"/></DockPanel>
-                <Label Content="Evidencias funcionales"/><DockPanel><Button x:Name="BrowseDashFunctionalEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashFunctionalEvidence"/></DockPanel>
-                <Label Content="Diario de traslado"/><DockPanel><Button x:Name="BrowseDashMove" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashMove"/></DockPanel>
-                <Label Content="SHA-256 original del plan"/><TextBox x:Name="DashHash"/>
-                <Label Content="Perfil Destination actual (JSON)"/><DockPanel><Button x:Name="BrowseDashProfile" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashProfile"/></DockPanel>
-                <Label Content="Resultados históricos posteriores (JSON)"/><DockPanel><Button x:Name="BrowseDashHistory" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashHistory"/></DockPanel>
-                <Label Content="Evidencias históricas"/><DockPanel><Button x:Name="BrowseDashHistoryEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashHistoryEvidence"/></DockPanel>
-                <WrapPanel><Button x:Name="DashRefresh" Content="Consultar progreso de diarios"/><Button x:Name="DashAudit" Style="{StaticResource Primary}" Content="Generar auditoría integral"/></WrapPanel>
-              </StackPanel></GroupBox>
-              <TextBlock x:Name="DashStatus" Text="Sin consulta. Producción bloqueada." FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8"/>
-              <DataGrid x:Name="DashRows" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="220"><DataGrid.Columns>
-                <DataGridTextColumn Header="Etapa" Binding="{Binding stage}" Width="*"/><DataGridTextColumn Header="Estado" Binding="{Binding status}" Width="*"/><DataGridTextColumn Header="Detalle" Binding="{Binding detail}" Width="2*"/>
-              </DataGrid.Columns></DataGrid>
-              <TextBlock x:Name="DashBlockers" TextWrapping="Wrap" Foreground="#92400E" Margin="0,8"/>
-              <TextBlock x:Name="DashReport" TextWrapping="Wrap"/>
-              <TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Resultado de una consulta puntual; actualice tras cambios externos. No autoriza ejecución, actualización ni retiro."/>
-            </StackPanel>
-          </ScrollViewer>
-        </TabItem>
-        <TabItem Header="Inventario">
+        <TabItem x:Name="PageAssist" Header="1. Guía asistida"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+<TextBlock FontSize="24" FontWeight="SemiBold" Text="Migración A/B guiada"/><Expander Header="Antes de empezar: qué usuario o contraseña corresponde a cada programa" Margin="0,8"><StackPanel Margin="12,4"><TextBlock Style="{StaticResource FieldHelp}" Text="Windows: cuenta autorizada del servidor (por ejemplo DOMINIO\tecnico). Ejecute como administrador solo cuando corresponda. La elevación local no concede automáticamente permisos SQL."/><TextBlock Style="{StaticResource FieldHelp}" Text="SQL Server / SSMS: Server name es la instancia (p. ej. SRV-A\SQLEXPRESS). Windows Authentication utiliza la sesión actual. SQL Server Authentication usa el login SQL autorizado por el DBA y SU contraseña; no es obligatoriamente sa. Esta herramienta utiliza Windows Authentication y no almacena contraseñas SQL."/><TextBlock Style="{StaticResource FieldHelp}" Text="Cuenta de servicio SQL: identidad que ejecuta SQL Server, visible en SQL Server Configuration Manager > SQL Server Services > Log On As. Debe poder escribir en la carpeta de respaldo autorizada; no es el login usado en SSMS."/><TextBlock Style="{StaticResource FieldHelp}" Text="Management Client / Server Configurator: cuenta Windows o usuario básico del VMS autorizado, según el cuadro de inicio. La contraseña de configuración del sistema es otra clave, establecida en XProtect y necesaria al recuperar la configuración cifrada. No la sustituya por la de SQL."/><TextBlock Style="{StaticResource FieldHelp}" Text="API Gateway: access token temporal del VMS, no contraseña ni licencia. Si no tiene uno, omita la consulta opcional. SLC y archivo LIC corresponden a la licencia de Milestone; no son credenciales de acceso. Nunca adjunte secretos a evidencias."/></StackPanel></Expander>
+<TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Registro manual. No ejecuta instalaciones, restauraciones, cambios de servicios ni movimientos. Requiere autorización externa y validación técnica. No usar el piloto API en producción."/>
+<GroupBox Header="Paso 1. Crear expediente (una sola vez)"><StackPanel Margin="8">
+<Label Content="Nombre de servidor A"/><TextBlock Style="{StaticResource FieldHelp}" Text="Nombre real de Windows del Management original. En A abra CMD, ejecute hostname y copie la salida, p. ej. SRV-MGMT. No escriba IP ni la letra A."/><TextBox x:Name="AssistA"/>
+<Label Content="Nombre de servidor B"/><TextBlock Style="{StaticResource FieldHelp}" Text="Nombre real de Windows del grabador que recibirá gestión. En B: CMD &gt; hostname. Ejemplo SRV-REC. Debe ser distinto de A."/><TextBox x:Name="AssistB"/>
+<Label Content="Responsable técnico"/><TextBlock Style="{StaticResource FieldHelp}" Text="Nombre y apellido del técnico responsable, p. ej. Juan Pérez. No usuario o contraseña de Windows/SQL."/><TextBox x:Name="AssistOperator"/>
+
+<Label Content="Confirmación de creación"/><TextBlock Style="{StaticResource FieldHelp}" Text="Escriba CREAR GUIA ASISTIDA exactamente; luego pulse Crear guía. La guía no ejecuta operaciones."/><TextBox x:Name="AssistPlanConfirm"/>
+<Button x:Name="AssistPlan" Content="Crear guía" Style="{StaticResource Primary}" HorizontalAlignment="Left"/><TextBlock Style="{StaticResource StepHeading}" Text="Paso 2. Reabrir expediente existente (si ya lo creó)"/><Label Content="Diario asistido"/><TextBlock Style="{StaticResource FieldHelp}" Text="Para reanudar: carpeta generada por Crear guía, contiene assisted-plan.json. En una guía nueva no se llena; se completa automáticamente."/><DockPanel><Button x:Name="BrowseAssistFolder" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="AssistFolder"/></DockPanel>
+<Label Content="SHA-256 original del plan"/><TextBlock Style="{StaticResource FieldHelp}" Text="64 caracteres SHA-256 del plan que mostró la aplicación al crearlo. Guarde el original aparte. En guía nueva se completa automáticamente."/><TextBox x:Name="AssistHash"/><Button x:Name="AssistStatus" Content="Consultar / reanudar" HorizontalAlignment="Left"/>
+</StackPanel></GroupBox>
+<GroupBox Header="Paso 3. Ejecutar y registrar cada etapa"><StackPanel Margin="8">
+<TextBlock Style="{StaticResource StepHeading}" Text="Paso 3.1. Leer etapa y registrar intención"/><TextBlock x:Name="AssistState" FontWeight="SemiBold" TextWrapping="Wrap" Text="Sin expediente."/>
+<ProgressBar x:Name="AssistProgress" Height="12" Minimum="0" Maximum="10"/>
+<DataGrid x:Name="AssistRows" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" Height="215"><DataGrid.Columns><DataGridTextColumn Header="Etapa" Binding="{Binding title}" Width="2*"/><DataGridTextColumn Header="Servidor" Binding="{Binding host}" Width="*"/><DataGridTextColumn Header="Estado" Binding="{Binding status}" Width="2*"/></DataGrid.Columns></DataGrid>
+<TextBlock x:Name="AssistInstruction" TextWrapping="Wrap" Margin="0,8"/>
+<TextBlock TextWrapping="Wrap" Text="Si la instrucción requiere Management Client, SSMS o Services, abra ese programa manualmente en el servidor indicado. El botón siguiente solo lleva a un módulo no mutante relacionado."/><Button x:Name="AssistNavigate" IsEnabled="False" Content="Abrir módulo relacionado" HorizontalAlignment="Left"/>
+<TextBlock TextWrapping="Wrap" Text="Antes de operar: REGISTRAR INTENCION. Después de verificar: REGISTRAR RESULTADO. Si el estado está abierto, concilie el estado real antes de actuar; no repita."/>
+<Label Content="Confirmación exacta"/><TextBlock Style="{StaticResource FieldHelp}" Text="Escriba REGISTRAR INTENCION antes de la intervención autorizada. No es contraseña ni ejecuta cambios."/><TextBox x:Name="AssistConfirm"/>
+<Button x:Name="AssistBegin" IsEnabled="False" Content="Registrar intención (no ejecuta)" HorizontalAlignment="Left"/><TextBlock Style="{StaticResource StepHeading}" Text="Paso 3.2. Verificar resultado y guardar evidencia"/>
+<Label Content="Evidencia local del resultado"/><TextBlock Style="{StaticResource FieldHelp}" Text="Informe/captura de la etapa actual, p. ej. D:\Migracion\Evidencias\inventario.txt. Guarde el archivo primero, seleccione con Examinar; se copia al diario. No adjunte secretos ni BAK completos."/><DockPanel><Button x:Name="BrowseAssistEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="AssistEvidence"/></DockPanel>
+<Label Content="Resultado observado"/><TextBlock Style="{StaticResource FieldHelp}" Text="Seleccione Aprobado por operador solamente si revisó la evidencia; Fallido bloquea el diario. No se selecciona automáticamente."/><ComboBox x:Name="AssistResult" SelectedIndex="-1"><ComboBoxItem Tag="Passed" Content="Aprobado por operador"/><ComboBoxItem Tag="Failed" Content="Fallido; detener"/></ComboBox>
+<Label Content="Confirmación de resultado"/><TextBlock Style="{StaticResource FieldHelp}" Text="Después de comprobar el resultado y seleccionar evidencia, escriba REGISTRAR RESULTADO exactamente. No repita la operación externa."/><TextBox x:Name="AssistRecordConfirm"/><Button x:Name="AssistRecord" IsEnabled="False" Content="Registrar resultado y evidencia" HorizontalAlignment="Left"/>
+</StackPanel></GroupBox>
+<GroupBox Header="Paso 4. Copia o recepción verificada (cuando la etapa lo solicite)"><StackPanel Margin="8">
+<TextBlock TextWrapping="Wrap" Text="Copie desde carpeta local a una nueva dentro del espacio de trabajo. Entre servidores use medio autorizado y luego verifique en B. No sobrescribe ni elimina el original. No contiene vídeo."/>
+<Label Content="Paquete original local"/><TextBlock Style="{StaticResource FieldHelp}" Text="Carpeta completa del paquete creado en pestaña 4, o copia recibida en B. Contiene manifest.json, configuración y BAK. No seleccione solo el archivo manifest."/><DockPanel><Button x:Name="BrowseAssistPackage" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="AssistPackage"/></DockPanel>
+<Label Content="SHA-256 independiente del manifiesto"/><TextBlock Style="{StaticResource FieldHelp}" Text="Hash de manifest.json del origen original, 64 caracteres, guardado por separado. En PowerShell: Get-FileHash -LiteralPath 'ruta-real\manifest.json' -Algorithm SHA256. No acepte un hash nuevo del recibido sin comparar."/><TextBox x:Name="AssistManifest"/>
+<Label Content="Confirmación de copia o recepción"/><TextBlock Style="{StaticResource FieldHelp}" Text="Para copia local escriba COPIAR PAQUETE VERIFICADO. Para comprobar la copia recibida en B sin duplicar BAK, escriba VERIFICAR PAQUETE RECIBIDO."/><TextBox x:Name="AssistCopyConfirm"/>
+<WrapPanel><Button x:Name="AssistCopy" Content="Copiar y verificar paquete"/><Button x:Name="AssistVerify" Content="Verificar recibido sin copiar"/></WrapPanel>
+<TextBlock x:Name="AssistCopyResult" TextWrapping="Wrap"/>
+</StackPanel></GroupBox>
+</StackPanel></ScrollViewer></TabItem>
+        <TabItem x:Name="PageInventory" Header="2. Inventario">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
             <TextBlock FontSize="22" FontWeight="SemiBold" Text="Diagnóstico local"/>
             <TextBlock Margin="0,8,0,6" TextWrapping="Wrap" Text="El rol identifica la intención del operador. El inventario no cambia servicios."/>
-            <Label Content="Rol del equipo actual" Target="{Binding ElementName=InventoryRole}"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 1. Elegir servidor y rol"/><Label Content="Rol del equipo actual" Target="{Binding ElementName=InventoryRole}"/><TextBlock Style="{StaticResource FieldHelp}" Text="Obligatorio. En A (Management original), seleccione Origin / Origen; en B (grabador original), Destination / Destino. Ejecute el inventario en cada equipo. No cambia el rol instalado."/>
             <ComboBox x:Name="InventoryRole" SelectedIndex="0"><ComboBoxItem Content="Servidor A · Origen" Tag="Origin"/><ComboBoxItem Content="Servidor B · Destino" Tag="Destination"/></ComboBox>
-            <Label Content="Instancia SQL (opcional, autenticación Windows y TLS)" Target="{Binding ElementName=InventorySql}"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 2. Consultas avanzadas (opcionales)"/><Label Content="Instancia SQL (opcional, autenticación Windows y TLS)" Target="{Binding ElementName=InventorySql}"/><TextBlock Style="{StaticResource FieldHelp}" Text="Opcional. Es el nombre del servidor SQL que usa Milestone, no el nombre de base de datos. Ejemplo: SRV-A\SQLEXPRESS o SRV-SQL. Copie Server name de SSMS. Usa la cuenta Windows que ejecuta la aplicación (autenticación integrada y TLS); no introduzca sa ni una contraseña."/>
             <TextBox x:Name="InventorySql"/>
-            <Label Content="API Gateway HTTPS (opcional)" Target="{Binding ElementName=InventoryGateway}"/>
+            <Label Content="API Gateway HTTPS (opcional)" Target="{Binding ElementName=InventoryGateway}"/><TextBlock Style="{StaticResource FieldHelp}" Text="Opcional, para inventario de GUID y topología. URL base HTTPS del API Gateway del Management actual, ejemplo https://srv-a. Confirme nombre, puerto y certificado con el administrador. No es la IP de una cámara. Si no está disponible, deje vacío y obtenga el inventario avanzado por un método autorizado."/>
             <TextBox x:Name="InventoryGateway" ToolTip="https://servidor o https://servidor/api/rest/v1"/>
-            <Label Content="Token de acceso (solo para la consulta HTTPS)" Target="{Binding ElementName=InventoryToken}"/>
+            <Label Content="Token de acceso (solo para la consulta HTTPS)" Target="{Binding ElementName=InventoryToken}"/><TextBlock Style="{StaticResource FieldHelp}" Text="Solo si consulta Gateway. Pegue el access token temporal emitido por el Identity Provider de XProtect para un usuario VMS autorizado. No es contraseña Windows, SQL, SLC ni la contraseña de configuración. No se guarda; no invente un token. Deje vacío si no usa API."/>
             <PasswordBox x:Name="InventoryToken" Padding="7" Margin="0,4,0,8"/>
-            <WrapPanel><Button x:Name="RunInventory" Style="{StaticResource Primary}" Content="Generar inventario"/><Button x:Name="AdvancedConsole" Content="Abrir consola avanzada"/></WrapPanel>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 3. Generar JSON y copiarlo al equipo coordinador"/><WrapPanel><Button x:Name="RunInventory" Style="{StaticResource Primary}" Content="Generar inventario"/><Button x:Name="AdvancedConsole" Content="Abrir consola avanzada"/></WrapPanel>
             <TextBlock TextWrapping="Wrap" Text="SQL y HTTPS son opcionales. El token se utiliza solo en memoria y se limpia al iniciar la consulta. No se guarda en informes ni parámetros de consola."/>
           </StackPanel></ScrollViewer>
         </TabItem>
-        <TabItem Header="Plan">
+        <TabItem x:Name="PagePlan" Header="3. Plan">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
             <TextBlock FontSize="22" FontWeight="SemiBold" Text="Plan e instaladores"/>
-            <Label Content="Operación" Target="{Binding ElementName=Operation}"/>
-            <ComboBox x:Name="Operation" SelectedIndex="0">
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 1. Seleccionar tipo de migración"/><Label Content="Operación" Target="{Binding ElementName=Operation}"/><TextBlock Style="{StaticResource FieldHelp}" Text="Para esta migración A/B seleccione Intercambiar funciones (sin actualizar). Si desea actualizar, evalúelo después de validar la migración. El plan no ejecuta cambios."/>
+            <ComboBox x:Name="Operation" SelectedIndex="2">
               <ComboBoxItem Content="Migrar misma versión" Tag="Migrate"/><ComboBoxItem Content="Migrar y actualizar" Tag="MigrateAndUpgrade"/>
               <ComboBoxItem Content="Intercambiar funciones" Tag="Swap"/><ComboBoxItem Content="Intercambiar y actualizar" Tag="SwapAndUpgrade"/>
             </ComboBox>
-            <Label Content="Perfil A (JSON)" Target="{Binding ElementName=OriginProfile}"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 2. Cargar inventarios de A y B"/><Label Content="Perfil A (JSON)" Target="{Binding ElementName=OriginProfile}"/><TextBlock Style="{StaticResource FieldHelp}" Text="Archivo JSON generado en la pestaña 2 al ejecutar inventario en A como Origin. Ejemplo: D:\Migracion\A\&lt;expediente&gt;\inventory-origin.json (seleccione el archivo real que muestra la aplicación, no lo cree a mano)."/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseOrigin" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="OriginProfile"/></DockPanel>
-            <Label Content="Perfil B (JSON)" Target="{Binding ElementName=DestinationProfile}"/>
+            <Label Content="Perfil B (JSON)" Target="{Binding ElementName=DestinationProfile}"/><TextBlock Style="{StaticResource FieldHelp}" Text="Archivo inventory-destination.json generado en B como Destination ANTES del cambio. Copie ambos perfiles a este equipo mediante un medio autorizado; seleccione el JSON de B, no el de A."/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseDestination" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="DestinationProfile"/></DockPanel>
-            <Label Content="Instalador original" Target="{Binding ElementName=SourceInstaller}"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 3. Seleccionar instaladores oficiales"/><Label Content="Instalador original" Target="{Binding ElementName=SourceInstaller}"/><TextBlock Style="{StaticResource FieldHelp}" Text="EXE/MSI/ISO oficial de la misma edición y build instalado en A (Help &gt; About). Ejemplo de carpeta: D:\Migracion\Instaladores. No seleccione el instalador de esta herramienta ni Device Pack en este campo."/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseSource" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="SourceInstaller"/></DockPanel>
-            <Label Content="Instalador objetivo (solo si se actualiza)" Target="{Binding ElementName=TargetInstaller}"/>
+            <Label Content="Instalador objetivo (solo si se actualiza)" Target="{Binding ElementName=TargetInstaller}"/><TextBlock Style="{StaticResource FieldHelp}" Text="Solo si la operación incluye actualización. Seleccione instalador oficial de la versión objetivo exacta; si conserva versión, déjelo vacío. No presupone una ruta compatible."/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseTarget" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="TargetInstaller"/></DockPanel>
-            <Button x:Name="RunPlan" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Generar plan bloqueado"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 4. Generar y revisar el plan"/><Button x:Name="RunPlan" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Generar plan bloqueado"/>
           </StackPanel></ScrollViewer>
         </TabItem>
-        <TabItem Header="Respaldos">
+        <TabItem x:Name="PageBackup" Header="4. Respaldos">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
             <TextBlock FontSize="22" FontWeight="SemiBold" Text="Paquete de migración"/>
             <TextBlock Margin="0,8" TextWrapping="Wrap" Text="Respaldo SQL COPY_ONLY con checksum. No incluye vídeo histórico. Use únicamente un laboratorio dedicado para restaurar."/>
-            <GroupBox Header="Crear respaldo en el servidor SQL original" Margin="0,8"><StackPanel Margin="8">
+            <GroupBox Header="Paso 1. Crear respaldo en el servidor SQL original" Margin="0,8"><StackPanel Margin="8">
               <TextBlock TextWrapping="Wrap" Text="Ejecute en el equipo físico de SQL, sin clúster ni HADR. Use una carpeta local protegida con acceso para el servicio SQL. Compruebe espacio y autorización. Reutiliza el perfil A de Plan."/>
-              <Label Content="Instancia SQL local"/><TextBox x:Name="BackupSql"/>
+              <TextBlock Style="{StaticResource StepHeading}" Text="Paso 1.1. Conectar a SQL y consultar bases"/><Label Content="Instancia SQL local"/><TextBlock Style="{StaticResource FieldHelp}" Text="Ejecute en el equipo físico de SQL original. En SSMS &gt; Connect to Server, copie Server name (p. ej. SRV-A\SQLEXPRESS o localhost para instancia predeterminada local). Usa autenticación Windows de la sesión, no sa. Requiere permisos SQL de respaldo y acceso del servicio SQL a la carpeta de trabajo. Si SQL es remoto desde A, ejecute allí o use SSMS con el DBA."/><TextBox x:Name="BackupSql"/>
               <Button x:Name="LoadBackupDatabases" HorizontalAlignment="Left" Content="Consultar bases de datos"/>
               <TextBlock x:Name="BackupSqlIdentity" TextWrapping="Wrap" Text="Sin instancia consultada."/>
-              <Label Content="Bases elegibles (selección múltiple; Ctrl o Mayús)"/>
+              <Label Content="Bases elegibles (selección múltiple; Ctrl o Mayús)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Tras Consultar bases, seleccione solo bases del sitio verificadas con el DBA. Habitualmente Surveillance (configuración), SurveillanceLogServerV2 (logs); pueden tener otros nombres. Ctrl para varias. No seleccione master/model/msdb/tempdb ni una base desconocida. Revise también integraciones y bases excluidas."/>
               <ListBox x:Name="BackupDatabases" SelectionMode="Extended" Height="135" DisplayMemberPath="name" IsEnabled="False"/>
               <TextBlock x:Name="BackupExcluded" TextWrapping="Wrap" Foreground="#92400E"/>
-              <Label Content="Configuración CNF exportada manualmente desde Milestone"/>
+              <TextBlock Style="{StaticResource StepHeading}" Text="Paso 1.2. Exportar CNF y revisar insumos"/><Label Content="Configuración CNF exportada manualmente desde Milestone"/><TextBlock Style="{StaticResource FieldHelp}" Text="En A: icono Management Server &gt; Select shared backup folder; Management Client &gt; File &gt; Backup Configuration &gt; Backup. Guarde el archivo .cnf, p. ej. D:\Migracion\Configuracion\Sitio-A.cnf. Selecciónelo aquí. No es el .bak ni se crea a mano."/>
               <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseBackupCnf" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="BackupCnf"/></DockPanel>
               <Button x:Name="ReviewBackupInputs" HorizontalAlignment="Left" Content="Revisar perfil A y CNF"/>
               <TextBlock x:Name="BackupInputStatus" TextWrapping="Wrap" Text="Sin archivos revisados."/>
-              <Label Content="Confirmación: CREAR RESPALDO SQL"/><TextBox x:Name="BackupConfirmation"/>
+              <TextBlock Style="{StaticResource StepHeading}" Text="Paso 1.3. Confirmar y crear respaldo"/><Label Content="Confirmación: CREAR RESPALDO SQL"/><TextBlock Style="{StaticResource FieldHelp}" Text="Después de revisar SQL, bases, perfil A, CNF y espacio, escriba literalmente CREAR RESPALDO SQL. No es una contraseña."/><TextBox x:Name="BackupConfirmation"/>
               <Button x:Name="CreateBackup" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Crear paquete SQL + CNF" IsEnabled="False"/>
               <TextBlock x:Name="BackupProgress" TextWrapping="Wrap" Text="Sin operación activa."/>
             </StackPanel></GroupBox>
             <WrapPanel><Button x:Name="BackupConsole" Content="Crear respaldo (consola)"/><Button x:Name="LabConsole" Content="Ensayo SQL (consola)"/></WrapPanel>
-            <Label Content="Carpeta del paquete transferido" Target="{Binding ElementName=PackageFolder}"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 2. Verificar paquete recibido"/><Label Content="Carpeta del paquete transferido" Target="{Binding ElementName=PackageFolder}"/><TextBlock Style="{StaticResource FieldHelp}" Text="Carpeta completa generada por Crear paquete: contiene manifest.json, origin-profile.json, configuration.cnf y database-0001.bak, etc. Seleccione la carpeta, no el ZIP, .bak o manifest. En B use la copia transferida y verifique el hash independiente en pestaña 1."/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowsePackage" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="PackageFolder"/></DockPanel>
             <Button x:Name="VerifyPackage" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Verificar integridad SHA-256"/>
             <TextBlock TextWrapping="Wrap" Text="La verificación de archivos no sustituye una restauración de prueba ni autentica su origen."/>
           </StackPanel></ScrollViewer>
         </TabItem>
-        <TabItem Header="Preparación">
+        <TabItem x:Name="PagePrepare" Header="5. Preparación">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
             <TextBlock FontSize="22" FontWeight="SemiBold" Text="Preparación del destino"/>
             <TextBlock Margin="0,8" TextWrapping="Wrap" Text="Utiliza el paquete de Respaldos y el perfil B e instalador original indicados en Plan."/>
-            <Button x:Name="PrepareDestination" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Comparar configuración de destino"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 1. Comparar destino con el paquete y plan"/><Button x:Name="PrepareDestination" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Comparar configuración de destino"/>
             <TextBlock Margin="0,12,0,4" FontWeight="SemiBold" Text="Evaluaciones especializadas"/>
             <WrapPanel><Button x:Name="UpgradeConsole" Content="Compatibilidad de versiones (consola)"/><Button x:Name="SwapConsole" Content="Intercambio A/B e histórico (consola)"/></WrapPanel>
             <TextBlock TextWrapping="Wrap" Text="Las operaciones de instalación se limitan al ensayo aislado. El retiro del grabador B permanece bloqueado."/>
             <Separator Margin="0,12"/>
-            <TextBlock FontSize="20" FontWeight="SemiBold" Text="Compatibilidad de versiones"/>
+            <TextBlock FontSize="20" FontWeight="SemiBold" Text="Paso 2 (opcional). Compatibilidad de versiones"/>
             <TextBlock TextWrapping="Wrap" Text="Reutiliza los instaladores de Plan, si fueron indicados. El catálogo no contiene rutas confirmadas; esta evaluación no autoriza actualizar."/>
-            <Label Content="Edición exacta"/><TextBox x:Name="UpgradeEdition" Text="Professional+"/>
-            <Label Content="Release original (ej. 2024 R2)"/><TextBox x:Name="UpgradeFrom"/>
-            <Label Content="Release objetivo"/><TextBox x:Name="UpgradeTo"/>
-            <Label Content="Año de Windows Server (opcional)"/><TextBox x:Name="UpgradeWindows"/>
-            <Label Content="Año de SQL Server (opcional)"/><TextBox x:Name="UpgradeSql"/>
-            <Label Content="Versiones principales .NET, separadas por coma (opcional)"/><TextBox x:Name="UpgradeRuntimes"/>
-            <Label Content="Perfil avanzado Destination previo a actualizar (opcional)"/><DockPanel><Button x:Name="BrowseUpgradeProfile" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpgradeProfile"/></DockPanel>
-            <Label Content="Build instalado original (ej. 24.2.0.0; verificar en registro)"/><TextBox x:Name="UpgradeSourceBuild"/>
-            <Label Content="Build objetivo exacto (verificar con fabricante)"/><TextBox x:Name="UpgradeTargetBuild"/>
+            <Label Content="Edición exacta"/><TextBlock Style="{StaticResource FieldHelp}" Text="Copie la edición real en Management Client &gt; Basics &gt; License Information (p. ej. Professional+). No se rellena automáticamente; el catálogo tiene cobertura limitada."/><TextBox x:Name="UpgradeEdition"/>
+            <Label Content="Release original (ej. 2024 R2)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Release instalado original, p. ej. 2024 R2. Consultar Help &gt; About; no introduzca build numérico aquí."/><TextBox x:Name="UpgradeFrom"/>
+            <Label Content="Release objetivo"/><TextBlock Style="{StaticResource FieldHelp}" Text="Release objetivo, p. ej. 2026 R2; si no actualiza, igual a la original. La herramienta no certifica saltos."/><TextBox x:Name="UpgradeTo"/>
+            <Label Content="Año de Windows Server (opcional)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Año de Windows Server en destino, p. ej. 2022. Win + R &gt; winver. Solo número de cuatro cifras, no build."/><TextBox x:Name="UpgradeWindows"/>
+            <Label Content="Año de SQL Server (opcional)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Año de SQL Server en destino, p. ej. 2022. SSMS &gt; New Query &gt; SELECT @@VERSION; F5. Introduzca el año, no la instancia."/><TextBox x:Name="UpgradeSql"/>
+            <Label Content="Versiones principales .NET, separadas por coma (opcional)"/><TextBlock Style="{StaticResource FieldHelp}" Text="En PowerShell ejecute dotnet --list-runtimes. Introduzca versiones principales separadas por coma, p. ej. 8,10; no invente versiones si el comando no está disponible."/><TextBox x:Name="UpgradeRuntimes"/>
+            <Label Content="Perfil avanzado Destination previo a actualizar (opcional)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Opcional. Perfil avanzado Destination capturado en el Management de B antes de actualizar; requiere topología y productos. Seleccione el JSON generado en Inventario."/><DockPanel><Button x:Name="BrowseUpgradeProfile" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpgradeProfile"/></DockPanel>
+            <Label Content="Build instalado original (ej. 24.2.0.0; verificar en registro)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Build de Management registrado en programas instalados/Help &gt; About, p. ej. 24.2.1.0 (solo ejemplo). Use el valor exacto observado."/><TextBox x:Name="UpgradeSourceBuild"/>
+            <Label Content="Build objetivo exacto (verificar con fabricante)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Build exacto del instalador objetivo, confirmado con fabricante; p. ej. 26.2.1.0 (no presupone que exista o sea compatible)."/><TextBox x:Name="UpgradeTargetBuild"/>
             <Button x:Name="AssessUpgrade" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Evaluar compatibilidad y componentes"/>
             <TextBlock x:Name="UpgradeReviewState" TextWrapping="Wrap" Foreground="#92400E" Text="Sin revisión de componentes."/>
             <DataGrid x:Name="UpgradeComponents" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="200">
@@ -189,14 +184,14 @@
             </DataGrid>
             <TextBlock x:Name="UpgradeReviewIssues" TextWrapping="Wrap" Foreground="#92400E"/>
             <TextBlock x:Name="UpgradeReviewHash" TextWrapping="Wrap"/>
-            <GroupBox Header="Validación posterior y recuperación"><StackPanel Margin="8">
+            <GroupBox Header="Paso 3 (solo tras actualización externa). Validación posterior y recuperación"><StackPanel Margin="8">
             <TextBlock TextWrapping="Wrap" Text="Use el informe previo y su perfil conservado en la misma carpeta. Seleccione perfil posterior del mismo Management. No reintente ni revierta por una observación de versión."/>
-            <Label Content="Informe previo upgrade-component-review.json"/><DockPanel><Button x:Name="BrowseUpPostFile" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpPostFile"/></DockPanel>
-            <Label Content="SHA-256 independiente de la revisión previa"/><TextBox x:Name="UpPostHash"/>
-            <Label Content="Perfil Destination posterior"/><DockPanel><Button x:Name="BrowseUpPostAfter" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpPostAfter"/></DockPanel>
-            <Label Content="Resultados posteriores (copia de plantilla JSON)"/><DockPanel><Button x:Name="BrowseUpPostResults" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpPostResults"/></DockPanel>
-            <Label Content="Carpeta local de evidencias"/><DockPanel><Button x:Name="BrowseUpPostEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpPostEvidence"/></DockPanel>
-            <Label Content="Confirmación: REGISTRAR REVISION DE ACTUALIZACION"/><TextBox x:Name="UpPostConfirm"/>
+            <Label Content="Informe previo upgrade-component-review.json"/><TextBlock Style="{StaticResource FieldHelp}" Text="Archivo upgrade-component-review.json creado por Evaluar compatibilidad y componentes. Mantenga upgrade-destination-profile.json junto a él."/><DockPanel><Button x:Name="BrowseUpPostFile" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpPostFile"/></DockPanel>
+            <Label Content="SHA-256 independiente de la revisión previa"/><TextBlock Style="{StaticResource FieldHelp}" Text="SHA-256 de 64 caracteres del informe previo, mostrado al generarlo. Recupere el hash que guardó por separado; no lo recalcule para dar por bueno un archivo alterado."/><TextBox x:Name="UpPostHash"/>
+            <Label Content="Perfil Destination posterior"/><TextBlock Style="{StaticResource FieldHelp}" Text="Nuevo JSON Destination avanzado de B, capturado después de la actualización externa. No seleccione el perfil previo."/><DockPanel><Button x:Name="BrowseUpPostAfter" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpPostAfter"/></DockPanel>
+            <Label Content="Resultados posteriores (copia de plantilla JSON)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Primero pulse Comparar y generar plantilla. Abra una copia de upgrade-post-template.json, complete resultados y adjuntos reales; seleccione esa copia. No use la plantilla vacía como resultado final."/><DockPanel><Button x:Name="BrowseUpPostResults" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpPostResults"/></DockPanel>
+            <Label Content="Carpeta local de evidencias"/><TextBlock Style="{StaticResource FieldHelp}" Text="Carpeta existente local protegida con los archivos de evidencia referenciados, p. ej. D:\Migracion\Evidencias\Upgrade. Cree antes en Explorador; sin secretos."/><DockPanel><Button x:Name="BrowseUpPostEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="UpPostEvidence"/></DockPanel>
+            <Label Content="Confirmación: REGISTRAR REVISION DE ACTUALIZACION"/><TextBlock Style="{StaticResource FieldHelp}" Text="Para evaluar resultados, escriba exactamente REGISTRAR REVISION DE ACTUALIZACION. No autoriza instalar ni revertir."/><TextBox x:Name="UpPostConfirm"/>
             <WrapPanel><Button x:Name="UpPostObserve" Content="Comparar y generar plantilla"/><Button x:Name="UpPostAssess" Content="Evaluar evidencias posteriores"/></WrapPanel>
             <TextBlock x:Name="UpPostStatus" TextWrapping="Wrap" Foreground="#92400E" Text="Sin observación posterior."/>
             <DataGrid x:Name="UpPostRows" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="160"><DataGrid.Columns>
@@ -205,28 +200,28 @@
             <TextBlock x:Name="UpPostIssues" TextWrapping="Wrap"/>
             </StackPanel></GroupBox>
             <Separator Margin="0,12"/>
-            <TextBlock FontSize="20" FontWeight="SemiBold" Text="Intercambio de grabadores A/B"/>
+            <TextBlock FontSize="20" FontWeight="SemiBold" Text="Paso 4. Evaluación de intercambio e histórico"/>
             <TextBlock TextWrapping="Wrap" Text="Usa los perfiles A y B originales indicados en Plan. Seleccione grabadores observados; compruebe su identidad física en Management Client."/>
-            <Label Content="Perfil posterior B (opcional, con topología avanzada)"/>
+            <Label Content="Perfil posterior B (opcional, con topología avanzada)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Opcional: perfil Destination avanzado de B capturado después de registrar A como grabador nuevo. Deje vacío si aún no existe."/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseSwapAfter" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="SwapAfter"/></DockPanel>
             <Button x:Name="LoadSwapRecorders" HorizontalAlignment="Left" Content="Cargar grabadores desde perfiles"/>
-            <Label Content="Grabador original B"/><ComboBox x:Name="SwapOld" IsEnabled="False"/>
-            <Label Content="Grabador nuevo A (si hay perfil posterior)"/><ComboBox x:Name="SwapNew" IsEnabled="False"/>
-            <Label Content="Estrategia propuesta de histórico"/>
+            <Label Content="Grabador original B"/><TextBlock Style="{StaticResource FieldHelp}" Text="Pulse Cargar grabadores. Seleccione el grabador original B y compruebe su identidad física en Management Client; no el Management ni una cámara."/><ComboBox x:Name="SwapOld" IsEnabled="False"/>
+            <Label Content="Grabador nuevo A (si hay perfil posterior)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Seleccione A registrado como grabador nuevo a partir del perfil posterior. Si aún no existe, no invente GUID."/><ComboBox x:Name="SwapNew" IsEnabled="False"/>
+            <Label Content="Estrategia propuesta de histórico"/><TextBlock Style="{StaticResource FieldHelp}" Text="Elija la estrategia aprobada para conservar el histórico. Mantener B activo si se requiere reproducir el vídeo antiguo. Exportar no traslada el histórico a la línea temporal de A."/>
             <ComboBox x:Name="SwapHistory" SelectedIndex="0"><ComboBoxItem Content="Sin decidir" Tag="Undecided"/><ComboBoxItem Content="Mantener grabador B" Tag="KeepOldRecorder"/><ComboBoxItem Content="Exportación verificada" Tag="VerifiedExport"/><ComboBoxItem Content="Retención vencida" Tag="RetentionExpired"/></ComboBox>
-            <Label Content="Confirmación: IDENTIDADES REVISADAS"/><TextBox x:Name="SwapConfirmation"/>
+            <Label Content="Confirmación: IDENTIDADES REVISADAS"/><TextBlock Style="{StaticResource FieldHelp}" Text="Solo tras comprobar las identidades y estrategia, escriba IDENTIDADES REVISADAS."/><TextBox x:Name="SwapConfirmation"/>
             <Button x:Name="AssessSwap" Style="{StaticResource Primary}" HorizontalAlignment="Left" IsEnabled="False" Content="Evaluar intercambio e histórico"/>
             <TextBlock Foreground="#92400E" TextWrapping="Wrap" Text="Solo evaluación. No se mueve hardware, elimina vídeo ni retira ningún grabador."/>
           </StackPanel></ScrollViewer>
         </TabItem>
-        <TabItem Header="Seguimiento">
+        <TabItem x:Name="PageWorkflow" Header="6. Simulación opcional">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
             <TextBlock FontSize="22" FontWeight="SemiBold" Text="Coordinador persistente"/>
-            <Label Content="Plan JSON para crear flujo" Target="{Binding ElementName=PlanFile}"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 1. Cargar plan y crear simulación"/><Label Content="Plan JSON para crear flujo" Target="{Binding ElementName=PlanFile}"/><TextBlock Style="{StaticResource FieldHelp}" Text="Seleccione el JSON generado en pestaña 3 Plan. No es un inventario ni un archivo creado manualmente."/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowsePlan" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="PlanFile"/></DockPanel>
-            <ComboBox x:Name="WorkflowMode" SelectedIndex="0"><ComboBoxItem Content="Preparación real (producción bloqueada)" Tag="Preparation"/><ComboBoxItem Content="Simulación (sin acciones externas)" Tag="Simulation"/></ComboBox>
+            <TextBlock Style="{StaticResource FieldHelp}" Text="Seleccione preparación o simulación según corresponda. No ejecuta acciones externas ni autoriza producción."/><ComboBox x:Name="WorkflowMode" SelectedIndex="0"><ComboBoxItem Content="Preparación real (producción bloqueada)" Tag="Preparation"/><ComboBoxItem Content="Simulación (sin acciones externas)" Tag="Simulation"/></ComboBox>
             <Button x:Name="CreateWorkflow" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Crear flujo"/>
-            <Label Content="Carpeta del flujo existente" Target="{Binding ElementName=WorkflowFolder}"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 2. Consultar flujo existente"/><Label Content="Carpeta del flujo existente" Target="{Binding ElementName=WorkflowFolder}"/><TextBlock Style="{StaticResource FieldHelp}" Text="Carpeta creada al pulsar Crear flujo. Seleccione la carpeta completa y pulse Consultar / reabrir; no seleccione un JSON individual."/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseWorkflow" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="WorkflowFolder"/></DockPanel>
             <WrapPanel><Button x:Name="LoadWorkflow" Content="Consultar / reabrir flujo"/><Button x:Name="WorkflowConsole" Content="Consola alternativa"/></WrapPanel>
             <ProgressBar x:Name="WorkflowProgress" Height="12" Minimum="0" Maximum="100" Value="0" Margin="0,8"/>
@@ -238,27 +233,27 @@
                 <DataGridTextColumn Header="Intentos" Binding="{Binding attempts}" Width="65"/>
               </DataGrid.Columns>
             </DataGrid>
-            <Label Content="Acción sobre la siguiente etapa" Target="{Binding ElementName=WorkflowAction}"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 3. Registrar resultado simulado o de preparación"/><Label Content="Acción sobre la siguiente etapa" Target="{Binding ElementName=WorkflowAction}"/><TextBlock Style="{StaticResource FieldHelp}" Text="Elija una acción disponible para la etapa indicada. Lea la evidencia exigida; no marque aprobado si no la verificó."/>
             <ComboBox x:Name="WorkflowAction" IsEnabled="False"/>
             <TextBlock TextWrapping="Wrap" Text="En preparación, aprobar o reconciliar exige revisar la evidencia y escribir REVISADO. La simulación no ejecuta cambios externos."/>
-            <Label Content="Archivo de evidencia revisado (sin secretos)" Target="{Binding ElementName=WorkflowEvidence}"/>
+            <Label Content="Archivo de evidencia revisado (sin secretos)" Target="{Binding ElementName=WorkflowEvidence}"/><TextBlock Style="{StaticResource FieldHelp}" Text="Seleccione el informe o evidencia local real revisado; p. ej. D:\Migracion\Evidencias\prueba.txt. No incluya contraseñas, tokens o claves."/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseWorkflowEvidence" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="WorkflowEvidence"/></DockPanel>
-            <Label Content="Confirmación de revisión (REVISADO)" Target="{Binding ElementName=WorkflowConfirmation}"/>
+            <Label Content="Confirmación de revisión (REVISADO)" Target="{Binding ElementName=WorkflowConfirmation}"/><TextBlock Style="{StaticResource FieldHelp}" Text="Cuando la acción requiera revisión, escriba REVISADO literalmente. No es una credencial."/>
             <TextBox x:Name="WorkflowConfirmation"/>
             <Button x:Name="ApplyWorkflowAction" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Registrar acción" IsEnabled="False"/>
           </StackPanel></ScrollViewer>
         </TabItem>
-        <TabItem Header="Laboratorio">
+        <TabItem x:Name="PageLab" Header="7. LAB instalación">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
             <TextBlock FontSize="22" FontWeight="SemiBold" Text="Asistente de migración de ensayo"/>
             <TextBlock Margin="0,8" Foreground="#92400E" TextWrapping="Wrap" Text="Solo VM desechable y aislada de producción, distinta de A/B. Instala y restaura únicamente en laboratorio. No es simulación."/>
             <TextBlock TextWrapping="Wrap" Text="Para crear un ensayo reutilice el paquete de Respaldos, el perfil B original y el EXE original de Plan. El hash debe proceder de un canal confiable."/>
-            <Label Content="SHA-256 del manifiesto original"/><TextBox x:Name="LabManifestHash"/>
-            <Label Content="SHA-256 del instalador original"/><TextBox x:Name="LabInstallerHash"/>
-            <Label Content="Confirmación de aislamiento y snapshot: ENSAYO AISLADO"/><TextBox x:Name="LabCreateConfirmation"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 1. Crear ensayo aislado"/><Label Content="SHA-256 del manifiesto original"/><TextBlock Style="{StaticResource FieldHelp}" Text="SHA-256 original de manifest.json del paquete de pestaña 4, guardado independientemente. PowerShell: Get-FileHash -LiteralPath 'D:\Migracion\Paquete\manifest.json' -Algorithm SHA256 al generar el original."/><TextBox x:Name="LabManifestHash"/>
+            <Label Content="SHA-256 del instalador original"/><TextBlock Style="{StaticResource FieldHelp}" Text="SHA-256 del EXE original de Milestone, verificado por canal confiable. Ejecute Get-FileHash -LiteralPath 'ruta-real-del-instalador.exe' -Algorithm SHA256 al revisar el archivo original. 64 caracteres hexadecimales."/><TextBox x:Name="LabInstallerHash"/>
+            <Label Content="Confirmación de aislamiento y snapshot: ENSAYO AISLADO"/><TextBlock Style="{StaticResource FieldHelp}" Text="Solo VM desechable, aislada, distinta de A y B, con snapshot y permiso. Escriba ENSAYO AISLADO; no lo escriba en un servidor real."/><TextBox x:Name="LabCreateConfirmation"/>
             <Button x:Name="CreateLabCoordinator" Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Crear ensayo aislado"/>
             <Button x:Name="LabCoordinatorConsole" HorizontalAlignment="Left" Content="Abrir consola de operaciones de laboratorio"/>
-            <Label Content="Carpeta del coordinador existente" Target="{Binding ElementName=LabCoordinatorFolder}"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 2. Consultar etapa y registrar revisión"/><Label Content="Carpeta del coordinador existente" Target="{Binding ElementName=LabCoordinatorFolder}"/><TextBlock Style="{StaticResource FieldHelp}" Text="Carpeta completa generada por Crear ensayo aislado, con lab-coordinator.json. Seleccione para reabrir; no cree el JSON a mano."/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabCoordinator" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabCoordinatorFolder"/></DockPanel>
             <Button x:Name="LoadLabCoordinator" HorizontalAlignment="Left" Content="Consultar estado"/>
             <ProgressBar x:Name="LabCoordinatorProgress" Height="12" Minimum="0" Maximum="100" Value="0" Margin="0,8"/>
@@ -266,49 +261,49 @@
             <DataGrid x:Name="LabSteps" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" Height="170" Margin="0,10,0,8">
               <DataGrid.Columns><DataGridTextColumn Header="Etapa" Binding="{Binding title}" Width="*"/><DataGridTextColumn Header="Estado" Binding="{Binding status}" Width="160"/></DataGrid.Columns>
             </DataGrid>
-            <TextBlock x:Name="LabNextInfo" TextWrapping="Wrap" Foreground="#92400E"/>
-            <GroupBox Header="Instalación de ensayo" Margin="0,8"><StackPanel Margin="8">
+            <TextBlock x:Name="LabNextInfo" TextWrapping="Wrap" Foreground="#92400E"/><Label Content="Confirmación: EJECUTAR ENSAYO / GENERAR ARGUMENTOS / INSTALAR LABORATORIO / COMPROBAR SQL / RESTAURAR LABORATORIO / REVISADO / ABANDONAR"/><TextBlock Style="{StaticResource FieldHelp}" Text="Escriba la frase que corresponde al botón: preparación/validación EJECUTAR ENSAYO; argumentos GENERAR ARGUMENTOS; instalación INSTALAR LABORATORIO; preflight COMPROBAR SQL; restauración RESTAURAR LABORATORIO; revisión REVISADO; abandono ABANDONAR. Nunca en A/B productivos."/>
+            <TextBox x:Name="LabActionConfirmation"/>
+            <GroupBox Header="Paso 3. Instalación de ensayo" Margin="0,8"><StackPanel Margin="8">
               <TextBlock TextWrapping="Wrap" Text="Descubrimiento genera Arguments.xml. Revise una copia completa, use únicamente SQL/cuentas de laboratorio y una licencia autorizada. No incluya contraseñas en XML."/>
               <TextBlock x:Name="LabTemplateInfo" TextWrapping="Wrap"/>
               <Button x:Name="LabDiscover" IsEnabled="False" HorizontalAlignment="Left" Content="Generar argumentos oficiales"/>
-              <Label Content="Copia XML revisada"/><DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabArguments" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabArguments"/></DockPanel>
-              <Label Content="SHA-256 del XML revisado"/><TextBox x:Name="LabArgumentsHash"/>
-              <Label Content="Archivo LIC autorizado para el ensayo"/><DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabLicense" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabLicense"/></DockPanel>
+              <Label Content="Copia XML revisada"/><TextBlock Style="{StaticResource FieldHelp}" Text="Primero genere argumentos oficiales mediante LabDiscover. Copie Arguments.xml generado y revise los parámetros exactos con el fabricante: host/SQL/cuentas de laboratorio. No invente claves ni incluya contraseñas en XML."/><DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabArguments" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabArguments"/></DockPanel>
+              <Label Content="SHA-256 del XML revisado"/><TextBlock Style="{StaticResource FieldHelp}" Text="SHA-256 de la copia XML revisada, calculado tras revisarla con Get-FileHash y guardado fuera del expediente. Pegue solo los 64 caracteres."/><TextBox x:Name="LabArgumentsHash"/>
+              <Label Content="Archivo LIC autorizado para el ensayo"/><TextBlock Style="{StaticResource FieldHelp}" Text="Seleccione el archivo .lic original de compra autorizado para el ensayo (no .slc ni licencia activada offline para otro host). No copie la licencia a informes."/><DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabLicense" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabLicense"/></DockPanel>
               <Button x:Name="LabInstall" IsEnabled="False" HorizontalAlignment="Left" Content="Instalar versión original (solo VM)"/>
             </StackPanel></GroupBox>
-            <GroupBox Header="Comprobación previa SQL (sin restaurar)" Margin="0,8"><StackPanel Margin="8">
+            <GroupBox Header="Paso 4. Comprobación y restauración SQL de ensayo" Margin="0,8"><StackPanel Margin="8">
               <TextBlock TextWrapping="Wrap" Text="Detenga manualmente servicios XProtect e IIS del laboratorio. Verifique que SQL pertenece a la instalación desechable. La comprobación no reemplaza la base ni crea respaldo preventivo. La restauración siguiente reemplaza Surveillance únicamente en VM desechable, con revisión explícita."/>
-              <Label Content="Endpoint SQL local"/><TextBox x:Name="LabSql"/>
-              <Label Content="Nombre exacto de la instancia SQL"/><TextBox x:Name="LabSqlName"/>
+              <Label Content="Endpoint SQL local"/><TextBlock Style="{StaticResource FieldHelp}" Text="Endpoint local de SQL en VM, p. ej. LAB-VM\SQLEXPRESS o localhost. Copie Server name de SSMS. Autenticación Windows integrada y TLS; no se solicitan credenciales sa."/><TextBox x:Name="LabSql"/>
+              <Label Content="Nombre exacto de la instancia SQL"/><TextBlock Style="{StaticResource FieldHelp}" Text="Identidad exacta devuelta por SSMS &gt; New Query &gt; SELECT @@SERVERNAME; F5. Ejemplo LAB-VM\SQLEXPRESS. Puede diferir del alias localhost; no escriba Surveillance aquí."/><TextBox x:Name="LabSqlName"/>
               <Button x:Name="LabRestorePreflight" IsEnabled="False" HorizontalAlignment="Left" Content="Comprobar restauración sin ejecutarla"/>
-              <Label Content="Informe previo SQL revisado"/><DockPanel><Button x:Name="BrowseLabPreflight" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabPreflight"/></DockPanel>
-              <Label Content="SHA-256 del informe previo"/><TextBox x:Name="LabPreflightHash"/>
-              <Label Content="Atestación separada de vinculación SQL, snapshot y autorización"/><DockPanel><Button x:Name="BrowseLabBinding" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabBinding"/></DockPanel>
-              <Label Content="SHA-256 de atestación revisada"/><TextBox x:Name="LabBindingHash"/>
+              <Label Content="Informe previo SQL revisado"/><TextBlock Style="{StaticResource FieldHelp}" Text="JSON generado por Comprobar restauración sin ejecutarla, revisado. No seleccione el respaldo ni una plantilla vacía."/><DockPanel><Button x:Name="BrowseLabPreflight" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabPreflight"/></DockPanel>
+              <Label Content="SHA-256 del informe previo"/><TextBlock Style="{StaticResource FieldHelp}" Text="SHA-256 original del informe de preflight revisado, mostrado/generado por el proceso. Conservar por separado y pegar 64 caracteres."/><TextBox x:Name="LabPreflightHash"/>
+              <Label Content="Atestación separada de vinculación SQL, snapshot y autorización"/><TextBlock Style="{StaticResource FieldHelp}" Text="Archivo de evidencia separado de autorización, snapshot y vinculación del Management de laboratorio con SQL. Debe describir VM, instancia/base, verificación real y aprobación; no contiene contraseñas. No equivale a certificar la vinculación."/><DockPanel><Button x:Name="BrowseLabBinding" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabBinding"/></DockPanel>
+              <Label Content="SHA-256 de atestación revisada"/><TextBlock Style="{StaticResource FieldHelp}" Text="SHA-256 de la atestación revisada calculado con Get-FileHash; guarde aparte y pegue el valor."/><TextBox x:Name="LabBindingHash"/>
               <TextBlock Foreground="#92400E" TextWrapping="Wrap" Text="Verifique manualmente la instancia que utiliza Management Server. La herramienta no certifica dicha vinculación. RESTAURAR LABORATORIO reemplaza la base desechable después de un respaldo preventivo; nunca ejecutar en A/B."/>
               <Button x:Name="LabRestore" IsEnabled="False" HorizontalAlignment="Left" Content="Restaurar Surveillance (solo VM aislada)"/>
             </StackPanel></GroupBox>
-            <Label Content="Perfil avanzado posterior del laboratorio (validación)"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 5. Validar configuración y revisar"/><Label Content="Perfil avanzado posterior del laboratorio (validación)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Inventario avanzado capturado EN la VM de laboratorio después de restaurar, como Destination. No reutilice el perfil B original."/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabAfter" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabAfter"/></DockPanel>
-            <Label Content="Archivo local de evidencia revisada o reconciliación"/>
+            <Label Content="Archivo local de evidencia revisada o reconciliación"/><TextBlock Style="{StaticResource FieldHelp}" Text="Archivo real de prueba de la etapa o reconciliación, local y sin secretos. El responsable revisa el contenido antes de aprobar."/>
             <DockPanel><Button DockPanel.Dock="Right" x:Name="BrowseLabEvidence" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="LabEvidence"/></DockPanel>
-            <Label Content="Confirmación: EJECUTAR ENSAYO / GENERAR ARGUMENTOS / INSTALAR LABORATORIO / COMPROBAR SQL / RESTAURAR LABORATORIO / REVISADO / ABANDONAR"/>
-            <TextBox x:Name="LabActionConfirmation"/>
+            
             <WrapPanel><Button x:Name="RunLabSafeStep" IsEnabled="False" Content="Ejecutar preparación / validación"/><Button x:Name="ReviewLabStep" IsEnabled="False" Content="Registrar revisión"/><Button x:Name="AbandonLab" IsEnabled="False" Content="Abandonar ensayo"/></WrapPanel>
             <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Text="El progreso cuenta etapas revisadas. Si una etapa se interrumpe, revise los diarios y el estado real; no repita automáticamente."/>
           </StackPanel></ScrollViewer>
         </TabItem>
-        <TabItem Header="Validación funcional">
+        <TabItem x:Name="PageFunctional" Header="8. LAB validación">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
             <TextBlock FontSize="22" FontWeight="SemiBold" Text="Pruebas funcionales de laboratorio"/>
             <TextBlock TextWrapping="Wrap" Margin="0,8" Text="Requiere las cinco etapas revisadas del ensayo seleccionado en Laboratorio. Guarde antes de cambiar carpeta, expediente o cerrar. No certifica vídeo histórico de producción."/>
             <TextBlock x:Name="FunctionalContext" TextWrapping="Wrap" Text="Sin expediente cargado."/>
-            <Label Content="Carpeta local protegida de evidencias"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 1. Seleccionar carpeta y cargar comprobaciones"/><Label Content="Carpeta local protegida de evidencias"/><TextBlock Style="{StaticResource FieldHelp}" Text="Cree previamente una carpeta existente local protegida en la VM, p. ej. D:\Migracion\Evidencias\Funcional. Guarde allí capturas/informes; no contraseñas."/>
             <DockPanel><Button x:Name="BrowseFunctionalEvidence" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="FunctionalEvidenceFolder"/></DockPanel>
-            <Label Content="Borrador guardado (opcional para continuar)"/>
+            <Label Content="Borrador guardado (opcional para continuar)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Deje vacío para empezar las comprobaciones. Para continuar, seleccione functional-results.json generado por Guardar borrador e informe del mismo ensayo."/>
             <DockPanel><Button x:Name="BrowseFunctionalDraft" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="FunctionalDraftFile"/></DockPanel>
             <Button x:Name="LoadFunctional" HorizontalAlignment="Left" Content="Cargar / reabrir comprobaciones"/>
-            <Label Content="Responsable de las pruebas"/><TextBox x:Name="FunctionalOperator" IsEnabled="False"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 2. Identificar responsable y revisar cada fila"/><Label Content="Responsable de las pruebas"/><TextBlock Style="{StaticResource FieldHelp}" Text="Nombre del técnico responsable, no cuenta SQL, ni contraseña. Se habilita al cargar las comprobaciones."/><TextBox x:Name="FunctionalOperator" IsEnabled="False"/>
             <TextBlock x:Name="FunctionalCounts" Text="Sin comprobaciones." TextWrapping="Wrap"/>
             <DataGrid x:Name="FunctionalChecks" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" Height="230" Margin="0,8">
               <DataGrid.Columns>
@@ -318,32 +313,82 @@
               </DataGrid.Columns>
             </DataGrid>
             <TextBlock x:Name="FunctionalInstruction" TextWrapping="Wrap" Text="Seleccione una comprobación."/>
-            <Label Content="Resultado de la comprobación seleccionada"/>
+            <Label Content="Resultado de la comprobación seleccionada"/><TextBlock Style="{StaticResource FieldHelp}" Text="Seleccione una fila, realice la instrucción mostrada y elija pendiente, aprobada o fallida según lo observado."/>
             <ComboBox x:Name="FunctionalResult" SelectedIndex="0" IsEnabled="False">
               <ComboBoxItem Tag="not-tested" Content="Pendiente"/><ComboBoxItem Tag="passed" Content="Aprobada por operador"/><ComboBoxItem Tag="failed" Content="Fallida"/>
             </ComboBox>
-            <Label Content="Archivo de evidencia dentro de la carpeta indicada"/>
+            <Label Content="Archivo de evidencia dentro de la carpeta indicada"/><TextBlock Style="{StaticResource FieldHelp}" Text="Pulse Examinar y seleccione una evidencia real dentro de la carpeta indicada. Se calcula SHA-256; no acredita el contenido."/>
             <DockPanel><Button x:Name="BrowseFunctionalFile" DockPanel.Dock="Right" Content="Examinar" IsEnabled="False" Margin="8,4,0,8"/><TextBox x:Name="FunctionalFile" IsReadOnly="True"/></DockPanel>
             <TextBlock x:Name="FunctionalHash" TextWrapping="Wrap"/>
             <Button x:Name="ApplyFunctional" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar resultado seleccionado"/>
-            <Label Content="Confirmación: REGISTRAR EVIDENCIAS"/><TextBox x:Name="FunctionalConfirmation"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 3. Guardar informe"/><Label Content="Confirmación: REGISTRAR EVIDENCIAS"/><TextBlock Style="{StaticResource FieldHelp}" Text="Escriba REGISTRAR EVIDENCIAS literalmente después de completar las pruebas disponibles. Guardar no certifica producción."/><TextBox x:Name="FunctionalConfirmation"/>
             <Button x:Name="SaveFunctional" Style="{StaticResource Primary}" HorizontalAlignment="Left" IsEnabled="False" Content="Guardar borrador e informe"/>
             <TextBlock Foreground="#92400E" TextWrapping="Wrap" Text="Guardar permite continuar después con el JSON generado. Los hashes solo verifican archivos. No habilita producción, actualización ni retiro de grabadores."/>
           </StackPanel></ScrollViewer>
         </TabItem>
-        <TabItem Header="Traslado por lotes">
+        <TabItem x:Name="PageCut" Header="9. LAB corte A/B">
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
+            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Cambio de roles A/B"/>
+            <TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Solo ensayo aislado. El diario no detiene servicios, cambia SQL, registra grabadores ni ejecuta rollback. Conserve B y su histórico. Nunca active ambos Management con la misma configuración."/>
+            <GroupBox Header="Paso 1. Base original y plan"><StackPanel Margin="8">
+            <Button x:Name="CutCopy" Content="Copiar perfiles y paquete de las pestañas" HorizontalAlignment="Left"/>
+            <Label Content="Perfil actual A (Origin)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Para crear plan, archivo origin-profile.json exacto del paquete. Para Begin/Observe/Record, perfil Origin de A recién capturado según etapa. No use JSON de B."/><DockPanel><Button x:Name="BrowseCutA" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutA"/></DockPanel>
+            <Label Content="Perfil actual B (Destination)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Perfil Destination original de B al crear plan; después perfil Destination actualizado según etapa. Copie el JSON desde el equipo real del ensayo."/><DockPanel><Button x:Name="BrowseCutB" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutB"/></DockPanel>
+            <Label Content="Paquete de respaldo original"/><TextBlock Style="{StaticResource FieldHelp}" Text="Carpeta original de paquete verificado (manifest.json + CNF + BAK + perfil A). Puede copiar las rutas desde las pestañas."/><DockPanel><Button x:Name="BrowseCutPackage" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutPackage"/></DockPanel>
+            <Label Content="SHA-256 original del manifiesto"/><TextBlock Style="{StaticResource FieldHelp}" Text="SHA-256 original de manifest.json de pestaña 4, retenido independientemente. Pegue 64 caracteres."/><TextBox x:Name="CutManifest"/>
+            <Label Content="Nombre exacto del servicio Management"/><TextBlock Style="{StaticResource FieldHelp}" Text="Nombre interno del servicio, no DisplayName. En A/B: services.msc &gt; doble clic en Management Server &gt; Service name (Nombre del servicio). Copie exacto el valor observado; no presuponga nombres."/><TextBox x:Name="CutManagement"/>
+            <Label Content="Nombre exacto del servicio Recording"/><TextBlock Style="{StaticResource FieldHelp}" Text="Nombre interno de Recording Server. services.msc &gt; propiedades del servicio &gt; Service name. Copie exacto, compruebe ambos hosts."/><TextBox x:Name="CutRecording"/>
+            <Label Content="GUID grabador original B"/><TextBlock Style="{StaticResource FieldHelp}" Text="GUID del grabador B original en inventario avanzado de Management A, no IP. Consulte recorders &gt; recorder &gt; id y verifique identidad."/><TextBox x:Name="CutOld"/>
+            <TextBlock TextWrapping="Wrap" Text="Use el perfil A exacto del paquete para Plan; después seleccione perfiles recientes de ambos hosts. Nombres de servicio exactos, no nombres supuestos."/>
+            <Label Content="Confirmación exacta según acción"/><TextBlock Style="{StaticResource FieldHelp}" Text="Para plan: PLANIFICAR CORTE AISLADO. Para intención: REGISTRAR CORTE AISLADO. Para resultado: REGISTRAR RESULTADO DE CORTE. Solo laboratorio."/><TextBox x:Name="CutConfirmation"/>
+            <TextBlock TextWrapping="Wrap" Text="PLANIFICAR CORTE AISLADO / REGISTRAR CORTE AISLADO / REGISTRAR RESULTADO DE CORTE"/><Button x:Name="CutPlan" Content="Crear plan de corte" HorizontalAlignment="Left"/>
+            </StackPanel></GroupBox>
+            <GroupBox Header="Paso 2. Diario y reconciliación"><StackPanel Margin="8">
+            <Label Content="Diario de corte A/B"/><TextBlock Style="{StaticResource FieldHelp}" Text="Carpeta generada por Crear plan de corte, contiene cutover-plan.json. Seleccione la carpeta."/><DockPanel><Button x:Name="BrowseCutFolder" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutFolder"/></DockPanel>
+            <Label Content="SHA-256 original del plan A/B"/><TextBlock Style="{StaticResource FieldHelp}" Text="SHA-256 original del plan A/B mostrado al crearlo. Guarde por separado; pegue el original."/><TextBox x:Name="CutHash"/>
+            <Label Content="GUID nuevo grabador A (solo después de registrarlo)"/><TextBlock Style="{StaticResource FieldHelp}" Text="GUID de A tras registrar el nuevo Recording Server. Deje vacío durante plan/corte inicial. Copie del inventario avanzado del Management B."/><TextBox x:Name="CutNew"/>
+            
+            <WrapPanel><Button x:Name="CutStatus" Content="Consultar diario"/><Button x:Name="CutBegin" IsEnabled="False" Content="Registrar intención"/><Button x:Name="CutObserve" IsEnabled="False" Content="Observar / reconciliar"/></WrapPanel>
+            <TextBlock x:Name="CutState" FontWeight="SemiBold" TextWrapping="Wrap" Text="Sin diario verificado."/>
+            <TextBlock x:Name="CutObservation" TextWrapping="Wrap"/>
+            <TextBlock x:Name="CutIssues" TextWrapping="Wrap" Foreground="#92400E"/>
+            </StackPanel></GroupBox>
+            <GroupBox Header="Paso 3. Comprobaciones y evidencias"><StackPanel Margin="8">
+            <Label Content="Revisión guardada (JSON)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Deje vacío al cargar comprobaciones nuevas; para continuar o registrar, seleccione cutover-review-draft.json guardado del mismo diario."/><DockPanel><Button x:Name="BrowseCutReview" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutReview"/></DockPanel>
+            <Label Content="Carpeta local de evidencias"/><TextBlock Style="{StaticResource FieldHelp}" Text="Cree una carpeta local protegida para evidencias, p. ej. D:\Migracion\Evidencias\Corte. Incluya registros de servicios, SQL, topología y pruebas, sin secretos."/><DockPanel><Button x:Name="BrowseCutEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutEvidence"/></DockPanel>
+            <WrapPanel><Button x:Name="CutTemplate" IsEnabled="False" Content="Exportar plantilla"/><Button x:Name="CutLoad" IsEnabled="False" Content="Cargar comprobaciones"/></WrapPanel>
+            <TextBlock x:Name="CutTemplatePath" TextWrapping="Wrap"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 3.1. Completar pruebas"/><Label Content="Responsable"/><TextBlock Style="{StaticResource FieldHelp}" Text="Nombre del técnico responsable de la revisión. No usuario SQL o contraseña."/><TextBox x:Name="CutOperator" IsEnabled="False"/>
+            <TextBlock x:Name="CutCounts" Text="Sin comprobaciones."/>
+            <DataGrid x:Name="CutChecks" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" Height="220">
+              <DataGrid.Columns><DataGridTextColumn Header="Comprobación" Binding="{Binding id}" Width="2*"/><DataGridTextColumn Header="Resultado" Binding="{Binding result}" Width="*"/><DataGridTextColumn Header="Evidencia" Binding="{Binding evidenceFile}" Width="2*"/></DataGrid.Columns>
+            </DataGrid>
+            <TextBlock x:Name="CutInstruction" TextWrapping="Wrap"/>
+            <TextBlock Style="{StaticResource FieldHelp}" Text="Seleccione comprobación y resultado real; adjunte evidencia antes de registrar. No apruebe una prueba pendiente."/><ComboBox x:Name="CutCheckResult" SelectedIndex="0" IsEnabled="False"><ComboBoxItem Tag="not-tested" Content="Pendiente"/><ComboBoxItem Tag="passed" Content="Aprobada por operador"/><ComboBoxItem Tag="failed" Content="Fallida"/></ComboBox>
+            <Button x:Name="CutAttach" IsEnabled="False" Content="Adjuntar evidencia" HorizontalAlignment="Left"/>
+            <TextBlock x:Name="CutAttachment" TextWrapping="Wrap"/>
+            <Button x:Name="CutApply" IsEnabled="False" Content="Registrar comprobación seleccionada" HorizontalAlignment="Left"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 3.2. Guardar y registrar resultado"/><Label Content="Confirmación de borrador: GUARDAR REVISION DE CORTE"/><TextBlock Style="{StaticResource FieldHelp}" Text="Escriba GUARDAR REVISION DE CORTE para guardar el borrador. Luego consulte diario antes de registrar resultado definitivo."/><TextBox x:Name="CutSaveConfirmation"/>
+            <Button x:Name="CutSave" IsEnabled="False" Content="Guardar borrador" HorizontalAlignment="Left"/>
+            <TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Guardar no cierra el diario. Registrar resultado es definitivo: los fallos o pendientes bloquean el corte. Use perfiles recientes; no autoriza producción ni traslado."/>
+            <Button x:Name="CutRecord" IsEnabled="False" Style="{StaticResource Primary}" Content="Registrar resultado de corte" HorizontalAlignment="Left"/>
+            </StackPanel></GroupBox>
+          </StackPanel></ScrollViewer>
+        </TabItem>
+        <TabItem x:Name="PageMove" Header="10. LAB traslado">
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
             <TextBlock FontSize="22" FontWeight="SemiBold" Text="Ensayo de traslado de hardware A/B"/>
             <TextBlock TextWrapping="Wrap" Margin="0,8" Foreground="#92400E" Text="Solo laboratorio aislado y autorizado. El diario manual no mueve hardware; el piloto API experimental puede enviar un traslado real. Conserve B y sus medios."/>
-            <Label Content="Perfil avanzado Destination (B): baseline, antes o después según acción"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 1. Crear diario con inventario y grabadores"/><Label Content="Perfil avanzado Destination (B): baseline, antes o después según acción"/><TextBlock Style="{StaticResource FieldHelp}" Text="Perfil Destination avanzado del Management del ensayo. Para plan e histórico previo, captura con A nuevo registrado y sin hardware trasladado; para resultado/reconciliación, nueva captura tras acción. No reuse perfil obsoleto."/>
             <DockPanel><Button x:Name="BrowseMoveProfile" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveProfile"/></DockPanel>
-            <Label Content="GUID del grabador original B"/><TextBox x:Name="MoveSource"/>
-            <Label Content="GUID del nuevo grabador A"/><TextBox x:Name="MoveTarget"/>
-            <Label Content="Hardware por lote (1–50; piloto siempre de uno)"/><TextBox x:Name="MoveBatchSize" Text="5"/>
-            <Button x:Name="MovePlan" HorizontalAlignment="Left" Content="Crear diario (ENSAYO AISLADO)"/>
-            <Label Content="Carpeta del diario (local protegida)"/>
+            <Label Content="GUID del grabador original B"/><TextBlock Style="{StaticResource FieldHelp}" Text="GUID del grabador B de origen. Abra JSON avanzado del Management &gt; advancedProbes &gt; xprotectConfiguration &gt; data &gt; recorders &gt; recorder &gt; id; identifique el grabador por nombre e identidad física. Copie el GUID completo; no IP/nombre."/><TextBox x:Name="MoveSource"/>
+            <Label Content="GUID del nuevo grabador A"/><TextBlock Style="{StaticResource FieldHelp}" Text="GUID del grabador A nuevo en ese mismo inventario. Distinto al de B; no GUID de cámara. Ejemplo de formato: 00000000-0000-0000-0000-000000000001 (no use este ejemplo)."/><TextBox x:Name="MoveTarget"/>
+            <Label Content="Hardware por lote (1–50; piloto siempre de uno)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Número entero de hardware por lote, entre 1 y 50. Ejemplo 5; el primer piloto siempre es uno. Hardware puede contener varias cámaras."/><TextBox x:Name="MoveBatchSize" Text="5"/>
+            <Label Content="Confirmación exacta según acción: ENSAYO AISLADO / REGISTRAR LOTE DE ENSAYO / REGISTRAR RESULTADO DE ENSAYO"/><TextBlock Style="{StaticResource FieldHelp}" Text="Para crear diario: ENSAYO AISLADO. Para abrir lote: REGISTRAR LOTE DE ENSAYO. Para registrar resultado: REGISTRAR RESULTADO DE ENSAYO. Histórico previo: REGISTRAR HISTORICO PREVIO; posterior: REGISTRAR MUESTREO HISTORICO. Escriba solo la frase del botón."/>
+            <TextBox x:Name="MoveConfirmation"/><Button x:Name="MovePlan" HorizontalAlignment="Left" Content="Crear diario (ENSAYO AISLADO)"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 2. Consultar diario / reconciliar"/><Label Content="Carpeta del diario (local protegida)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Carpeta generada por Crear diario, contiene recorder-move-plan.json y baseline.json. Seleccione carpeta, no archivo."/>
             <DockPanel><Button x:Name="BrowseMoveFolder" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveFolder"/></DockPanel>
-            <Label Content="SHA-256 original del plan (guardar copia independiente)"/><TextBox x:Name="MoveHash"/>
+            <Label Content="SHA-256 original del plan (guardar copia independiente)"/><TextBlock Style="{StaticResource FieldHelp}" Text="SHA-256 del plan mostrado al crear diario; conserve por separado. No recalcule un hash perdido para aceptar modificaciones."/><TextBox x:Name="MoveHash"/>
             <Button x:Name="MoveStatus" HorizontalAlignment="Left" Content="Consultar / reabrir diario"/>
             <ProgressBar x:Name="MoveProgress" Height="12" Minimum="0" Maximum="100" Margin="0,8"/>
             <TextBlock x:Name="MoveState" TextWrapping="Wrap" Text="Consulte el diario antes de registrar acciones."/>
@@ -358,38 +403,37 @@
                 <DataGridTextColumn Header="Grabador GUID" Binding="{Binding recorderId}" Width="2*"/>
               </DataGrid.Columns>
             </DataGrid>
-            <Label Content="Confirmación exacta según acción: ENSAYO AISLADO / REGISTRAR LOTE DE ENSAYO / REGISTRAR RESULTADO DE ENSAYO"/>
-            <TextBox x:Name="MoveConfirmation"/>
-            <Button x:Name="MoveBegin" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar intención del lote"/>
+            
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 3. Cargar histórico previo (use el editor de paso 5 y registre histórico antes del lote)"/><Button x:Name="MoveHistoryPreLoad" HorizontalAlignment="Left" IsEnabled="False" Content="Cargar revisión histórica previa"/><TextBlock Style="{StaticResource StepHeading}" Text="Paso 4. Abrir lote después del histórico previo"/><Button x:Name="MoveBegin" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar intención del lote"/>
             <Button x:Name="MoveTemplate" HorizontalAlignment="Left" IsEnabled="False" Content="Exportar plantilla del lote abierto"/>
             <TextBlock x:Name="MoveTemplatePath" TextWrapping="Wrap"/>
             <TextBlock TextWrapping="Wrap" Margin="0,8" Text="Elija traslado manual oficial O piloto API, nunca ambos para el mismo hardware. Complete las comprobaciones y use un perfil posterior nuevo. No repita una operación incierta."/>
-            <Label Content="JSON de revisión completado"/>
+            <Label Content="JSON de revisión completado"/><TextBlock Style="{StaticResource FieldHelp}" Text="Deje vacío para cargar plantilla nueva. Para reabrir/registrar, seleccione el JSON guardado de la revisión correcta: lote, histórico previo o posterior. No use un archivo de otro lote."/>
             <DockPanel><Button x:Name="BrowseMoveReview" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveReview"/></DockPanel>
-            <Label Content="Carpeta local de evidencias"/>
+            <Label Content="Carpeta local de evidencias"/><TextBlock Style="{StaticResource FieldHelp}" Text="Cree carpeta local de evidencias del mismo ensayo, p. ej. D:\Migracion\Evidencias\Traslado. Adjunte capturas y muestras reales con fechas UTC."/>
             <DockPanel><Button x:Name="BrowseMoveEvidence" DockPanel.Dock="Right" Content="Examinar" Margin="8,4,0,8"/><TextBox x:Name="MoveEvidence"/></DockPanel>
-            <GroupBox Header="Piloto API experimental — solo laboratorio" Margin="0,12"><StackPanel Margin="8">
+            <GroupBox Header="Alternativa experimental al paso 4 — solo laboratorio" Margin="0,12"><StackPanel Margin="8">
               <TextBlock Foreground="#92400E" TextWrapping="Wrap" Text="Puede mover un hardware real. Requiere coordinador revisado en este host aislado, histórico previo, primer lote abierto y ocho comprobaciones con evidencias. No usar producción ni repetir tras error."/>
               <Label Content="Coordinador de laboratorio (pestaña Laboratorio)"/>
               <TextBlock TextWrapping="Wrap" Text="{Binding ElementName=LabCoordinatorFolder,Path=Text}"/>
-              <Label Content="Gateway HTTPS local"/><TextBox x:Name="PilotGateway"/>
-              <Label Content="Preflight revisado (JSON)"/>
+              <Label Content="Gateway HTTPS local"/><TextBlock Style="{StaticResource FieldHelp}" Text="Solo Gateway HTTPS local de la VM aislada y revisada (p. ej. https://localhost si certificado y URL coinciden). No use IP o URL de producción."/><TextBox x:Name="PilotGateway"/>
+              <Label Content="Preflight revisado (JSON)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Deje vacío para cargar ocho comprobaciones; después seleccione el preflight JSON guardado desde editor. Requiere las ocho revisadas y evidencia."/>
               <DockPanel><Button x:Name="PilotBrowse" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="PilotFile"/></DockPanel>
               <Button x:Name="PilotLoad" Content="Cargar ocho comprobaciones en el editor inferior" HorizontalAlignment="Left" IsEnabled="False"/>
               <TextBlock x:Name="PilotSavedHash" TextWrapping="Wrap"/>
-              <Label Content="SHA-256 del preflight conservado independientemente"/><TextBox x:Name="PilotHash"/>
-              <Label Content="Token temporal (solo memoria)"/><PasswordBox x:Name="PilotToken" Padding="7" Margin="0,4,0,8"/>
+              <Label Content="SHA-256 del preflight conservado independientemente"/><TextBlock Style="{StaticResource FieldHelp}" Text="SHA-256 del preflight guardado mostrado por la aplicación; conservar por separado. No sustituya el hash por uno recalculado tras cambios."/><TextBox x:Name="PilotHash"/>
+              <Label Content="Token temporal (solo memoria)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Access token temporal del Identity Provider de XProtect de la VM, con autorización para tarea. No contraseña SQL/Windows ni SLC. Solo memoria. No usar en producción."/><PasswordBox x:Name="PilotToken" Padding="7" Margin="0,4,0,8"/>
               <TextBlock TextWrapping="Wrap" Text="Confirmación exacta: EJECUTAR UN PILOTO API AISLADO o CONSULTAR PILOTO API"/>
-              <TextBox x:Name="PilotConfirmation"/>
+              <TextBlock Style="{StaticResource FieldHelp}" Text="Solo ensayo independiente autorizado: EJECUTAR UN PILOTO API AISLADO para único envío real; CONSULTAR PILOTO API para observar tarea registrada. Nunca repetir por respuesta incierta."/><TextBox x:Name="PilotConfirmation"/>
               <WrapPanel><Button x:Name="PilotSubmit" Content="Enviar único piloto real" IsEnabled="False"/><Button x:Name="PilotObserve" Content="Consultar tarea registrada" IsEnabled="False"/></WrapPanel>
               <TextBlock x:Name="PilotState" TextWrapping="Wrap" FontWeight="SemiBold" Text="Consulte el diario."/>
               <ProgressBar x:Name="PilotProgress" Minimum="0" Maximum="100" Height="12" Margin="0,8"/>
               <TextBlock x:Name="PilotDetail" TextWrapping="Wrap"/>
               <TextBlock TextWrapping="Wrap" Text="Si falta recibo o hay incertidumbre, detenga el ensayo y concilie con herramientas oficiales. Success no verifica vídeo ni histórico. La consulta es manual; no se reenvía."/>
             </StackPanel></GroupBox>
-            <TextBlock FontSize="18" FontWeight="SemiBold" Margin="0,12,0,4" Text="Validación histórica y comprobaciones"/>
+            <TextBlock FontSize="18" FontWeight="SemiBold" Margin="0,12,0,4" Text="Paso 3 (antes del primer lote) / paso 5 (después). Histórico y comprobaciones"/>
             <TextBlock TextWrapping="Wrap" Text="Antes del primer lote: registre muestras UTC. Tras el último lote: repita esos mismos intervalos y compruebe las grabaciones nuevas. Use el perfil actual y una carpeta protegida de evidencias."/>
-            <Button x:Name="MoveHistoryPreLoad" HorizontalAlignment="Left" IsEnabled="False" Content="Cargar revisión histórica previa"/>
+            
             <Button x:Name="MoveHistoryPostLoad" HorizontalAlignment="Left" IsEnabled="False" Content="Cargar revisión histórica posterior"/>
             <TextBlock x:Name="MoveHistoryState" TextWrapping="Wrap" Foreground="#92400E"/>
             <DataGrid x:Name="MoveHistoryComparison" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="140" Margin="0,4">
@@ -401,7 +445,7 @@
             </DataGrid>
             <Button x:Name="MoveLoadReview" HorizontalAlignment="Left" IsEnabled="False" Content="Cargar comprobaciones / reabrir borrador"/>
             <TextBlock TextWrapping="Wrap" Text="Guarde el borrador antes de cambiar de diario, lote o carpeta. Deje vacío el JSON de revisión para empezar desde la plantilla del lote abierto."/>
-            <Label Content="Responsable de las pruebas"/><TextBox x:Name="MoveOperator" IsEnabled="False"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 5.1. Completar comprobaciones y adjuntar evidencia"/><Label Content="Responsable de las pruebas"/><TextBlock Style="{StaticResource FieldHelp}" Text="Nombre de la persona que efectúa las comprobaciones, no una cuenta de servicio."/><TextBox x:Name="MoveOperator" IsEnabled="False"/>
             <TextBlock x:Name="MoveReviewCounts" Text="Sin comprobaciones." TextWrapping="Wrap"/>
             <DataGrid x:Name="MoveChecks" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" Height="230" Margin="0,8">
               <DataGrid.Columns>
@@ -411,13 +455,13 @@
               </DataGrid.Columns>
             </DataGrid>
             <TextBlock x:Name="MoveInstruction" TextWrapping="Wrap" Text="Seleccione una comprobación."/>
-            <ComboBox x:Name="MoveCheckResult" SelectedIndex="0" IsEnabled="False">
+            <TextBlock Style="{StaticResource FieldHelp}" Text="Seleccione fila y resultado real. Si no hizo la prueba, deje Pendiente. Adjunte evidencia para un resultado revisado."/><ComboBox x:Name="MoveCheckResult" SelectedIndex="0" IsEnabled="False">
               <ComboBoxItem Tag="not-tested" Content="Pendiente"/><ComboBoxItem Tag="passed" Content="Aprobada por operador"/><ComboBoxItem Tag="failed" Content="Fallida"/>
             </ComboBox>
-            <DockPanel><Button x:Name="MoveAttach" DockPanel.Dock="Right" Content="Adjuntar evidencia" IsEnabled="False" Margin="8,4,0,8"/><TextBox x:Name="MoveAttachment" IsReadOnly="True"/></DockPanel>
+            <TextBlock Style="{StaticResource FieldHelp}" Text="Pulse Adjuntar evidencia, seleccione un archivo real dentro de la carpeta de evidencias. No escriba la ruta a mano."/><DockPanel><Button x:Name="MoveAttach" DockPanel.Dock="Right" Content="Adjuntar evidencia" IsEnabled="False" Margin="8,4,0,8"/><TextBox x:Name="MoveAttachment" IsReadOnly="True"/></DockPanel>
             <TextBlock x:Name="MoveAttachmentHash" TextWrapping="Wrap"/>
             <Button x:Name="MoveApplyCheck" IsEnabled="False" HorizontalAlignment="Left" Content="Registrar comprobación seleccionada"/>
-            <Label Content="Confirmación de guardado: GUARDAR REVISION DE LOTE"/><TextBox x:Name="MoveSaveConfirmation"/>
+            <TextBlock Style="{StaticResource StepHeading}" Text="Paso 5.2. Guardar borrador y registrar resultado correcto"/><Label Content="Confirmación de guardado: GUARDAR REVISION DE LOTE"/><TextBlock Style="{StaticResource FieldHelp}" Text="Escriba GUARDAR REVISION DE LOTE para guardar el borrador actual, sea lote, histórico o piloto. No cierra el lote."/><TextBox x:Name="MoveSaveConfirmation"/>
             <Button x:Name="MoveSaveReview" IsEnabled="False" HorizontalAlignment="Left" Content="Guardar borrador de revisión"/>
             <TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Guardar un borrador no cierra el lote. Registrar resultado es definitivo: los fallos o pendientes bloquean el diario; no se permite repetir. Revise el borrador y el perfil posterior antes de registrar."/>
             <TextBlock TextWrapping="Wrap" Text="Para registrar histórico use la confirmación superior: REGISTRAR HISTORICO PREVIO o REGISTRAR MUESTREO HISTORICO. El guardado de borrador no registra el expediente."/>
@@ -426,55 +470,47 @@
             <Button x:Name="MoveRecord" Style="{StaticResource Primary}" HorizontalAlignment="Left" IsEnabled="False" Content="Registrar resultado y verificar lote"/>
           </StackPanel></ScrollViewer>
         </TabItem>
-
-        <TabItem Header="Corte A/B">
-          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="20">
-            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Cambio de roles A/B"/>
-            <TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Solo ensayo aislado. El diario no detiene servicios, cambia SQL, registra grabadores ni ejecuta rollback. Conserve B y su histórico. Nunca active ambos Management con la misma configuración."/>
-            <GroupBox Header="1. Base original y plan"><StackPanel Margin="8">
-            <Button x:Name="CutCopy" Content="Copiar perfiles y paquete de las pestañas" HorizontalAlignment="Left"/>
-            <Label Content="Perfil actual A (Origin)"/><DockPanel><Button x:Name="BrowseCutA" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutA"/></DockPanel>
-            <Label Content="Perfil actual B (Destination)"/><DockPanel><Button x:Name="BrowseCutB" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutB"/></DockPanel>
-            <Label Content="Paquete de respaldo original"/><DockPanel><Button x:Name="BrowseCutPackage" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutPackage"/></DockPanel>
-            <Label Content="SHA-256 original del manifiesto"/><TextBox x:Name="CutManifest"/>
-            <Label Content="Nombre exacto del servicio Management"/><TextBox x:Name="CutManagement"/>
-            <Label Content="Nombre exacto del servicio Recording"/><TextBox x:Name="CutRecording"/>
-            <Label Content="GUID grabador original B"/><TextBox x:Name="CutOld"/>
-            <TextBlock TextWrapping="Wrap" Text="Use el perfil A exacto del paquete para Plan; después seleccione perfiles recientes de ambos hosts. Nombres de servicio exactos, no nombres supuestos."/>
-            <Button x:Name="CutPlan" Content="Crear plan de corte" HorizontalAlignment="Left"/>
-            </StackPanel></GroupBox>
-            <GroupBox Header="2. Diario y reconciliación"><StackPanel Margin="8">
-            <Label Content="Diario de corte A/B"/><DockPanel><Button x:Name="BrowseCutFolder" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutFolder"/></DockPanel>
-            <Label Content="SHA-256 original del plan A/B"/><TextBox x:Name="CutHash"/>
-            <Label Content="GUID nuevo grabador A (solo después de registrarlo)"/><TextBox x:Name="CutNew"/>
-            <Label Content="Confirmación exacta según acción"/><TextBox x:Name="CutConfirmation"/>
-            <TextBlock TextWrapping="Wrap" Text="PLANIFICAR CORTE AISLADO / REGISTRAR CORTE AISLADO / REGISTRAR RESULTADO DE CORTE"/>
-            <WrapPanel><Button x:Name="CutStatus" Content="Consultar diario"/><Button x:Name="CutBegin" IsEnabled="False" Content="Registrar intención"/><Button x:Name="CutObserve" IsEnabled="False" Content="Observar / reconciliar"/></WrapPanel>
-            <TextBlock x:Name="CutState" FontWeight="SemiBold" TextWrapping="Wrap" Text="Sin diario verificado."/>
-            <TextBlock x:Name="CutObservation" TextWrapping="Wrap"/>
-            <TextBlock x:Name="CutIssues" TextWrapping="Wrap" Foreground="#92400E"/>
-            </StackPanel></GroupBox>
-            <GroupBox Header="3. Comprobaciones y evidencias"><StackPanel Margin="8">
-            <Label Content="Revisión guardada (JSON)"/><DockPanel><Button x:Name="BrowseCutReview" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutReview"/></DockPanel>
-            <Label Content="Carpeta local de evidencias"/><DockPanel><Button x:Name="BrowseCutEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="CutEvidence"/></DockPanel>
-            <WrapPanel><Button x:Name="CutTemplate" IsEnabled="False" Content="Exportar plantilla"/><Button x:Name="CutLoad" IsEnabled="False" Content="Cargar comprobaciones"/></WrapPanel>
-            <TextBlock x:Name="CutTemplatePath" TextWrapping="Wrap"/>
-            <Label Content="Responsable"/><TextBox x:Name="CutOperator" IsEnabled="False"/>
-            <TextBlock x:Name="CutCounts" Text="Sin comprobaciones."/>
-            <DataGrid x:Name="CutChecks" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" Height="220">
-              <DataGrid.Columns><DataGridTextColumn Header="Comprobación" Binding="{Binding id}" Width="2*"/><DataGridTextColumn Header="Resultado" Binding="{Binding result}" Width="*"/><DataGridTextColumn Header="Evidencia" Binding="{Binding evidenceFile}" Width="2*"/></DataGrid.Columns>
-            </DataGrid>
-            <TextBlock x:Name="CutInstruction" TextWrapping="Wrap"/>
-            <ComboBox x:Name="CutCheckResult" SelectedIndex="0" IsEnabled="False"><ComboBoxItem Tag="not-tested" Content="Pendiente"/><ComboBoxItem Tag="passed" Content="Aprobada por operador"/><ComboBoxItem Tag="failed" Content="Fallida"/></ComboBox>
-            <Button x:Name="CutAttach" IsEnabled="False" Content="Adjuntar evidencia" HorizontalAlignment="Left"/>
-            <TextBlock x:Name="CutAttachment" TextWrapping="Wrap"/>
-            <Button x:Name="CutApply" IsEnabled="False" Content="Registrar comprobación seleccionada" HorizontalAlignment="Left"/>
-            <Label Content="Confirmación de borrador: GUARDAR REVISION DE CORTE"/><TextBox x:Name="CutSaveConfirmation"/>
-            <Button x:Name="CutSave" IsEnabled="False" Content="Guardar borrador" HorizontalAlignment="Left"/>
-            <TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Guardar no cierra el diario. Registrar resultado es definitivo: los fallos o pendientes bloquean el corte. Use perfiles recientes; no autoriza producción ni traslado."/>
-            <Button x:Name="CutRecord" IsEnabled="False" Style="{StaticResource Primary}" Content="Registrar resultado de corte" HorizontalAlignment="Left"/>
-            </StackPanel></GroupBox>
-          </StackPanel></ScrollViewer>
+        <TabItem x:Name="PageAudit" Header="11. LAB auditoría">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="20">
+              <TextBlock FontSize="25" FontWeight="SemiBold" Text="Auditoría integral de laboratorio"/>
+              <TextBlock Margin="0,8,0,16" TextWrapping="Wrap" Text="Esta pestaña es solo para auditar un ensayo aislado. Para comenzar una migración manual use la pestaña 1. Los informes no son autorización de producción."/>
+              <UniformGrid Columns="2">
+                <Border Margin="0,0,8,8" Padding="14" Background="#EAF2FF" CornerRadius="5">
+                  <StackPanel><TextBlock FontWeight="SemiBold" FontSize="18" Text="Servidor A · Origen"/><TextBlock TextWrapping="Wrap" Text="Inventario y respaldo de la configuración original."/></StackPanel>
+                </Border>
+                <Border Margin="0,0,0,8" Padding="14" Background="#E6F5EE" CornerRadius="5">
+                  <StackPanel><TextBlock FontWeight="SemiBold" FontSize="18" Text="Servidor B · Destino"/><TextBlock TextWrapping="Wrap" Text="Comparación, preparación e instalación equivalente pendiente."/></StackPanel>
+                </Border>
+              </UniformGrid>
+              <TextBlock Margin="0,12,0,4" FontWeight="SemiBold" Text="Módulos disponibles"/>
+              <TextBlock TextWrapping="Wrap" Text="Flujo habitual: 1. Guía asistida → 2. Inventario → 3. Plan → 4. Respaldos → 5. Preparación. Pestañas 6–11: módulos opcionales de simulación y laboratorio."/>
+              <TextBlock Margin="0,12,0,0" Foreground="#92400E" TextWrapping="Wrap" Text="No se ejecutan instalaciones, cambios de rol, movimientos de cámaras ni restauraciones de producción."/>
+              <TextBlock FontSize="22" FontWeight="SemiBold" Margin="0,16,0,4" Text="Panel central de migración"/>
+              <TextBlock TextWrapping="Wrap" Text="Acceda a los módulos y consulte los diarios. Las rutas seleccionadas no demuestran progreso."/>
+              <WrapPanel><Button x:Name="DashInventory" Content="Inventario"/><Button x:Name="DashPlan" Content="Plan"/><Button x:Name="DashBackup" Content="Respaldos"/><Button x:Name="DashPrepare" Content="Preparación"/><Button x:Name="DashWorkflow" Content="Seguimiento"/><Button x:Name="DashLabNav" Content="Laboratorio"/><Button x:Name="DashFunctionalNav" Content="Validación funcional"/><Button x:Name="DashMoveNav" Content="Traslado e histórico"/><Button x:Name="DashCutNav" Content="Corte A/B"/><Button x:Name="DashAssistNav" Content="Guía asistida" Style="{StaticResource Primary}"/></WrapPanel>
+              <GroupBox Header="Paso 1. Seleccionar expedientes del mismo ensayo" Margin="0,8"><StackPanel Margin="8">
+                <Button x:Name="DashCopy" HorizontalAlignment="Left" Content="Copiar rutas de las pestañas"/>
+                <TextBlock TextWrapping="Wrap" Text="Revise las rutas copiadas; seleccione resultados finales guardados, no plantillas."/>
+                <Label Content="Coordinador de gestión"/><TextBlock Style="{StaticResource FieldHelp}" Text="Carpeta del coordinador de laboratorio de pestaña 7, con las etapas revisadas. No es la carpeta de respaldo."/><DockPanel><Button x:Name="BrowseDashLab" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashLab"/></DockPanel>
+                <Label Content="Resultados funcionales (JSON)"/><TextBlock Style="{StaticResource FieldHelp}" Text="functional-results.json final de pestaña 8. No seleccione plantilla vacía."/><DockPanel><Button x:Name="BrowseDashFunctional" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashFunctional"/></DockPanel>
+                <Label Content="Evidencias funcionales"/><TextBlock Style="{StaticResource FieldHelp}" Text="Carpeta de archivos de evidencia funcional usada al guardar resultados en pestaña 8."/><DockPanel><Button x:Name="BrowseDashFunctionalEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashFunctionalEvidence"/></DockPanel>
+                <Label Content="Diario de traslado"/><TextBlock Style="{StaticResource FieldHelp}" Text="Carpeta del diario de traslado del mismo ensayo de pestaña 10, con plan y lotes."/><DockPanel><Button x:Name="BrowseDashMove" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashMove"/></DockPanel>
+                <Label Content="SHA-256 original del plan"/><TextBlock Style="{StaticResource FieldHelp}" Text="SHA-256 original del plan de traslado, conservado independientemente."/><TextBox x:Name="DashHash"/>
+                <Label Content="Perfil Destination actual (JSON)"/><TextBlock Style="{StaticResource FieldHelp}" Text="Perfil avanzado Destination reciente del Management del ensayo, posterior a los lotes. Debe corresponder al mismo sitio."/><DockPanel><Button x:Name="BrowseDashProfile" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashProfile"/></DockPanel>
+                <Label Content="Resultados históricos posteriores (JSON)"/><TextBlock Style="{StaticResource FieldHelp}" Text="JSON guardado de revisión histórica posterior de pestaña 10, no referencia previa ni plantilla."/><DockPanel><Button x:Name="BrowseDashHistory" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashHistory"/></DockPanel>
+                <Label Content="Evidencias históricas"/><TextBlock Style="{StaticResource FieldHelp}" Text="Carpeta local de evidencias históricas utilizadas al guardar y evaluar la revisión."/><DockPanel><Button x:Name="BrowseDashHistoryEvidence" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="DashHistoryEvidence"/></DockPanel>
+                <TextBlock Style="{StaticResource StepHeading}" Text="Paso 2. Consultar y generar auditoría"/><WrapPanel><Button x:Name="DashRefresh" Content="Consultar progreso de diarios"/><Button x:Name="DashAudit" Style="{StaticResource Primary}" Content="Generar auditoría integral"/></WrapPanel>
+              </StackPanel></GroupBox>
+              <TextBlock x:Name="DashStatus" Text="Sin consulta. Producción bloqueada." FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8"/>
+              <DataGrid x:Name="DashRows" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="220"><DataGrid.Columns>
+                <DataGridTextColumn Header="Etapa" Binding="{Binding stage}" Width="*"/><DataGridTextColumn Header="Estado" Binding="{Binding status}" Width="*"/><DataGridTextColumn Header="Detalle" Binding="{Binding detail}" Width="2*"/>
+              </DataGrid.Columns></DataGrid>
+              <TextBlock x:Name="DashBlockers" TextWrapping="Wrap" Foreground="#92400E" Margin="0,8"/>
+              <TextBlock x:Name="DashReport" TextWrapping="Wrap"/>
+              <TextBlock TextWrapping="Wrap" Foreground="#92400E" Text="Resultado de una consulta puntual; actualice tras cambios externos. No autoriza ejecución, actualización ni retiro."/>
+            </StackPanel>
+          </ScrollViewer>
         </TabItem>
       </TabControl>
       <Border Grid.Row="1" Background="#172638" Margin="0,8,0,0" CornerRadius="5" Padding="10">

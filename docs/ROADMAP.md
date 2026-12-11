@@ -144,3 +144,11 @@ Revisión posterior CLI/WPF ligada al informe previo por hash y perfil conservad
 
 ### 11E.1 — 0.9.25
 Kit CLI de aceptación real con plan hash, escenarios misma versión (17 checks) y con actualización (20), evidencias del operador, mediciones solicitadas de RTO/RPO, revisión independiente y expediente de fallos/pendientes. Incluido en distribución y pruebas sintéticas. No valida automáticamente contenido, medidas ni diarios integrados. 11E.2 ensayo real pendiente de infraestructura, licencia y operador; CI propio pendiente.
+
+### 12A.1 — 0.9.26
+Guía asistida A/B, registro de intenciones y resultados con hashes, bloqueo de saltos/repeticiones/fallos, navegación a módulos, copia local de paquete sin sobrescribir, diagnóstico RemoteSigned. No habilita adaptadores productivos. Pruebas sintéticas añadidas; CI y laboratorio real pendientes.
+
+Revisión 12A.1: comprobación de recepción con hash independiente sin duplicar archivos grandes, resultado explícito obligatorio, pruebas de copia y alteración de paquetes.
+
+### 12A.2 — 0.9.27
+Reordenamiento WPF por pestañas numeradas, ayuda visible por campo, pasos internos y ejemplos, navegación por control estable en lugar de índices, separación de simulación/laboratorio. Confirmaciones de guía en su sección. Prueba sintética de orden y navegación. Próxima etapa: scripts auxiliares documentados y ZIP portable, sin contraseñas fijas ni cambios indiscriminados de políticas/permisos.

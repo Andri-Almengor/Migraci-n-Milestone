@@ -27,6 +27,37 @@ if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','A
     $workspace = Get-DesktopLocalItem -Path $InputData.workspace -Kind Folder -Label 'la carpeta de trabajo'
 }
 switch ($Task) {
+    'AssistedMigration' {
+        $mode=$InputData.mode
+        if ($mode -cnotin @('Plan','Status','Begin','Record','CopyPackage','VerifyReceivedPackage')) { throw 'DMS_INPUT: Accion asistida no admitida.' }
+        $params=@{ Mode=$mode }
+        if ($mode -in @('Plan','CopyPackage','VerifyReceivedPackage')) {
+            $params.OutputRoot=Get-DesktopLocalItem -Path $InputData.workspace -Kind Folder -Label 'la carpeta de trabajo'
+            $params.Confirmation=$InputData.confirmation
+            if ($mode -eq 'Plan') {
+                if ($InputData.confirmation -cne 'CREAR GUIA ASISTIDA') { throw 'DMS_INPUT: Confirme CREAR GUIA ASISTIDA.' }
+                $params.HostA=$InputData.a; $params.HostB=$InputData.b; $params.Operator=$InputData.operator
+            } else {
+                $expected=if ($mode -eq 'CopyPackage') { 'COPIAR PAQUETE VERIFICADO' } else { 'VERIFICAR PAQUETE RECIBIDO' }
+                if ($InputData.confirmation -cne $expected) { throw ('DMS_INPUT: Confirme '+$expected+'.') }
+                $params.PackageFolder=Get-DesktopLocalItem -Path $InputData.package -Kind Folder -Label 'el paquete original'
+                $params.ManifestHash=$InputData.manifest
+            }
+        } else {
+            $params.JournalFolder=Get-DesktopLocalItem -Path $InputData.folder -Kind Folder -Label 'el diario asistido'
+            if ($InputData.hash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'DMS_INPUT: Indique el SHA-256 original del plan.' }
+            $params.PlanHash=$InputData.hash
+            if ($mode -in @('Begin','Record')) { $params.StepId=$InputData.step; $params.Confirmation=$InputData.confirmation }
+            if ($mode -eq 'Record') { $params.Result=$InputData.result; $params.EvidenceFile=Get-DesktopLocalItem -Path $InputData.evidence -Kind File -Label 'la evidencia' }
+        }
+        $runner=Join-Path $Root 'Start-AssistedMigration.ps1'
+        $answer=& $runner @params
+        if ($mode -in @('CopyPackage','VerifyReceivedPackage')) { return [pscustomobject]@{ folder=$answer.folder; status=$answer.status; message='Integridad de paquete verificada. No autoriza restaurar.'; assistCopy=$answer.folder } }
+        $folder=if ($mode -eq 'Plan') { $answer.folder } else { $params.JournalFolder }
+        $hash=if ($mode -eq 'Plan') { $answer.planHash } else { $params.PlanHash }
+        $summary=if ($mode -eq 'Status') { $answer } else { & $runner -Mode Status -JournalFolder $folder -PlanHash $hash }
+        return [pscustomobject]@{ folder=$folder; status=$summary.status; message='Registro asistido. No ejecuta ni autoriza cambios en Milestone.'; assistSummary=$summary; assistHash=$hash }
+    }
     'IntegrationStatus' {
         $rows=New-Object 'System.Collections.Generic.List[object]'
         if ([string]::IsNullOrWhiteSpace($InputData.lab)) {
