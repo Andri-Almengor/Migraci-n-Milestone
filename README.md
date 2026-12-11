@@ -203,3 +203,6 @@ Start-LabAcceptance.ps1 genera plan y lista de 17/20 pruebas, verifica evidencia
 
 ### Preview 0.9.26 — guía asistida A/B
 Nuevo flujo manual de diez etapas con diario persistente y copia local verificada de paquete, integrado en WPF. No cambia servicios, SQL, grabadores ni licencias. La aprobación del operador no certifica ejecución. CI y ensayo real pendientes.
+
+### Preview 0.9.27 — interfaz guiada
+Numeración de pestañas, ayuda de campos con ejemplos, orden de pasos, flujo manual primero y módulos LAB al final. Se mantienen protecciones y estado de expedientes. CI pendiente.

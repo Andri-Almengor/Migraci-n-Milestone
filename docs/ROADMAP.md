@@ -149,3 +149,6 @@ Kit CLI de aceptación real con plan hash, escenarios misma versión (17 checks)
 Guía asistida A/B, registro de intenciones y resultados con hashes, bloqueo de saltos/repeticiones/fallos, navegación a módulos, copia local de paquete sin sobrescribir, diagnóstico RemoteSigned. No habilita adaptadores productivos. Pruebas sintéticas añadidas; CI y laboratorio real pendientes.
 
 Revisión 12A.1: comprobación de recepción con hash independiente sin duplicar archivos grandes, resultado explícito obligatorio, pruebas de copia y alteración de paquetes.
+
+### 12A.2 — 0.9.27
+Reordenamiento WPF por pestañas numeradas, ayuda visible por campo, pasos internos y ejemplos, navegación por control estable en lugar de índices, separación de simulación/laboratorio. Confirmaciones de guía en su sección. Prueba sintética de orden y navegación. Próxima etapa: scripts auxiliares documentados y ZIP portable, sin contraseñas fijas ni cambios indiscriminados de políticas/permisos.

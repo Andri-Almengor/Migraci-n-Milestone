@@ -111,7 +111,7 @@ jobs:
       - name: Upload verified preview distribution
         uses: actions/upload-artifact@v4
         with:
-          name: DMS-XProtect-Migration-Manager-0.9.26-preview
+          name: DMS-XProtect-Migration-Manager-0.9.27-preview
           path: artifacts/
           if-no-files-found: error
           retention-days: 14
