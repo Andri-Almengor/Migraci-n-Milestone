@@ -35,7 +35,7 @@ function Start-MigrationDesktop {
         'CutA','BrowseCutA','CutB','BrowseCutB','CutPackage','BrowseCutPackage','CutManifest','CutManagement','CutRecording','CutOld','CutFolder','BrowseCutFolder','CutHash','CutNew','CutReview','BrowseCutReview','CutEvidence','BrowseCutEvidence','CutCopy','CutPlan','CutConfirmation','CutStatus','CutBegin','CutObserve','CutState','CutObservation','CutIssues','CutTemplate','CutLoad','CutTemplatePath','CutOperator','CutCounts','CutChecks','CutInstruction','CutCheckResult','CutAttach','CutAttachment','CutApply','CutSaveConfirmation','CutSave','CutRecord','DashCutNav',
         'UpgradeReviewHash','UpPostFile','BrowseUpPostFile','UpPostHash','UpPostAfter','BrowseUpPostAfter','UpPostResults','BrowseUpPostResults','UpPostEvidence','BrowseUpPostEvidence','UpPostConfirm','UpPostObserve','UpPostAssess','UpPostStatus','UpPostRows','UpPostIssues',
         'AssistA','AssistB','AssistOperator','AssistFolder','BrowseAssistFolder','AssistHash','AssistEvidence','BrowseAssistEvidence','AssistPackage','BrowseAssistPackage','AssistManifest','DashAssistNav','AssistPlan','AssistStatus','AssistState','AssistProgress','AssistRows','AssistInstruction','AssistNavigate','AssistConfirm','AssistBegin','AssistResult','AssistRecord','AssistCopy','AssistVerify','AssistCopyResult',
-        'AssistPlanConfirm','AssistCopyConfirm','PageAssist','PageInventory','PagePlan','PageBackup','PagePrepare','PageWorkflow','PageLab','PageFunctional','PageCut','PageMove','PageAudit',
+        'AssistPlanConfirm','AssistCopyConfirm','AssistRecordConfirm','PageAssist','PageInventory','PagePlan','PageBackup','PagePrepare','PageWorkflow','PageLab','PageFunctional','PageCut','PageMove','PageAudit',
         'OpenReport','Output','Busy','Status')) {
         $controls[$name] = $window.FindName($name)
         if ($null -eq $controls[$name]) { throw "Missing desktop control: $name" }
@@ -64,7 +64,7 @@ function Start-MigrationDesktop {
         param([string]$Control)
         $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
         try {
-            $dialog.ShowNewFolderButton = $false
+            $dialog.ShowNewFolderButton = ($Control -eq 'Workspace')
             if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { $controls[$Control].Text = $dialog.SelectedPath }
         }
         finally { $dialog.Dispose() }
@@ -370,6 +370,7 @@ function Start-MigrationDesktop {
                     $controls.AssistInstruction.Text=if ($summary.next) { "$($summary.next.host) | $($summary.next.instruction)" } else { 'Detenga la operacion. Revise el diario y obtenga revision independiente.' }
                     $controls.AssistConfirm.Clear()
                     $controls.AssistPlanConfirm.Clear()
+                    $controls.AssistRecordConfirm.Clear()
                     $controls.AssistEvidence.Clear()
                     $controls.AssistResult.SelectedIndex=-1
                 }
@@ -674,6 +675,7 @@ function Start-MigrationDesktop {
         $controls.AssistRecord.IsEnabled=$false
         $controls.AssistNavigate.IsEnabled=$false
         $controls.AssistConfirm.Clear()
+        $controls.AssistRecordConfirm.Clear()
     }.GetNewClosure()
     foreach ($name in @('AssistFolder','AssistHash','AssistA','AssistB','AssistOperator','Workspace')) { $controls[$name].Add_TextChanged({ & $clearAssist }.GetNewClosure()) }
     foreach ($name in @('AssistPackage','AssistManifest')) { $controls[$name].Add_TextChanged({ $controls.AssistCopyResult.Text=''; $controls.AssistCopyConfirm.Clear() }.GetNewClosure()) }
@@ -683,7 +685,7 @@ function Start-MigrationDesktop {
         if ($Mode -eq 'Begin' -and -not $controls.AssistBegin.IsEnabled) { return }
         if ($Mode -eq 'Record' -and (-not $controls.AssistRecord.IsEnabled -or -not $controls.AssistResult.SelectedItem)) { & $showError 'Seleccione resultado observado.'; return }
         $result=if ($controls.AssistResult.SelectedItem) { [string]$controls.AssistResult.SelectedItem.Tag } else { '' }
-        $confirmation=if ($Mode -eq 'Plan') { $controls.AssistPlanConfirm.Text } elseif ($Mode -in @('CopyPackage','VerifyReceivedPackage')) { $controls.AssistCopyConfirm.Text } else { $controls.AssistConfirm.Text }
+        $confirmation=if ($Mode -eq 'Plan') { $controls.AssistPlanConfirm.Text } elseif ($Mode -in @('CopyPackage','VerifyReceivedPackage')) { $controls.AssistCopyConfirm.Text } elseif ($Mode -eq 'Record') { $controls.AssistRecordConfirm.Text } else { $controls.AssistConfirm.Text }
         $data=@{ mode=$Mode; workspace=$controls.Workspace.Text; a=$controls.AssistA.Text; b=$controls.AssistB.Text; operator=$controls.AssistOperator.Text; folder=$controls.AssistFolder.Text; hash=$controls.AssistHash.Text; confirmation=$confirmation; evidence=$controls.AssistEvidence.Text; result=$result; package=$controls.AssistPackage.Text; manifest=$controls.AssistManifest.Text; step=if ($state.assistNext) { $state.assistNext.id } else { '' } }
         if ($Mode -notin @('CopyPackage','VerifyReceivedPackage')) { & $clearAssist; $controls.AssistPlanConfirm.Clear() } else { $controls.AssistCopyResult.Text=''; $controls.AssistCopyConfirm.Clear() }
         & $startTask 'AssistedMigration' $data
