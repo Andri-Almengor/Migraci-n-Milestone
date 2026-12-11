@@ -1198,6 +1198,7 @@ function Start-MigrationDesktop {
             $controls.WorkflowFolder.Text = $saved
             & $clickAndWait $controls.LoadWorkflow
             if (-not $state.workflowSummary -or $state.workflowSummary.revision -ne 2) { throw 'Reopen workflow binding failed.' }
+            $controls.UpgradeEdition.Text = 'Professional+'
             $controls.UpgradeFrom.Text = '2024 R2'
             $controls.UpgradeTo.Text = '2026 R2'
             $controls.UpgradeWindows.Text = '2022'
