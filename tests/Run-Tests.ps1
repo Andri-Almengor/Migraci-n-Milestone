@@ -114,6 +114,19 @@ try {
     Write-MigrationJson -Path (Join-Path $temp 'manifest.json') -Data $manifest
     $verified = Test-MigrationBackupPackage -Folder $temp
     Assert-True ($verified.status -eq 'hashes-verified' -and -not $verified.restoreApproved) 'Valid fixture must not approve restore.'
+    $copyRoot=Join-Path ([IO.Path]::GetTempPath()) ('DMS-copy-'+[guid]::NewGuid().ToString('N'))
+    try {
+        $null=New-Item -ItemType Directory -Path $copyRoot
+        $copyRunner=Join-Path $root 'Start-AssistedMigration.ps1'
+        $manifestHash=(Get-FileHash -LiteralPath (Join-Path $temp 'manifest.json') -Algorithm SHA256).Hash
+        $copy=& $copyRunner -Mode CopyPackage -PackageFolder $temp -OutputRoot $copyRoot -ManifestHash $manifestHash -Confirmation 'COPIAR PAQUETE VERIFICADO'
+        Assert-True ($copy.status -eq 'copy-hashes-verified' -and -not $copy.restoreApproved -and (Test-Path -LiteralPath (Join-Path $temp 'manifest.json'))) 'Package copy preserves source and does not approve restore.'
+        $received=& $copyRunner -Mode VerifyReceivedPackage -PackageFolder $copy.folder -OutputRoot $copyRoot -ManifestHash $manifestHash -Confirmation 'VERIFICAR PAQUETE RECIBIDO'
+        Assert-True ($received.status -eq 'received-hashes-verified' -and (Test-Path -LiteralPath $received.path) -and -not $received.restoreApproved) 'Receipt verifies independent hash and preserves report.'
+        Assert-Throws { & $copyRunner -Mode VerifyReceivedPackage -PackageFolder $copy.folder -OutputRoot $copyRoot -ManifestHash ('0'*64) -Confirmation 'VERIFICAR PAQUETE RECIBIDO' } 'Wrong independently retained hash rejected.'
+        [IO.File]::AppendAllText((Join-Path $copy.folder 'database-0001.bak'),'changed')
+        Assert-Throws { & $copyRunner -Mode VerifyReceivedPackage -PackageFolder $copy.folder -OutputRoot $copyRoot -ManifestHash $manifestHash -Confirmation 'VERIFICAR PAQUETE RECIBIDO' } 'Changed copied artifact rejected.'
+    } finally { if (Test-Path -LiteralPath $copyRoot) { Remove-Item -LiteralPath $copyRoot -Recurse -Force } }
     Assert-Throws { Get-PackageArtifact -Folder $temp -Name '../secret' -Kind 'test' } 'Traversal must be rejected.'
     [IO.File]::WriteAllText((Join-Path $temp 'database-0001.bak'), 'tampered-backup')
     Assert-Throws { Test-MigrationBackupPackage -Folder $temp } 'Tampered artifact must fail.'
@@ -928,6 +941,7 @@ try {
     Assert-Throws { & $runner -Mode Begin @ctx -StepId 'inventory' -Confirmation 'REGISTRAR INTENCION' } 'No repeated intent.'
     $ev=Join-Path $assistTemp 'evidence.txt'
     [IO.File]::WriteAllText($ev,'Synthetic observation only.')
+    Assert-Throws { & $runner -Mode Record @ctx -StepId 'inventory' -EvidenceFile $ev -Confirmation 'REGISTRAR RESULTADO' } 'Explicit result required.'
     $null=& $runner -Mode Record @ctx -StepId 'inventory' -Result Passed -EvidenceFile $ev -Confirmation 'REGISTRAR RESULTADO'
     $status=& $runner -Mode Status @ctx
     Assert-True ($status.next.id -eq 'backup' -and -not $status.executionAllowed) 'Only next step available.'

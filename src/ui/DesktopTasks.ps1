@@ -29,16 +29,17 @@ if ($Task -in @('Inventory','Plan','Prepare','CreateWorkflow','AssessUpgrade','A
 switch ($Task) {
     'AssistedMigration' {
         $mode=$InputData.mode
-        if ($mode -cnotin @('Plan','Status','Begin','Record','CopyPackage')) { throw 'DMS_INPUT: Accion asistida no admitida.' }
+        if ($mode -cnotin @('Plan','Status','Begin','Record','CopyPackage','VerifyReceivedPackage')) { throw 'DMS_INPUT: Accion asistida no admitida.' }
         $params=@{ Mode=$mode }
-        if ($mode -in @('Plan','CopyPackage')) {
+        if ($mode -in @('Plan','CopyPackage','VerifyReceivedPackage')) {
             $params.OutputRoot=Get-DesktopLocalItem -Path $InputData.workspace -Kind Folder -Label 'la carpeta de trabajo'
             $params.Confirmation=$InputData.confirmation
             if ($mode -eq 'Plan') {
                 if ($InputData.confirmation -cne 'CREAR GUIA ASISTIDA') { throw 'DMS_INPUT: Confirme CREAR GUIA ASISTIDA.' }
                 $params.HostA=$InputData.a; $params.HostB=$InputData.b; $params.Operator=$InputData.operator
             } else {
-                if ($InputData.confirmation -cne 'COPIAR PAQUETE VERIFICADO') { throw 'DMS_INPUT: Confirme COPIAR PAQUETE VERIFICADO.' }
+                $expected=if ($mode -eq 'CopyPackage') { 'COPIAR PAQUETE VERIFICADO' } else { 'VERIFICAR PAQUETE RECIBIDO' }
+                if ($InputData.confirmation -cne $expected) { throw ('DMS_INPUT: Confirme '+$expected+'.') }
                 $params.PackageFolder=Get-DesktopLocalItem -Path $InputData.package -Kind Folder -Label 'el paquete original'
                 $params.ManifestHash=$InputData.manifest
             }
@@ -51,7 +52,7 @@ switch ($Task) {
         }
         $runner=Join-Path $Root 'Start-AssistedMigration.ps1'
         $answer=& $runner @params
-        if ($mode -eq 'CopyPackage') { return [pscustomobject]@{ folder=$answer.folder; status=$answer.status; message='Copia local verificada. No autoriza restaurar.'; assistCopy=$answer.folder } }
+        if ($mode -in @('CopyPackage','VerifyReceivedPackage')) { return [pscustomobject]@{ folder=$answer.folder; status=$answer.status; message='Integridad de paquete verificada. No autoriza restaurar.'; assistCopy=$answer.folder } }
         $folder=if ($mode -eq 'Plan') { $answer.folder } else { $params.JournalFolder }
         $hash=if ($mode -eq 'Plan') { $answer.planHash } else { $params.PlanHash }
         $summary=if ($mode -eq 'Status') { $answer } else { & $runner -Mode Status -JournalFolder $folder -PlanHash $hash }

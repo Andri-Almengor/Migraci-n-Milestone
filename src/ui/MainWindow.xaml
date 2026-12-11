@@ -505,8 +505,8 @@
 <TextBlock TextWrapping="Wrap" Text="Copie desde carpeta local a una nueva dentro del espacio de trabajo. Entre servidores use medio autorizado y luego verifique en B. No sobrescribe ni elimina el original. No contiene vídeo."/>
 <Label Content="Paquete original local"/><DockPanel><Button x:Name="BrowseAssistPackage" DockPanel.Dock="Right" Content="Examinar"/><TextBox x:Name="AssistPackage"/></DockPanel>
 <Label Content="SHA-256 independiente del manifiesto"/><TextBox x:Name="AssistManifest"/>
-<TextBlock TextWrapping="Wrap" Text="Confirmación: COPIAR PAQUETE VERIFICADO"/>
-<Button x:Name="AssistCopy" Content="Copiar y verificar paquete" HorizontalAlignment="Left"/>
+<TextBlock TextWrapping="Wrap" Text="Confirmación: COPIAR PAQUETE VERIFICADO o VERIFICAR PAQUETE RECIBIDO (sección 2)."/>
+<WrapPanel><Button x:Name="AssistCopy" Content="Copiar y verificar paquete"/><Button x:Name="AssistVerify" Content="Verificar recibido sin copiar"/></WrapPanel>
 <TextBlock x:Name="AssistCopyResult" TextWrapping="Wrap"/>
 </StackPanel></GroupBox>
 </StackPanel></ScrollViewer></TabItem>

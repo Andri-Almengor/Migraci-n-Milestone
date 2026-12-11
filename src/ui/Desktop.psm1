@@ -34,7 +34,7 @@ function Start-MigrationDesktop {
         'DashLab','BrowseDashLab','DashFunctional','BrowseDashFunctional','DashFunctionalEvidence','BrowseDashFunctionalEvidence','DashMove','BrowseDashMove','DashProfile','BrowseDashProfile','DashHistory','BrowseDashHistory','DashHistoryEvidence','BrowseDashHistoryEvidence','DashInventory','DashPlan','DashBackup','DashPrepare','DashWorkflow','DashLabNav','DashFunctionalNav','DashMoveNav','DashHash','DashCopy','DashRefresh','DashAudit','DashStatus','DashRows','DashBlockers','DashReport',
         'CutA','BrowseCutA','CutB','BrowseCutB','CutPackage','BrowseCutPackage','CutManifest','CutManagement','CutRecording','CutOld','CutFolder','BrowseCutFolder','CutHash','CutNew','CutReview','BrowseCutReview','CutEvidence','BrowseCutEvidence','CutCopy','CutPlan','CutConfirmation','CutStatus','CutBegin','CutObserve','CutState','CutObservation','CutIssues','CutTemplate','CutLoad','CutTemplatePath','CutOperator','CutCounts','CutChecks','CutInstruction','CutCheckResult','CutAttach','CutAttachment','CutApply','CutSaveConfirmation','CutSave','CutRecord','DashCutNav',
         'UpgradeReviewHash','UpPostFile','BrowseUpPostFile','UpPostHash','UpPostAfter','BrowseUpPostAfter','UpPostResults','BrowseUpPostResults','UpPostEvidence','BrowseUpPostEvidence','UpPostConfirm','UpPostObserve','UpPostAssess','UpPostStatus','UpPostRows','UpPostIssues',
-        'AssistA','AssistB','AssistOperator','AssistFolder','BrowseAssistFolder','AssistHash','AssistEvidence','BrowseAssistEvidence','AssistPackage','BrowseAssistPackage','AssistManifest','DashAssistNav','AssistPlan','AssistStatus','AssistState','AssistProgress','AssistRows','AssistInstruction','AssistNavigate','AssistConfirm','AssistBegin','AssistResult','AssistRecord','AssistCopy','AssistCopyResult',
+        'AssistA','AssistB','AssistOperator','AssistFolder','BrowseAssistFolder','AssistHash','AssistEvidence','BrowseAssistEvidence','AssistPackage','BrowseAssistPackage','AssistManifest','DashAssistNav','AssistPlan','AssistStatus','AssistState','AssistProgress','AssistRows','AssistInstruction','AssistNavigate','AssistConfirm','AssistBegin','AssistResult','AssistRecord','AssistCopy','AssistVerify','AssistCopyResult',
         'OpenReport','Output','Busy','Status')) {
         $controls[$name] = $window.FindName($name)
         if ($null -eq $controls[$name]) { throw "Missing desktop control: $name" }
@@ -371,7 +371,7 @@ function Start-MigrationDesktop {
                     $controls.AssistEvidence.Clear()
                     $controls.AssistResult.SelectedIndex=-1
                 }
-                if ($item.PSObject.Properties['assistCopy']) { $controls.AssistCopyResult.Text="Copia verificada: $($item.assistCopy)" }
+                if ($item.PSObject.Properties['assistCopy']) { $controls.AssistCopyResult.Text="Expediente verificado: $($item.assistCopy)" }
                 if ($item.PSObject.Properties['cutSummary']) {
                     $cut=$item.cutSummary
                     if ($item.PSObject.Properties['cutPlanHash']) {
@@ -682,7 +682,7 @@ function Start-MigrationDesktop {
         if ($Mode -eq 'Record' -and (-not $controls.AssistRecord.IsEnabled -or -not $controls.AssistResult.SelectedItem)) { & $showError 'Seleccione resultado observado.'; return }
         $result=if ($controls.AssistResult.SelectedItem) { [string]$controls.AssistResult.SelectedItem.Tag } else { '' }
         $data=@{ mode=$Mode; workspace=$controls.Workspace.Text; a=$controls.AssistA.Text; b=$controls.AssistB.Text; operator=$controls.AssistOperator.Text; folder=$controls.AssistFolder.Text; hash=$controls.AssistHash.Text; confirmation=$controls.AssistConfirm.Text; evidence=$controls.AssistEvidence.Text; result=$result; package=$controls.AssistPackage.Text; manifest=$controls.AssistManifest.Text; step=if ($state.assistNext) { $state.assistNext.id } else { '' } }
-        if ($Mode -ne 'CopyPackage') { & $clearAssist } else { $controls.AssistCopyResult.Text=''; $controls.AssistConfirm.Clear() }
+        if ($Mode -notin @('CopyPackage','VerifyReceivedPackage')) { & $clearAssist } else { $controls.AssistCopyResult.Text=''; $controls.AssistConfirm.Clear() }
         & $startTask 'AssistedMigration' $data
     }.GetNewClosure()
     $controls.AssistPlan.Add_Click({ & $assistAction 'Plan' }.GetNewClosure())
@@ -690,6 +690,7 @@ function Start-MigrationDesktop {
     $controls.AssistBegin.Add_Click({ & $assistAction 'Begin' }.GetNewClosure())
     $controls.AssistRecord.Add_Click({ & $assistAction 'Record' }.GetNewClosure())
     $controls.AssistCopy.Add_Click({ & $assistAction 'CopyPackage' }.GetNewClosure())
+    $controls.AssistVerify.Add_Click({ & $assistAction 'VerifyReceivedPackage' }.GetNewClosure())
     $controls.AssistNavigate.Add_Click({ if ($state.assistNext) { $controls.Pages.SelectedIndex=[int]$state.assistNext.tab } }.GetNewClosure())
     $controls.BrowseCutA.Add_Click({ & $pickFile 'CutA' 'JSON (*.json)|*.json' }.GetNewClosure())
     $controls.BrowseCutB.Add_Click({ & $pickFile 'CutB' 'JSON (*.json)|*.json' }.GetNewClosure())

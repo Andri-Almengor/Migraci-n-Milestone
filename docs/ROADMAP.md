@@ -147,3 +147,5 @@ Kit CLI de aceptación real con plan hash, escenarios misma versión (17 checks)
 
 ### 12A.1 — 0.9.26
 Guía asistida A/B, registro de intenciones y resultados con hashes, bloqueo de saltos/repeticiones/fallos, navegación a módulos, copia local de paquete sin sobrescribir, diagnóstico RemoteSigned. No habilita adaptadores productivos. Pruebas sintéticas añadidas; CI y laboratorio real pendientes.
+
+Revisión 12A.1: comprobación de recepción con hash independiente sin duplicar archivos grandes, resultado explícito obligatorio, pruebas de copia y alteración de paquetes.

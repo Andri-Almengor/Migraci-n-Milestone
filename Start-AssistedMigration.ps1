@@ -1,8 +1,8 @@
 # Assisted manual workflow. No changes to Milestone, SQL, services or network.
 [CmdletBinding()]
-param([Parameter(Mandatory)][ValidateSet('Plan','Status','Begin','Record','CopyPackage')][string]$Mode,
+param([Parameter(Mandatory)][ValidateSet('Plan','Status','Begin','Record','CopyPackage','VerifyReceivedPackage')][string]$Mode,
     [string]$OutputRoot,[string]$JournalFolder,[string]$PlanHash,[string]$HostA,[string]$HostB,[string]$Operator,
-    [string]$StepId,[ValidateSet('Passed','Failed')][string]$Result='Passed',[string]$EvidenceFile,
+    [string]$StepId,[ValidateSet('Passed','Failed')][string]$Result,[string]$EvidenceFile,
     [string]$Confirmation,[string]$PackageFolder,[string]$ManifestHash)
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
@@ -43,8 +43,9 @@ function Get-AssistEvidence([string]$Path) {
     if ($item.PSIsContainer -or $item.Length -lt 1 -or $item.Length -gt 1GB -or $item.Extension -notin @('.txt','.json','.csv','.pdf','.png','.jpg','.jpeg','.mp4')) { throw 'Evidence file not allowed.' }
     [pscustomobject]@{ path=$local; extension=$item.Extension.ToLowerInvariant(); bytes=$item.Length; sha256=(Get-FileHash -LiteralPath $local -Algorithm SHA256).Hash }
 }
-if ($Mode -eq 'CopyPackage') {
-    if ($Confirmation -cne 'COPIAR PAQUETE VERIFICADO' -or $ManifestHash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'Independent manifest hash and confirmation required.' }
+if ($Mode -in @('CopyPackage','VerifyReceivedPackage')) {
+    $expected=if ($Mode -eq 'CopyPackage') { 'COPIAR PAQUETE VERIFICADO' } else { 'VERIFICAR PAQUETE RECIBIDO' }
+    if ($Confirmation -cne $expected -or $ManifestHash -notmatch '\A[A-Fa-f0-9]{64}\z') { throw 'Independent manifest hash and confirmation required.' }
     $source=Assert-PackageLocalPath -Path $PackageFolder
     $root=Assert-PackageLocalPath -Path $OutputRoot
     if (-not (Test-Path -LiteralPath $root -PathType Container) -or $root -eq $source -or $root.StartsWith($source.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Separate existing local staging root required.' }
@@ -52,6 +53,13 @@ if ($Mode -eq 'CopyPackage') {
     if ($manifest.sha256 -ne $ManifestHash) { throw 'Manifest hash differs.' }
     $null=Test-MigrationBackupPackage -Folder $source
     if ((Get-FileHash -LiteralPath (Join-Path $source 'manifest.json') -Algorithm SHA256).Hash -ne $ManifestHash) { throw 'Manifest changed.' }
+    if ($Mode -eq 'VerifyReceivedPackage') {
+        $folder=New-MigrationWorkspace -Root $root
+        $path=Join-Path $folder 'received-package-verification.json'
+        Write-MigrationJson -Path $path -Data ([pscustomobject]@{ schemaVersion=1; status='received-hashes-verified'; packageFolder=$source; manifestSha256=$ManifestHash; originHost=$manifest.data.originHost; verifiedOnHost=$env:COMPUTERNAME; atUtc=[DateTime]::UtcNow.ToString('o'); authenticityVerified=$false; restoreTested=$false; restoreApproved=$false; productionApproved=$false })
+        [pscustomobject]@{ folder=$folder; path=$path; status='received-hashes-verified'; manifestSha256=$ManifestHash; productionApproved=$false; restoreApproved=$false }
+        return
+    }
     $total=[decimal]0
     foreach ($item in @($manifest.data.artifacts)) { $total += [decimal]$item.bytes }
     $drive=New-Object IO.DriveInfo([IO.Path]::GetPathRoot($root))
@@ -126,7 +134,7 @@ try {
         [pscustomobject]@{ folder=$folder; status='open-reconcile-before-action'; productionApproved=$false }
         return
     }
-    if (-not $open -or $Confirmation -cne 'REGISTRAR RESULTADO') { throw 'Open intent and explicit observed result required.' }
+    if (-not $open -or $Confirmation -cne 'REGISTRAR RESULTADO' -or $Result -cnotin @('Passed','Failed')) { throw 'Open intent and explicit observed result required.' }
     $ev=Get-AssistEvidence $EvidenceFile
     $name=$next.id+'-evidence'+$ev.extension
     $target=Join-Path $folder $name
